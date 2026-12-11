@@ -108,13 +108,13 @@
   .chatbar button{background:none;border:none;font-size:18px;color:#b0bec5;padding:2px 4px}
   .chatbar button:hover{color:#fff}
   /* ------- карточки действий по центру (как на скриншотах) ------- */
-  #choiceCard{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(430px,93%);background:#fff;color:#263238;border-radius:8px;padding:20px 22px;box-shadow:0 14px 40px rgba(0,0,0,.55);z-index:30;display:none}
+  #choiceCard{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(430px,93%);background:#fff;color:#263238;border-radius:8px;padding:16px 18px;box-shadow:0 14px 40px rgba(0,0,0,.55);z-index:30;display:none}
   #choiceCard.show{display:block;animation:pop .22s}
   @keyframes pop{from{opacity:0;transform:translateX(-50%) translateY(-8px) scale(.97)}to{opacity:1;transform:translateX(-50%)}}
-  #choiceCard h2{font-size:20px;margin-bottom:6px}
-  #choiceCard p{color:#607d8b;font-size:14px;margin-bottom:14px}
+  #choiceCard h2{font-size:18px;margin-bottom:4px}
+  #choiceCard p{color:#607d8b;font-size:13.5px;margin-bottom:10px}
   #choiceCard .cbtns{display:flex;flex-direction:column;gap:8px}
-  .cbtn{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:13px;font-size:15px;font-weight:700;width:100%}
+  .cbtn{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:10px;font-size:14px;font-weight:700;width:100%}
   .cbtn:hover{filter:brightness(1.08)}
   .cbtn.grey{background:#90a4ae}
   .cbtn.red{background:#e94560}
@@ -161,17 +161,17 @@
   /* ------- попап поля / активов ------- */
   #popup{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:none;overflow-y:auto;padding:14px}
   #popup.show{display:flex}
-  .popup-box{background:#fff;color:#263238;border-radius:10px;width:min(560px,100%);margin:auto;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow-y:auto;padding:20px}
-  .popup-box h2{font-size:19px;margin-bottom:4px}
-  .popup-box .psub{color:#607d8b;font-size:13px;margin-bottom:12px}
+  .popup-box{background:#fff;color:#263238;border-radius:10px;width:min(520px,100%);margin:auto;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow-y:auto;padding:14px 16px}
+  .popup-box h2{font-size:17px;margin-bottom:2px}
+  .popup-box .psub{color:#607d8b;font-size:13px;margin-bottom:6px}
   .prow{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #eceff1;font-size:13px}
   .prow .cdot{width:14px;height:14px;border-radius:3px;flex:0 0 14px}
   .prow .pn{flex:1;font-weight:700;min-width:0}
   .prow .pn small{display:block;color:#78909c;font-weight:400}
   .mini{border:none;border-radius:6px;padding:7px 10px;font-size:12px;font-weight:700;color:#fff;background:var(--accent);white-space:nowrap}
   .mini.grey{background:#90a4ae}.mini.red{background:#e94560}.mini:disabled{opacity:.45;cursor:default}
-  .renttable{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
-  .renttable td{padding:5px 6px;border-bottom:1px solid #eceff1}
+  .renttable{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0}
+  .renttable td{padding:3px 6px;border-bottom:1px solid #eceff1}
   .renttable td:last-child{text-align:right;font-weight:700}
   .trade-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .trade-box{background:#f7f9fa;border-radius:10px;padding:12px}
@@ -200,20 +200,20 @@
   }
   /* ------- лобби ------- */
   #lobby{position:fixed;inset:0;z-index:100;background:radial-gradient(1200px 820px at 50% 28%,#31414a,#161d20 72%);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
-  .lobby-box{width:min(540px,100%);max-width:100%;min-width:0;background:linear-gradient(180deg,#1e272c,#141b1f);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:22px 24px 26px;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
-  .ltabs{display:flex;gap:6px;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+  .lobby-box{width:min(540px,100%);max-width:100%;min-width:0;background:linear-gradient(180deg,#1e272c,#141b1f);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px 20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
+  .ltabs{display:flex;gap:6px;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
   .ltabs span{color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:4px;box-shadow:0 2px 5px rgba(0,0,0,.35)}
-  .lobby-box h1{font-size:34px;text-align:center;letter-spacing:4px;text-transform:uppercase;background:linear-gradient(135deg,#ff512f,#dd2476);-webkit-background-clip:text;background-clip:text;color:transparent}
-  .lobby-box .lsub{text-align:center;color:#8fa3ad;letter-spacing:2px;font-size:12px;margin:4px 0 20px;text-transform:uppercase}
-  .lobby-box label{display:block;font-size:12px;color:#90a4ae;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin:14px 0 6px}
-  .lobby-box input[type=text]{width:100%;background:#0f1619;border:1px solid #2b3a41;border-radius:10px;color:#fff;padding:12px;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
+  .lobby-box h1{font-size:28px;text-align:center;letter-spacing:4px;text-transform:uppercase;background:linear-gradient(135deg,#ff512f,#dd2476);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lobby-box .lsub{text-align:center;color:#8fa3ad;letter-spacing:2px;font-size:12px;margin:2px 0 12px;text-transform:uppercase}
+  .lobby-box label{display:block;font-size:12px;color:#90a4ae;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin:10px 0 5px}
+  .lobby-box input[type=text]{width:100%;background:#0f1619;border:1px solid #2b3a41;border-radius:10px;color:#fff;padding:10px;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
   .lobby-box input[type=text]:focus{border-color:#2bb3a3;box-shadow:0 0 0 3px rgba(43,179,163,.18)}
   .seg{display:flex;gap:8px}
-  .seg button{flex:1;min-width:0;background:#1b2429;color:#9db4bd;border:2px solid #2b3a41;border-radius:10px;padding:11px 4px;font-weight:700;font-size:13px;transition:all .15s}
+  .seg button{flex:1;min-width:0;background:#1b2429;color:#9db4bd;border:2px solid #2b3a41;border-radius:10px;padding:9px 4px;font-weight:700;font-size:13px;transition:all .15s}
   .seg button.sel{border-color:#2bb3a3;color:#fff;background:rgba(43,179,163,.16);box-shadow:0 2px 8px rgba(0,0,0,.35)}
-  .bigbtn{width:100%;margin-top:22px;background:linear-gradient(135deg,#2bb3a3,#1e9e8a);color:#fff;border:none;border-radius:12px;padding:16px;font-size:17px;font-weight:800;letter-spacing:1px;text-transform:uppercase;box-shadow:0 8px 22px rgba(30,158,138,.35)}
+  .bigbtn{width:100%;margin-top:16px;background:linear-gradient(135deg,#2bb3a3,#1e9e8a);color:#fff;border:none;border-radius:12px;padding:13px;font-size:16px;font-weight:800;letter-spacing:1px;text-transform:uppercase;box-shadow:0 8px 22px rgba(30,158,138,.35)}
   .bigbtn:hover{filter:brightness(1.1)}
-  .rules{color:#9db4bd;font-size:12.5px;line-height:1.6;margin-top:16px;background:rgba(0,0,0,.28);border-radius:10px;padding:12px 14px;box-shadow:inset 0 2px 10px rgba(0,0,0,.35)}
+  .rules{color:#9db4bd;font-size:12px;line-height:1.5;margin-top:12px;background:rgba(0,0,0,.28);border-radius:10px;padding:10px 12px;box-shadow:inset 0 2px 10px rgba(0,0,0,.35)}
   .rules b{color:#cfd8dc}
   @media (max-width:820px){
     .topbar{flex-wrap:nowrap;padding:6px 6px;gap:5px}
@@ -222,8 +222,7 @@
     .round{display:none}
     .pot{font-size:11px;padding:3px 8px;white-space:nowrap}
     .tbtn{padding:6px 6px;font-size:11px;white-space:nowrap}
-    #buildBtn{font-size:0;padding:6px 9px}
-    #buildBtn::before{content:"🏠";font-size:15px}
+    /* кнопок Обмен/Поля в шапке больше нет */
     /* кнопки шапки на мобильных — с подписями */
     .layout{flex-direction:column;padding:6px}
     aside.players{width:100%;flex:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;padding-bottom:2px}
@@ -326,9 +325,7 @@
   <div class="pot" id="potBox" title="Джекпот">🎰 1,000k</div>
   <div class="round" id="roundBox">Раунд 1</div>
   <div class="sp"></div>
-  <button class="tbtn" id="tradeBtn" title="Обмен полей и денег с игроком">🤝 Обмен</button>
   <button class="tbtn" id="giveUpBtn" title="Сдаться">🏳️ Сдаться</button>
-  <button class="tbtn" id="buildBtn" title="Мои поля: строить филиалы, закладывать">🏠 Поля игрока</button>
   <button class="tbtn" id="helpBtn" title="Правила">❓</button>
   <button class="tbtn" id="newBtn" title="Новая игра">↺</button>
 </div>
@@ -1823,18 +1820,7 @@ $('newBtn').addEventListener('click',async()=>{
   const v=state.started&&!state.over?await showChoice('Новая игра?','Текущая партия будет сброшена.',[{label:'Да, заново',value:'yes'},{label:'Остаться',value:'no',cls:'grey'}]):'yes';
   if(v==='yes') location.reload();
 });
-$('buildBtn').addEventListener('click',async()=>{
-  if(!state.started){ addLog('Сначала нажмите «Начать игру» в лобби.'); return; }
-  await openAssets(players[state.current]);
-});
-$('tradeBtn').addEventListener('click',async()=>{
-  if(!state.started){ addLog('Сначала нажмите «Начать игру» в лобби.'); return; }
-  if(NET.mode==='guest'){ await proposeTradeMenu(players[NET.seat]); return; }
-  if(NET.mode==='host'){ await proposeTradeMenu(players[0]); return; }
-  const p=players[state.current];
-  if(p.isBot){ await showInfo('🤝 Обмен','Сейчас ходит '+escapeHtml(p.name)+'. Предложить обмен можно в ваш ход — кнопкой на карточке хода или в «Поля игрока».','Понятно'); return; }
-  await proposeTradeMenu(p);
-});
+/* Обмен — по клику на карточку игрока; управление полями — там же и в попапе поля */
 $('giveUpBtn').addEventListener('click',async()=>{
   if(!state.started||state.over) return;
   if(NET.mode==='guest'){
