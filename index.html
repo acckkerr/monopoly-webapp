@@ -422,7 +422,8 @@ function snapshotState(){
     players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,isBot:false,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
     board:BOARD.map(t=>({owner:t.owner,buildings:t.buildings,mortgaged:t.mortgaged})),
     current:state.current, round:state.round, pot:state.pot, over:state.over, builtTurn:!!state.builtThisTurn,
-    turnLeft:state.turnDeadline?Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000)):null,
+    turnLeft:state.turnDeadline?Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000)):(state._pausedLeft!=null?Math.ceil(state._pausedLeft/1000):null),
+    turnPaused:state._pausedLeft!=null,
     turnSeat:(state.turnDeadlineSeat!=null?state.turnDeadlineSeat:null),
     log:NET.hostLog||[], pending:pend, lastDice:NET.lastDice||null, winnerName:NET.winnerName||null,
     surrenderMsg:NET.surrenderMsg||null,
@@ -496,7 +497,7 @@ function renderGuestDecision(pend){
     if(guestDecisionId!=null){
       const idx=choiceStack.findIndex(c=>c._guestId===guestDecisionId);
       if(idx>=0) choiceStack.splice(idx,1);
-      guestDecisionId=null; state._payingPlayerId=null; NET._guestPendingSeat=null; NET._guestDecisionLeftAt=null; renderChoiceCard();
+      guestDecisionId=null; state._payingPlayerId=null; NET._guestPendingSeat=null; NET._guestDecisionLeftAt=null; renderChoiceCard(); renderPlayers();
     }
     return;
   }
@@ -505,7 +506,7 @@ function renderGuestDecision(pend){
   const existing=choiceStack.find(c=>c._guestId===pend.id);
   if(existing){
     existing.title=pend.title; existing.text=pend.text; existing.buttons=mkBtns(); NET._guestPendingSeat=pend.seat; if(pend.leftSec!=null) NET._guestDecisionLeftAt={val:pend.leftSec,at:Date.now()};
-    if(choiceStack[choiceStack.length-1]===existing) renderChoiceCard();
+    if(choiceStack[choiceStack.length-1]===existing){ renderChoiceCard(); renderPlayers(); }
     return;
   }
   if(guestDecisionId!=null&&guestDecisionId!==pend.id){
@@ -518,6 +519,7 @@ function renderGuestDecision(pend){
     onLocalAction:function(){ openAssets(players[pend.seat]); },
     res:function(v){ sendIntent({type:'decision',decisionId:pend.id,value:v}); }});
   renderChoiceCard();
+  renderPlayers();
 }
 function applySnapshot(st){
   if(!st) return;
@@ -533,7 +535,7 @@ function applySnapshot(st){
   st.board.forEach((b,i)=>{ BOARD[i].owner=b.owner; BOARD[i].buildings=b.buildings; BOARD[i].mortgaged=b.mortgaged; });
   state.current=st.current; state.round=st.round; state.pot=st.pot; state.over=st.over; state.builtThisTurn=!!st.builtTurn;
   state.turnDeadlineSeat=(st.turnSeat!=null?st.turnSeat:null);
-  NET.turnLeftAt=(st.turnLeft!=null)?{val:st.turnLeft,at:Date.now()}:null;
+  NET.turnLeftAt=(st.turnLeft!=null)?{val:st.turnLeft,at:Date.now(),frozen:!!st.turnPaused}:null;
   if(st.log){
     const logHtml=st.log.join('');
     if(logHtml!==NET._guestLogKey){ NET._guestLogKey=logHtml; const lg=$('log'); lg.innerHTML=logHtml; lg.scrollTop=lg.scrollHeight; }
@@ -914,6 +916,7 @@ function renderChoiceCard(){
       if(b.localAction==='assets'&&cfg.onLocalAction){ cfg.onLocalAction(b); return; }
       const cur=choiceStack.pop();
       renderChoiceCard();
+      renderPlayers();
       cur.res(b.value);
     });
     if(cfg.buttons.length<=2) wrap.appendChild(btn); else btns.appendChild(btn);
@@ -950,6 +953,7 @@ function pumpRemoteDecision(){
       remoteDecisionQueue.shift();
       NET.pendingDecision=null; remoteDecisionActive=false; decisionResolve=null;
       scheduleBroadcast(true);
+      renderPlayers();
       cur.res(v);
       pumpRemoteDecision();
     };
@@ -974,7 +978,7 @@ function showChoice(title,text,buttons,opts){
     if(opts&&opts.timeoutMs){
       cfg._timer=setTimeout(()=>{
         const idx=choiceStack.indexOf(cfg);
-        if(idx>=0){ choiceStack.splice(idx,1); renderChoiceCard(); cfg.res(opts.timeoutValue!==undefined?opts.timeoutValue:false); }
+        if(idx>=0){ choiceStack.splice(idx,1); renderChoiceCard(); renderPlayers(); cfg.res(opts.timeoutValue!==undefined?opts.timeoutValue:false); }
       },opts.timeoutMs);
     }
   });
@@ -1751,7 +1755,7 @@ async function doTurn(){
   if(!p||!p.alive){ advanceTurn(); return; }
   renderPlayers();
   state.builtThisTurn=false;
-  state.turnDeadline=!p.isBot?Date.now()+60000:null; state.turnDeadlineSeat=!p.isBot?p.id:null;
+  state.turnDeadline=Date.now()+60000; state.turnDeadlineSeat=p.id;
   if(p.isBot) await botBuild(p);
   if(p.isBot&&!state.over) await botProposeTrade(p);
   let doubles=0, again=true;
@@ -1842,8 +1846,9 @@ function timerSetPaused(delta){
 function tickTurnTimer(){
   const el=$('roundBox');
   let left=null;
-  if(NET.mode==='guest'&&NET.turnLeftAt) left=Math.max(0,NET.turnLeftAt.val-Math.floor((Date.now()-NET.turnLeftAt.at)/1000));
+  if(NET.mode==='guest'&&NET.turnLeftAt) left=NET.turnLeftAt.frozen?NET.turnLeftAt.val:Math.max(0,NET.turnLeftAt.val-Math.floor((Date.now()-NET.turnLeftAt.at)/1000));
   else if(state.turnDeadline&&state.started&&!state.over) left=Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000));
+  else if(state._pausedLeft!=null) left=Math.max(0,Math.ceil(state._pausedLeft/1000));
   const decLeft=currentDecisionLeft();
   const showLeft=decLeft!=null?decLeft:left;
   const badge=document.querySelector('#players .pcard.awaiting .turnbadge')||document.querySelector('#players .pcard.active .turnbadge');
