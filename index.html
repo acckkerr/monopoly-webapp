@@ -47,7 +47,8 @@
   .tile .ticon svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:74%;max-width:52px;max-height:40px;height:auto;display:block}
   .tile .blogo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76%;max-width:54px;max-height:42px;object-fit:contain;display:block;z-index:1}
   .tile.corner .ticon svg{width:72%;max-width:54px;max-height:48px}
-  /* логотипы без подложки — прозрачный фон поверх заливки владельца */
+  /* логотипы без подложки, но с лёгким ореолом — читаются на тёмной заливке владельца */
+  .tile.owned .ticon svg,.tile.owned .blogo{filter:drop-shadow(0 0 3px rgba(255,255,255,.9)) drop-shadow(0 1px 2px rgba(0,0,0,.4))}
   .picon{display:inline-block;width:30px;vertical-align:-7px;margin-right:4px}
   .picon svg{width:100%;height:auto;display:block}
   .tile .tname{font-weight:800;font-size:clamp(7px,.95vw,12px);line-height:1.1;max-width:100%;overflow-wrap:break-word;color:#263238}
@@ -535,7 +536,7 @@ function applySnapshot(st){
   const snapKey=JSON.stringify([st.players,st.board,st.current,st.round,st.pot]);
   if(snapKey!==NET._snapKey){ NET._snapKey=snapKey; renderAllTiles(); renderPlayers(); }
   renderTokens(true);
-  if(st.lastDice&&st.lastDice.seq!==NET.lastDiceSeq){ NET.lastDiceSeq=st.lastDice.seq; playGuestDice(st.lastDice); }
+  if(st.lastDice&&st.lastDice.seq!==NET.lastDiceSeq){ NET.lastDiceSeq=st.lastDice.seq; if(!st.lastDice.ts||Date.now()-st.lastDice.ts<15000) playGuestDice(st.lastDice); }
   renderGuestDecision(st.pending||null);
   if(st.over&&!NET._overShown){
     NET._overShown=true;
@@ -787,7 +788,7 @@ function buildBoard(){
     d.style.gridRow=xy.r; d.style.gridColumn=xy.c; d.dataset.idx=i;
     let strip='';
     if(t.type==='street') strip='<div class="strip" style="background:'+GROUPS[t.group].color+'">'+fmt(t.price)+'</div>';
-    d.innerHTML=strip+'<div class="tbody"><div class="ticon">'+(TILE_IMGS[i]?'<img class="blogo" src="'+TILE_IMGS[i]+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':(ICONS[TILE_ICONS[i]]||t.icon))+'</div><div class="tname">'+t.name+'</div>'+
+    d.innerHTML=strip+'<div class="tbody"><div class="ticon">'+(TILE_IMGS[i]?'<img class="blogo" src="'+TILE_IMGS[i]+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(!this.dataset.r){this.dataset.r=1;setTimeout(function(el){el.src=el.src;},1500,this);}else{this.remove();}">':(ICONS[TILE_ICONS[i]]||t.icon))+'</div><div class="tname">'+t.name+'</div>'+
       (t.sub?'<div class="tsub">'+t.sub+'</div>':'')+
       (t.amount?'<div class="tsub">'+fmt(t.amount)+'</div>':'')+
       '</div><div class="tbuild"></div>';
@@ -969,7 +970,7 @@ async function playGuestDice(preset){
 async function rollDiceAnim(preset){
   const ov=$('diceOverlay'), c1=$('cube1'), c2=$('cube2'), w1=$('toss1'), w2=$('toss2');
   const a=preset?preset.a:1+Math.floor(Math.random()*6), b=preset?preset.b:1+Math.floor(Math.random()*6);
-  if(!preset&&NET.mode==='host'){ NET.lastDice={a:a,b:b,seq:(NET.diceSeq=(NET.diceSeq||0)+1)}; scheduleBroadcast(true); }
+  if(!preset&&NET.mode==='host'){ NET.lastDice={a:a,b:b,seq:(NET.diceSeq=(NET.diceSeq||0)+1),ts:Date.now()}; scheduleBroadcast(true); }
   const fin1=[FACE_ROT[a][0]+720, FACE_ROT[a][1]+720];
   const fin2=[FACE_ROT[b][0]+1080, FACE_ROT[b][1]+720];
   ov.classList.add('show');
@@ -1020,7 +1021,7 @@ async function liquidate(p,need){
     for(let i=0;i<40;i++){ const t=BOARD[i]; if(t.type==='street'&&t.owner===p.id&&t.buildings>0){ idx=i; break; } }
     if(idx<0) break;
     const t=BOARD[idx], g=GROUPS[t.group];
-    if(t.buildings>=5){ t.buildings=0; p.balance+=g.build; addLog('продаёт отель компании '+t.name+' за '+fmt(g.build),p); }
+    if(t.buildings>=5){ t.buildings=4; p.balance+=g.build; addLog('продаёт отель компании '+t.name+' за '+fmt(g.build),p); }
     else { t.buildings--; p.balance+=Math.round(g.build/2); addLog('продаёт филиал компании '+t.name+' за '+fmt(Math.round(g.build/2)),p); }
     renderTile(idx); renderPlayers();
   }
@@ -1129,12 +1130,12 @@ async function jailTurn(p){
   if(p.jailCards>0){
     let use=false;
     if(p.isBot){ use=true; }
-    else { const v=await showChoice('⛓ Вы в тюрьме','Использовать карту «Выход из тюрьмы» ('+p.jailCards+' шт.)?',[{label:'🃏 Использовать карту',value:'card'},{label:'🎲 Бросить на дубль',value:'roll'},{label:'💵 Заплатить 500k',value:'pay'}]); use=(v==='card'); if(v==='pay'){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; addLog('платит за выход из тюрьмы '+fmt(JAIL_FEE),p); renderPlayers(); return 'pay'; } if(v==='roll') return rollOutOfJail(p); }
+    else { const v=await showChoice('⛓ Вы в тюрьме','Использовать карту «Выход из тюрьмы» ('+p.jailCards+' шт.)?',[{label:'🃏 Использовать карту',value:'card'},{label:'🎲 Бросить на дубль',value:'roll'},{label:'💵 Заплатить 500k',value:'pay',disabled:p.balance<JAIL_FEE}]); use=(v==='card'); if(v==='pay'){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; addLog('платит за выход из тюрьмы '+fmt(JAIL_FEE),p); renderPlayers(); return 'pay'; } if(v==='roll') return rollOutOfJail(p); }
     if(use){ p.jailCards--; p.inJail=false; p.jailAttempts=0; addLog('выходит из тюрьмы по карте 🃏',p); renderPlayers(); return 'card'; }
   }
   if(p.isBot && p.balance>3000){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; addLog('платит '+fmt(JAIL_FEE)+' и выходит из тюрьмы',p); renderPlayers(); return 'pay'; }
   if(!p.isBot){
-    const v=await showChoice('⛓ Вы в тюрьме','Попытка №'+(p.jailAttempts+1)+'. Бросьте дубль, чтобы выйти ('+fmt(JAIL_FEE)+' — если не выйдет с 3-й попытки) или заплатите сразу.',[{label:'🎲 Бросить на дубль',value:'roll'},{label:'💵 Заплатить 500k',value:'pay'}]);
+    const v=await showChoice('⛓ Вы в тюрьме','Попытка №'+(p.jailAttempts+1)+'. Бросьте дубль, чтобы выйти ('+fmt(JAIL_FEE)+' — если не выйдет с 3-й попытки) или заплатите сразу.',[{label:'🎲 Бросить на дубль',value:'roll'},{label:'💵 Заплатить 500k',value:'pay',disabled:p.balance<JAIL_FEE}]);
     if(v==='pay'){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; addLog('платит за выход из тюрьмы '+fmt(JAIL_FEE),p); renderPlayers(); return 'pay'; }
   }
   return rollOutOfJail(p);
@@ -1186,17 +1187,63 @@ async function drawCard(p,kind){
 }
 
 /* ================= Покупка и посадка на поле ================= */
+async function runAuction(idx,excludeId){
+  const t=BOARD[idx]; if(!t||t.owner!==null) return;
+  const order=players.filter(x=>x.alive&&x.id!==excludeId);
+  if(!order.length) return;
+  let bid=0, leader=null, passes=0, guard=0, turn=0;
+  addLog('🔨 Аукцион: поле '+t.name+' выставлено на торги!');
+  while(guard++<200){
+    const cand=order[turn%order.length]; turn++;
+    if(!cand.alive) continue;
+    if(leader&&cand.id===leader.id){ if(passes>=order.length-1) break; continue; }
+    const nextBid=bid+100;
+    let raised=false;
+    if(cand.balance<nextBid){
+      if(!cand.isBot){
+        await showChoice('🔨 Аукцион: '+t.name,'Текущая ставка: '+(bid?fmt(bid):'—')+'.<br>У вас недостаточно средств для ставки '+fmt(nextBid)+' (баланс '+money(cand.balance)+').',[
+          {label:'🔨 Ставка '+fmt(nextBid),value:'bid',disabled:true},
+          {label:'Пропустить',value:'pass',cls:'grey'}
+        ],{seat:cand.id});
+      }
+    } else if(cand.isBot){
+      if(cand.balance>nextBid+600&&Math.random()<0.75){ bid=nextBid; leader=cand; passes=0; raised=true; addLog('🔨 '+cand.name+' ставит '+fmt(bid)+' за '+t.name,cand); }
+    } else {
+      const v=await showChoice('🔨 Аукцион: '+t.name,'Текущая ставка: '+(bid?fmt(bid):'—')+'.<br>Баланс: '+money(cand.balance)+'. Назовите '+fmt(nextBid)+' или пропустите.',[
+        {label:'🔨 Ставка '+fmt(nextBid),value:'bid'},
+        {label:'Пропустить',value:'pass',cls:'grey'}
+      ],{seat:cand.id});
+      if(v==='bid'){ bid=nextBid; leader=cand; passes=0; raised=true; addLog('🔨 '+cand.name+' ставит '+fmt(bid)+' за '+t.name,cand); }
+    }
+    if(!raised){
+      passes++;
+      if(leader&&passes>=order.length-1) break;
+      if(!leader&&passes>=order.length) break;
+    }
+    if(state.over) return;
+  }
+  if(leader&&bid>0&&leader.balance>=bid){
+    leader.balance-=bid; t.owner=leader.id; t.buildings=0; t.mortgaged=false;
+    addLog('🔨 '+leader.name+' выигрывает аукцион '+t.name+' за '+fmt(bid),leader);
+    if(ownsAllGroup(leader,t.group)) addLog(GROUPS[t.group].noBuild?('🎉 собирает все поля «'+GROUPS[t.group].label+'»! Аренда выросла до максимума'):('🎉 собирает всю группу «'+GROUPS[t.group].label+'»! Аренда ×2, можно строить филиалы 🏠'),leader);
+    renderAllTiles(); renderPlayers(); await sleep(350);
+  } else {
+    addLog('🔨 аукцион по полю '+t.name+' не состоялся — ставок нет');
+  }
+}
 async function tryBuy(p,idx){
   const t=BOARD[idx];
   addLog('попадает на '+t.name+' и задумывается о покупке',p);
   let buy=false;
-  if(p.isBot){ buy = p.balance > t.price + 700; }
-  else {
-    const v=await showChoice(t.name+' — '+fmt(t.price),GROUPS[t.group].label+' • группа: '+groupTiles(t.group).map(i=>BOARD[i].name).join(', ')+'.'+(GROUPS[t.group].noBuild?'<br>Спецполе: филиалы не строятся, аренда растёт с числом таких полей у одного владельца.':'<br>Соберёте всю группу — аренда ×2 и доступ к филиалам.')+'<br>Баланс: '+money(p.balance),[
-      {label:'Купить за '+fmt(t.price),value:'buy'},
-      {label:'Отклонить',value:'skip',cls:'grey'}
-    ]);
-    buy=(v==='buy');
+  if(p.balance>=t.price){
+    if(p.isBot){ buy = p.balance > t.price + 700; }
+    else {
+      const v=await showChoice(t.name+' — '+fmt(t.price),GROUPS[t.group].label+' • группа: '+groupTiles(t.group).map(i=>BOARD[i].name).join(', ')+'.'+(GROUPS[t.group].noBuild?'<br>Спецполе: филиалы не строятся, аренда растёт с числом таких полей у одного владельца.':'<br>Соберёте всю группу — аренда ×2 и доступ к филиалам.')+'<br>Баланс: '+money(p.balance),[
+        {label:'Купить за '+fmt(t.price),value:'buy'},
+        {label:'Отклонить',value:'skip',cls:'grey'}
+      ],{seat:p.id});
+      buy=(v==='buy');
+    }
   }
   if(buy&&p.balance>=t.price){
     p.balance-=t.price; t.owner=p.id; t.mortgaged=false;
@@ -1204,9 +1251,10 @@ async function tryBuy(p,idx){
     haptic('medium');
     if(ownsAllGroup(p,t.group)) addLog(GROUPS[t.group].noBuild?('🎉 собирает все поля «'+GROUPS[t.group].label+'»! Аренда выросла до максимума'):('🎉 собирает всю группу «'+GROUPS[t.group].label+'»! Аренда ×2, можно строить филиалы 🏠'),p);
     renderAllTiles(); renderPlayers(); await sleep(350);
-  } else {
-    addLog('отклоняет покупку '+t.name,p);
+    return;
   }
+  addLog(p.balance<t.price?('не хватает денег на '+t.name+' ('+fmt(t.price)+') — аукцион'):('отклоняет покупку '+t.name+' — аукцион'),p);
+  await runAuction(idx,p.id);
 }
 async function resolveLanding(p){
   if(state.over||!p.alive) return;
@@ -1215,7 +1263,7 @@ async function resolveLanding(p){
   switch(t.type){
     case 'start': addLog('на СТАРТЕ',p); break;
     case 'street': {
-      if(t.owner===null){ if(p.balance>=t.price) await tryBuy(p,idx); else addLog('не хватает денег на '+t.name+' ('+fmt(t.price)+')',p); }
+      if(t.owner===null){ await tryBuy(p,idx); }
       else if(t.owner===p.id){ addLog('на своём поле '+t.name,p); }
       else {
         const owner=players[t.owner]; if(!owner||!owner.alive) break;
@@ -1275,13 +1323,13 @@ function applyAssetAction(p,act,i){
   const t=BOARD[i]; if(!t||t.owner!==p.id||!p.alive) return false;
   const g=GROUPS[t.group];
   if(act==='sellb'){
-    if(t.buildings>=5){ p.balance+=g.build; t.buildings=0; addLog('продаёт отель у '+t.name+' +'+fmt(g.build),p); }
+    if(t.buildings>=5){ p.balance+=g.build; t.buildings=4; addLog('продаёт отель у '+t.name+' +'+fmt(g.build)+' (остаётся 4 филиала)',p); }
     else if(t.buildings>0){ t.buildings--; const rf=Math.round(g.build/2); p.balance+=rf; addLog('продаёт филиал компании '+t.name+' +'+fmt(rf),p); }
     else return false;
   }
   else if(act==='build'){ if(state.builtThisTurn||p.balance<g.build||t.buildings>=4) return false; p.balance-=g.build; t.buildings++; if(p.id===state.current) state.builtThisTurn=true; addLog('строит филиал компании '+t.name+' 🏠',p); }
   else if(act==='hotel'){ if(state.builtThisTurn||p.balance<g.build||t.buildings!==4) return false; p.balance-=g.build; t.buildings=5; if(p.id===state.current) state.builtThisTurn=true; addLog('строит ОТЕЛЬ у '+t.name+' 🏨',p); }
-  else if(act==='mort'){ if(t.mortgaged) return false; t.mortgaged=true; const v=Math.round(t.price/2); p.balance+=v; addLog('закладывает '+t.name+' за '+fmt(v),p); }
+  else if(act==='mort'){ if(t.mortgaged||t.buildings>0) return false; t.mortgaged=true; const v=Math.round(t.price/2); p.balance+=v; addLog('закладывает '+t.name+' за '+fmt(v),p); }
   else if(act==='unmort'){ const v=Math.ceil(t.price/2*1.1); if(p.balance<v||!t.mortgaged) return false; p.balance-=v; t.mortgaged=false; addLog('выкупает '+t.name+' за '+fmt(v),p); }
   else return false;
   return true;
@@ -1308,7 +1356,7 @@ function openAssets(p){
             if(full&&!g.noBuild&&t.buildings<4) html+='<button class="mini" data-act="build" data-idx="'+i+'" '+(p.balance>=g.build&&!state.builtThisTurn?'':'disabled')+'>🏠 '+fmt(g.build)+'</button>';
             else if(full&&!g.noBuild&&t.buildings===4) html+='<button class="mini" data-act="hotel" data-idx="'+i+'" '+(p.balance>=g.build&&!state.builtThisTurn?'':'disabled')+'>🏨 '+fmt(g.build)+'</button>';
             if(t.buildings>0) html+='<button class="mini red" data-act="sellb" data-idx="'+i+'">'+(t.buildings>=5?('Продать отель +'+fmt(g.build)):('Продать филиал +'+fmt(Math.round(g.build/2))))+'</button>';
-            html+='<button class="mini grey" data-act="mort" data-idx="'+i+'">Заложить '+fmt(Math.round(t.price/2))+'</button>';
+            html+='<button class="mini grey" data-act="mort" data-idx="'+i+'"'+(t.buildings>0?' disabled':'')+'>Заложить '+fmt(Math.round(t.price/2))+'</button>';
           }
         }
         html+='</div>';
@@ -1344,7 +1392,7 @@ function openAssets(p){
 function onTileClick(i){
   const t=BOARD[i];
   const box=$('popupBox');
-  let html='<h2><span class="picon">'+(TILE_IMGS[i]?'<img src="'+TILE_IMGS[i]+'" alt="" style="width:100%;height:auto;display:block" onerror="this.remove()">':(ICONS[TILE_ICONS[i]]||t.icon))+'</span> '+escapeHtml(t.name)+'</h2>';
+  let html='<h2><span class="picon">'+(TILE_IMGS[i]?'<img src="'+TILE_IMGS[i]+'" alt="" style="width:100%;height:auto;display:block" onerror="if(!this.dataset.r){this.dataset.r=1;setTimeout(function(el){el.src=el.src;},1500,this);}else{this.remove();}">':(ICONS[TILE_ICONS[i]]||t.icon))+'</span> '+escapeHtml(t.name)+'</h2>';
   if(t.type==='street'){
     const g=GROUPS[t.group], owner=t.owner!==null?players[t.owner]:null;
     const base=Math.round(t.price*0.10);
@@ -1380,8 +1428,9 @@ function onTileClick(i){
           else if(t.buildings===4) html+='<button class="cbtn" data-tact="hotel" style="margin-top:10px" '+((full&&owner.balance>=g.build&&!state.builtThisTurn)?'':'disabled')+'>🏨 Купить отель — '+fmt(g.build)+'</button>';
           if(t.buildings>0) html+='<button class="cbtn red" data-tact="sellb" style="margin-top:8px">'+(t.buildings>=5?('Продать отель +'+fmt(g.build)):('Продать филиал +'+fmt(Math.round(g.build/2))))+'</button>';
         }
-        html+='<button class="cbtn grey" data-tact="mort" style="margin-top:8px">Заложить поле за '+fmt(Math.round(t.price/2))+'</button>';
+        html+='<button class="cbtn grey" data-tact="mort" style="margin-top:8px"'+(t.buildings>0?' disabled':'')+'>Заложить поле за '+fmt(Math.round(t.price/2))+'</button>';
       }
+      if(t.buildings>0&&!t.mortgaged) hint=(hint?hint+' ':'')+'Сначала продайте филиалы и отель.';
       if(hint) html+='<div class="psub" style="margin-top:8px">'+hint+'</div>';
     }
   } else {
@@ -1398,7 +1447,7 @@ function onTileClick(i){
       const viewer2=NET.mode==='guest'?players[NET.seat]:(NET.mode==='host'?players[0]:(state.mode==='hotseat'?players[state.current]:players.find(x=>!x.isBot)));
       if(!viewer2) return;
       if(NET.mode==='guest'){ sendIntent({type:'asset',seat:viewer2.id,act:act,idx:i}); $('popup').classList.remove('show'); return; }
-      if(applyAssetAction(viewer2,act,i)){ haptic('medium'); renderTile(i); renderPlayers(); onTileClick(i); }
+      if(applyAssetAction(viewer2,act,i)){ haptic('medium'); renderTile(i); renderPlayers(); $('popup').classList.remove('show'); }
     });
   });
   const tb=box.querySelector('#tileTrade');
