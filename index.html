@@ -161,7 +161,8 @@
   /* ------- попап поля / активов ------- */
   #popup{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;display:none;overflow-y:auto;padding:14px}
   #popup.show{display:flex}
-  .popup-box{background:#fff;color:#263238;border-radius:10px;width:min(340px,calc(100vw - 88px));margin:auto;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow-y:auto;padding:14px 16px}
+  .popup-box{background:#fff;color:#263238;border-radius:10px;width:min(300px,calc(100vw - 88px));margin:auto;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px);overflow-y:auto;padding:14px 16px}
+  .popup-box.med{width:min(420px,calc(100vw - 48px))}
   .popup-box.wide{width:min(560px,calc(100vw - 48px))}
   .popup-box h2{font-size:17px;margin-bottom:2px}
   .popup-box .psub{color:#607d8b;font-size:13px;margin-bottom:6px}
@@ -1377,6 +1378,7 @@ function openAssets(p){
     const trader=NET.mode==='guest'?players[NET.seat]:(state.mode==='hotseat'?players[state.current]:players.find(x=>!x.isBot));
     const mine=!!((trader&&p.id===trader.id&&(p.id===state.current||state._payingPlayerId===p.id))||state._payingPlayerId===p.id);
     function draw(){
+      box.classList.add('med');
       renderPlayers();
       let html='<h2>'+escapeHtml(p.name)+' — поля</h2><div class="psub">Баланс: <b>'+money(p.balance)+'</b>'+(p.jailCards?' • 🃏 карт выхода: '+p.jailCards:'')+'</div>';
       const list=ownedBy(p);
@@ -1428,7 +1430,7 @@ function openAssets(p){
 }
 function onTileClick(i){
   const t=BOARD[i];
-  const box=$('popupBox'); box.classList.remove('wide');
+  const box=$('popupBox'); box.classList.remove('wide'); box.classList.remove('med');
   let html='<h2><span class="picon">'+(TILE_IMGS[i]?'<img src="'+TILE_IMGS[i]+'" alt="" style="width:100%;height:auto;display:block" onerror="if(!this.dataset.r){this.dataset.r=1;setTimeout(function(el){el.src=el.src;},1500,this);}else{this.remove();}">':(ICONS[TILE_ICONS[i]]||t.icon))+'</span> '+escapeHtml(t.name)+'</h2>';
   if(t.type==='street'){
     const g=GROUPS[t.group], owner=t.owner!==null?players[t.owner]:null;
