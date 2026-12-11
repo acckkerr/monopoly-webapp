@@ -521,8 +521,13 @@ function applySnapshot(st){
   });
   st.board.forEach((b,i)=>{ BOARD[i].owner=b.owner; BOARD[i].buildings=b.buildings; BOARD[i].mortgaged=b.mortgaged; });
   state.current=st.current; state.round=st.round; state.pot=st.pot; state.over=st.over;
-  if(st.log){ const lg=$('log'); lg.innerHTML=st.log.join(''); lg.scrollTop=lg.scrollHeight; }
-  renderAllTiles(); renderPlayers(); renderTokens(true);
+  if(st.log){
+    const logHtml=st.log.join('');
+    if(logHtml!==NET._guestLogKey){ NET._guestLogKey=logHtml; const lg=$('log'); lg.innerHTML=logHtml; lg.scrollTop=lg.scrollHeight; }
+  }
+  const snapKey=JSON.stringify([st.players,st.board,st.current,st.round,st.pot]);
+  if(snapKey!==NET._snapKey){ NET._snapKey=snapKey; renderAllTiles(); renderPlayers(); }
+  renderTokens(true);
   if(st.lastDice&&st.lastDice.seq!==NET.lastDiceSeq){ NET.lastDiceSeq=st.lastDice.seq; rollDiceAnim(st.lastDice); }
   renderGuestDecision(st.pending||null);
   if(st.over&&!NET._overShown){
@@ -1092,7 +1097,7 @@ async function winGame(winner){
   sendResultToBot({game:'monopoly',result:winner?('win:'+winner.name):'draw',round:state.round});
   await showInfo('🏆 Игра окончена',
     winner?('Победитель — <b>'+escapeHtml(winner.name)+'</b> за '+state.round+' раундов!'+(isHuman?' 🎉 Поздравляем!':'')):'Ничья.',
-    'Новая игра');
+    'Новая игра',{seat:NET.mode==='host'?0:undefined});
   location.reload();
 }
 
@@ -1485,7 +1490,7 @@ async function handleProposedTrade(me,other,t){
     const v=await showChoice('🤝 Предложение обмена',tradeSummary(me,other,t)+'<br><br>Принять сделку?',[
       {label:'✅ Принять',value:'yes'},
       {label:'❌ Отклонить',value:'no',cls:'grey'}
-    ]);
+    ],{seat:other.id});
     if(v==='yes'){ executeTrade(me,other,t.giveMoney,t.giveProps,t.getMoney,t.getProps); }
     else addLog('отклоняет предложение обмена 🤝',other);
   }
@@ -1495,7 +1500,7 @@ async function proposeTradeMenu(me){
   if(!others.length){ await showInfo('🤝 Обмен','Не с кем обмениваться.','Понятно'); return; }
   const btns=others.map(o=>({label:o.name+' — '+money(o.balance),value:o.id}));
   btns.push({label:'Отмена',value:null,cls:'grey'});
-  const v=await showChoice('🤝 Обмен','Выберите игрока для сделки:',btns);
+  const v=await showChoice('🤝 Обмен','Выберите игрока для сделки:',btns,{seat:me.id});
   if(v===null||v===undefined) return;
   const other=players[v]; if(!other||!other.alive) return;
   const terms=await openTrade(me,other);
@@ -1703,6 +1708,8 @@ $('buildBtn').addEventListener('click',async()=>{
 });
 $('tradeBtn').addEventListener('click',async()=>{
   if(!state.started){ addLog('Сначала нажмите «Начать игру» в лобби.'); return; }
+  if(NET.mode==='guest'){ await proposeTradeMenu(players[NET.seat]); return; }
+  if(NET.mode==='host'){ await proposeTradeMenu(players[0]); return; }
   const p=players[state.current];
   if(p.isBot){ await showInfo('🤝 Обмен','Сейчас ходит '+escapeHtml(p.name)+'. Предложить обмен можно в ваш ход — кнопкой на карточке хода или в «Поля игрока».','Понятно'); return; }
   await proposeTradeMenu(p);
