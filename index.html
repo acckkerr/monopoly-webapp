@@ -125,7 +125,7 @@
   :root{--die:clamp(64px,17vw,108px)}
   .die-unit{display:flex;flex-direction:column;align-items:center}
   .die-scene{width:var(--die);height:var(--die);perspective:720px}
-  .cam{width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(-16deg) rotateZ(var(--tilt,-6deg))}
+  .cam{width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(-10deg) rotateZ(var(--tilt,-6deg))}
   .cube{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform 1.08s cubic-bezier(.18,.72,.26,1);will-change:transform}
   .face{position:absolute;inset:0;background:linear-gradient(145deg,#ffffff,#e6ebef);border:1.5px solid #9fb3bd;border-radius:14px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:15%}
   .face i{align-self:center;justify-self:center;width:80%;height:80%;border-radius:50%}
@@ -343,10 +343,7 @@
           <p id="choiceText"></p>
           <div class="cbtns" id="choiceBtns"></div>
         </div>
-        <div id="diceOverlay">
-          <div class="die-unit"><div class="toss-wrap" id="toss1"><div class="die-scene"><div class="cam" id="cam1"><div class="cube" id="cube1"></div></div></div></div><div class="die-shadow"></div></div>
-          <div class="die-unit"><div class="toss-wrap" id="toss2"><div class="die-scene"><div class="cam" id="cam2"><div class="cube" id="cube2"></div></div></div></div><div class="die-shadow"></div></div>
-        </div>
+        <!-- кубики рендерятся слоем доски ниже (без overflow:hidden предков центра) -->
         <div id="popup"><div class="popup-box" id="popupBox"></div></div>
         <form class="chatbar" id="chatForm">
           <span class="to">Всем</span>
@@ -354,6 +351,10 @@
           <button type="button" id="emojiBtn" title="Кубик">🎲</button>
           <button type="submit" title="Отправить">➤</button>
         </form>
+      </div>
+      <div id="diceOverlay">
+        <div class="die-unit"><div class="toss-wrap" id="toss1"><div class="die-scene"><div class="cam" id="cam1"><div class="cube" id="cube1"></div></div></div></div><div class="die-shadow"></div></div>
+        <div class="die-unit"><div class="toss-wrap" id="toss2"><div class="die-scene"><div class="cam" id="cam2"><div class="cube" id="cube2"></div></div></div></div><div class="die-shadow"></div></div>
       </div>
       <div id="tokensLayer"></div>
     </div>
@@ -423,7 +424,7 @@ function snapshotState(){
     phase:'playing',
     players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,isBot:false,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
     board:BOARD.map(t=>({owner:t.owner,buildings:t.buildings,mortgaged:t.mortgaged})),
-    current:state.current, round:state.round, pot:state.pot, over:state.over,
+    current:state.current, round:state.round, pot:state.pot, over:state.over, builtTurn:!!state.builtThisTurn,
     log:NET.hostLog||[], pending:pend, lastDice:NET.lastDice||null, winnerName:NET.winnerName||null,
     seats:NET.seats||[], count:(NET.seats||[]).length
   };
@@ -526,7 +527,7 @@ function applySnapshot(st){
     return np;
   });
   st.board.forEach((b,i)=>{ BOARD[i].owner=b.owner; BOARD[i].buildings=b.buildings; BOARD[i].mortgaged=b.mortgaged; });
-  state.current=st.current; state.round=st.round; state.pot=st.pot; state.over=st.over;
+  state.current=st.current; state.round=st.round; state.pot=st.pot; state.over=st.over; state.builtThisTurn=!!st.builtTurn;
   if(st.log){
     const logHtml=st.log.join('');
     if(logHtml!==NET._guestLogKey){ NET._guestLogKey=logHtml; const lg=$('log'); lg.innerHTML=logHtml; lg.scrollTop=lg.scrollHeight; }
@@ -534,7 +535,7 @@ function applySnapshot(st){
   const snapKey=JSON.stringify([st.players,st.board,st.current,st.round,st.pot]);
   if(snapKey!==NET._snapKey){ NET._snapKey=snapKey; renderAllTiles(); renderPlayers(); }
   renderTokens(true);
-  if(st.lastDice&&st.lastDice.seq!==NET.lastDiceSeq){ NET.lastDiceSeq=st.lastDice.seq; rollDiceAnim(st.lastDice); }
+  if(st.lastDice&&st.lastDice.seq!==NET.lastDiceSeq){ NET.lastDiceSeq=st.lastDice.seq; playGuestDice(st.lastDice); }
   renderGuestDecision(st.pending||null);
   if(st.over&&!NET._overShown){
     NET._overShown=true;
@@ -958,6 +959,13 @@ function buildCube(el){
     el.appendChild(d);
   });
 }
+let diceAnimBusy=false, diceQueued=null;
+async function playGuestDice(preset){
+  if(diceAnimBusy){ diceQueued=preset; return; }
+  diceAnimBusy=true;
+  try{ await rollDiceAnim(preset); }
+  finally{ diceAnimBusy=false; if(diceQueued){ const q=diceQueued; diceQueued=null; playGuestDice(q); } }
+}
 async function rollDiceAnim(preset){
   const ov=$('diceOverlay'), c1=$('cube1'), c2=$('cube2'), w1=$('toss1'), w2=$('toss2');
   const a=preset?preset.a:1+Math.floor(Math.random()*6), b=preset?preset.b:1+Math.floor(Math.random()*6);
@@ -1252,12 +1260,12 @@ async function botBuild(p){
     for(const i of groupTiles(g)){
       const t=BOARD[i];
       if(t.mortgaged) continue;
-      if(t.buildings<4&&p.balance>b+1500&&built<2){ t.buildings++; p.balance-=b; built++; addLog('строит филиал компании '+t.name+'. Аренда возрастает 🏠',p); haptic('light'); }
+      if(t.buildings<4&&p.balance>b+1500&&built<1){ t.buildings++; p.balance-=b; built++; state.builtThisTurn=true; addLog('строит филиал компании '+t.name+'. Аренда возрастает 🏠',p); haptic('light'); }
     }
-    if(built>=2) break;
+    if(built>=1) break;
     // отель, когда везде по 4 филиала
-    if(groupTiles(g).every(i=>BOARD[i].buildings>=4)&&p.balance>b+2500){
-      const i=groupTiles(g)[0]; BOARD[i].buildings=5; p.balance-=b;
+    if(built<1&&groupTiles(g).every(i=>BOARD[i].buildings>=4)&&p.balance>b+2500){
+      const i=groupTiles(g)[0]; BOARD[i].buildings=5; p.balance-=b; state.builtThisTurn=true;
       addLog('строит ОТЕЛЬ у компании '+BOARD[i].name+'! 🏨',p); built++;
     }
   }
@@ -1271,8 +1279,8 @@ function applyAssetAction(p,act,i){
     else if(t.buildings>0){ t.buildings--; const rf=Math.round(g.build/2); p.balance+=rf; addLog('продаёт филиал компании '+t.name+' +'+fmt(rf),p); }
     else return false;
   }
-  else if(act==='build'){ if(p.balance<g.build||t.buildings>=4) return false; p.balance-=g.build; t.buildings++; addLog('строит филиал компании '+t.name+' 🏠',p); }
-  else if(act==='hotel'){ if(p.balance<g.build||t.buildings!==4) return false; p.balance-=g.build; t.buildings=5; addLog('строит ОТЕЛЬ у '+t.name+' 🏨',p); }
+  else if(act==='build'){ if(state.builtThisTurn||p.balance<g.build||t.buildings>=4) return false; p.balance-=g.build; t.buildings++; if(p.id===state.current) state.builtThisTurn=true; addLog('строит филиал компании '+t.name+' 🏠',p); }
+  else if(act==='hotel'){ if(state.builtThisTurn||p.balance<g.build||t.buildings!==4) return false; p.balance-=g.build; t.buildings=5; if(p.id===state.current) state.builtThisTurn=true; addLog('строит ОТЕЛЬ у '+t.name+' 🏨',p); }
   else if(act==='mort'){ if(t.mortgaged) return false; t.mortgaged=true; const v=Math.round(t.price/2); p.balance+=v; addLog('закладывает '+t.name+' за '+fmt(v),p); }
   else if(act==='unmort'){ const v=Math.ceil(t.price/2*1.1); if(p.balance<v||!t.mortgaged) return false; p.balance-=v; t.mortgaged=false; addLog('выкупает '+t.name+' за '+fmt(v),p); }
   else return false;
@@ -1297,8 +1305,8 @@ function openAssets(p){
         if(mine&&!p.isBot){
           if(t.mortgaged) html+='<button class="mini" data-act="unmort" data-idx="'+i+'">Выкупить '+fmt(Math.ceil(t.price/2*1.1))+'</button>';
           else{
-            if(full&&!g.noBuild&&t.buildings<4) html+='<button class="mini" data-act="build" data-idx="'+i+'" '+(p.balance>=g.build?'':'disabled')+'>🏠 '+fmt(g.build)+'</button>';
-            else if(full&&!g.noBuild&&t.buildings===4) html+='<button class="mini" data-act="hotel" data-idx="'+i+'" '+(p.balance>=g.build?'':'disabled')+'>🏨 '+fmt(g.build)+'</button>';
+            if(full&&!g.noBuild&&t.buildings<4) html+='<button class="mini" data-act="build" data-idx="'+i+'" '+(p.balance>=g.build&&!state.builtThisTurn?'':'disabled')+'>🏠 '+fmt(g.build)+'</button>';
+            else if(full&&!g.noBuild&&t.buildings===4) html+='<button class="mini" data-act="hotel" data-idx="'+i+'" '+(p.balance>=g.build&&!state.builtThisTurn?'':'disabled')+'>🏨 '+fmt(g.build)+'</button>';
             if(t.buildings>0) html+='<button class="mini red" data-act="sellb" data-idx="'+i+'">'+(t.buildings>=5?('Продать отель +'+fmt(g.build)):('Продать филиал +'+fmt(Math.round(g.build/2))))+'</button>';
             html+='<button class="mini grey" data-act="mort" data-idx="'+i+'">Заложить '+fmt(Math.round(t.price/2))+'</button>';
           }
@@ -1357,7 +1365,25 @@ function onTileClick(i){
     }
     html+='<div class="psub">Владелец: <b>'+(owner?escapeHtml(owner.name):'— (свободно)')+'</b>'+
       (t.mortgaged?' • 🔒 заложено':t.buildings>=5?' • 🏨 отель':t.buildings>0?' • ⭐ филиалов: '+t.buildings:'')+'</div>';
-    if(owner&&!owner.isBot&&owner.id===state.current) html+='<button class="cbtn" id="tileManage">🏠 Управлять полями</button>';
+    const viewer=NET.mode==='guest'?players[NET.seat]:(NET.mode==='host'?players[0]:(state.mode==='hotseat'?players[state.current]:players.find(x=>!x.isBot)));
+    const canAct=!!(owner&&viewer&&owner.id===viewer.id&&(owner.id===state.current||state._payingPlayerId===owner.id));
+    if(owner&&viewer&&owner.id!==viewer.id&&owner.alive) html+='<button class="cbtn" id="tileTrade" style="background:#7e57c2;margin-top:10px">🤝 Обменять с '+escapeHtml(owner.name)+'</button>';
+    if(canAct){
+      const full=ownsAllGroup(owner,t.group);
+      let hint='';
+      if(t.mortgaged) html+='<button class="cbtn" data-tact="unmort" style="margin-top:10px">Выкупить из залога за '+fmt(Math.ceil(t.price/2*1.1))+'</button>';
+      else{
+        if(!g.noBuild){
+          if(state.builtThisTurn&&owner.id===state.current) hint='Филиал в этом ходу уже куплен.';
+          else if(!full) hint='Сначала соберите всю группу «'+g.label+'».';
+          if(t.buildings<4) html+='<button class="cbtn" data-tact="build" style="margin-top:10px" '+((full&&owner.balance>=g.build&&!state.builtThisTurn)?'':'disabled')+'>🏠 Купить филиал — '+fmt(g.build)+'</button>';
+          else if(t.buildings===4) html+='<button class="cbtn" data-tact="hotel" style="margin-top:10px" '+((full&&owner.balance>=g.build&&!state.builtThisTurn)?'':'disabled')+'>🏨 Купить отель — '+fmt(g.build)+'</button>';
+          if(t.buildings>0) html+='<button class="cbtn red" data-tact="sellb" style="margin-top:8px">'+(t.buildings>=5?('Продать отель +'+fmt(g.build)):('Продать филиал +'+fmt(Math.round(g.build/2))))+'</button>';
+        }
+        html+='<button class="cbtn grey" data-tact="mort" style="margin-top:8px">Заложить поле за '+fmt(Math.round(t.price/2))+'</button>';
+      }
+      if(hint) html+='<div class="psub" style="margin-top:8px">'+hint+'</div>';
+    }
   } else {
     const desc={start:'Проход круга: +'+fmt(PASS_START)+'.',chance:'Тяните карту — деньги, движение или тюрьма.',chest:'Тяните карту казны — деньги, дивиденды и подарки.',tax:'Заплатите '+fmt(t.amount||0)+' банку.',luxury:'Налог на роскошь: '+fmt(t.amount||0)+'.',jail:'Just visiting — или сидите тут, если вас посадили.',gotojail:'Сразу в тюрьму, без зарплаты за круг!',jackpot:'Сорвите банк: джекпот копится от налогов (сейчас '+fmt(state.pot)+').'}[t.type]||'';
     html+='<div class="psub">'+desc+'</div>';
@@ -1366,8 +1392,25 @@ function onTileClick(i){
   box.innerHTML=html;
   $('popup').classList.add('show');
   box.querySelector('#popupClose2').addEventListener('click',()=>$('popup').classList.remove('show'));
-  const mg=box.querySelector('#tileManage');
-  if(mg) mg.addEventListener('click',async()=>{ $('popup').classList.remove('show'); await openAssets(players[state.current]); });
+  box.querySelectorAll('button[data-tact]').forEach(btn=>{
+    btn.addEventListener('click',async()=>{
+      const act=btn.dataset.tact;
+      const viewer2=NET.mode==='guest'?players[NET.seat]:(NET.mode==='host'?players[0]:(state.mode==='hotseat'?players[state.current]:players.find(x=>!x.isBot)));
+      if(!viewer2) return;
+      if(NET.mode==='guest'){ sendIntent({type:'asset',seat:viewer2.id,act:act,idx:i}); $('popup').classList.remove('show'); return; }
+      if(applyAssetAction(viewer2,act,i)){ haptic('medium'); renderTile(i); renderPlayers(); onTileClick(i); }
+    });
+  });
+  const tb=box.querySelector('#tileTrade');
+  if(tb) tb.addEventListener('click',async()=>{
+    const viewer2=NET.mode==='guest'?players[NET.seat]:(NET.mode==='host'?players[0]:(state.mode==='hotseat'?players[state.current]:players.find(x=>!x.isBot)));
+    if(!viewer2||!owner) return;
+    parkChoice();
+    const terms=await new Promise(res=>{ renderTradeForm(box,viewer2,owner,{onPropose:t=>res(t),onCancel:()=>res(null)}); });
+    $('popup').classList.remove('show');
+    if(terms){ if(NET.mode==='guest') sendIntent({type:'tradePropose',toSeat:owner.id,terms:terms}); else await handleProposedTrade(viewer2,owner,terms); }
+    resumeChoice();
+  });
 }
 
 /* ================= Обмен между игроками ================= */
@@ -1551,6 +1594,7 @@ async function doTurn(){
   const p=players[state.current];
   if(!p||!p.alive){ advanceTurn(); return; }
   renderPlayers();
+  state.builtThisTurn=false;
   if(p.isBot) await botBuild(p);
   if(p.isBot&&!state.over) await botProposeTrade(p);
   let doubles=0, again=true;
