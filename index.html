@@ -6,7 +6,7 @@
 <title>Монополия — Telegram</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  :root{ --bg:#263238; --panel:#1d262b; --centre:#212b30; --accent:#2bb3a3; --gold:#ffdd57; }
+  :root{ --bg:#263238; --panel:#1d262b; --centre:#212b30; --accent:#2bb3a3; --gold:#ffdd57; --board-w:min(100%,max(300px,calc(100dvh - 185px))); }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html,body{min-height:100%}
   body{font-family:'Segoe UI',system-ui,Arial,sans-serif;background:radial-gradient(1200px 820px at 50% 28%,#31414a,#161d20 72%);color:#fff;overflow-x:hidden}
@@ -19,22 +19,23 @@
   .topbar .sp{flex:1}
   .tbtn{background:#37474f;color:#fff;border:1px solid #546e7a;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600}
   .tbtn:hover{background:#455a64}
-  .layout{display:flex;gap:10px;padding:10px;align-items:flex-start}
+  .layout{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 10px 10px}
   /* ------- игроки слева ------- */
-  aside.players{width:225px;flex:0 0 225px;display:flex;flex-direction:column;gap:8px}
-  .pcard{background:linear-gradient(180deg,#1e272c,#141b1f);border-radius:12px;padding:14px 10px;text-align:center;border:2px solid transparent;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:all .25s;cursor:pointer;position:relative}
+  aside.players{width:var(--board-w);display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
+  .pcard{background:linear-gradient(180deg,#1e272c,#141b1f);border-radius:12px;padding:8px 12px;text-align:left;display:flex;align-items:center;gap:10px;border:2px solid transparent;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:all .25s;cursor:pointer;position:relative}
   .pcard.active{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.15),0 6px 18px rgba(0,0,0,.4)}
   .pcard.dead{opacity:.35;filter:grayscale(1)}
-  .pcard .avatar{width:64px;height:64px;border-radius:50%;margin:0 auto 7px;display:flex;align-items:center;justify-content:center;font-size:32px;background:#37474f;border:3px solid var(--pc,#888);box-shadow:0 3px 8px rgba(0,0,0,.4)}
+  .pcard .avatar{width:64px;height:64px;border-radius:50%;margin:0;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:32px;background:#37474f;border:3px solid var(--pc,#888);box-shadow:0 3px 8px rgba(0,0,0,.4)}
   .pcard .pname{font-weight:700;font-size:15px;word-break:break-word}
   .pcard .pmoney{color:#b0bec5;font-size:16px;margin-top:2px}
   .pcard .pmoney b{color:#fff}
+  .ptexts{min-width:0;text-align:left}
   .pcard .pmeta{font-size:11px;color:#90a4ae;margin-top:4px;min-height:14px}
   .turnbadge{position:absolute;left:10px;top:10px;width:30px;height:30px;border-radius:50%;background:var(--pc,#888);color:#fff;font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center}
   .pcard.active .turnbadge{display:flex}
   /* ------- доска ------- */
-  .board-wrap{flex:1;min-width:0}
-  .board{position:relative;display:grid;grid-template-columns:1.45fr repeat(9,1fr) 1.45fr;grid-template-rows:1.45fr repeat(9,1fr) 1.45fr;gap:3px;padding:20px;background:#13181b;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.06);width:min(100%,calc(100vh - 78px));aspect-ratio:1/1;margin:0 auto}
+  .board-wrap{width:var(--board-w);min-width:0}
+  .board{position:relative;display:grid;grid-template-columns:1.45fr repeat(9,1fr) 1.45fr;grid-template-rows:1.45fr repeat(9,1fr) 1.45fr;gap:3px;padding:20px;background:#13181b;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.06);width:100%;aspect-ratio:1/1;margin:0 auto}
   .tile{background:linear-gradient(180deg,#ffffff,#edf0f2);color:#263238;border-radius:7px;display:flex;overflow:visible;position:relative;cursor:pointer;user-select:none;min-height:0;box-shadow:inset 0 0 0 1px rgba(38,50,56,.10),0 1px 3px rgba(0,0,0,.35)}
   .tile:hover{filter:brightness(.94)}
   .tile .strip{position:absolute;z-index:3;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:clamp(7px,.85vw,11px);text-align:center;padding:2px 6px;border-radius:4px;box-shadow:0 2px 5px rgba(0,0,0,.35);white-space:nowrap}
@@ -203,8 +204,9 @@
   /* ------- лобби ------- */
   #lobby{position:fixed;inset:0;z-index:100;background:radial-gradient(1200px 820px at 50% 28%,#31414a,#161d20 72%);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
   .lobby-box{width:min(450px,calc(100vw - 32px));max-width:100%;min-width:0;background:linear-gradient(180deg,#1e272c,#141b1f);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px 20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
-  .ltabs{display:flex;gap:6px;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
-  .ltabs span{color:#fff;font-size:10px;font-weight:800;padding:3px 8px;border-radius:4px;box-shadow:0 2px 5px rgba(0,0,0,.35)}
+  .logo-dice{text-align:center;font-size:42px;line-height:1;animation:dicetoss 2.2s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+  @keyframes dicetoss{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-8px) rotate(8deg)}}
+  .lhint{text-align:center;color:#8fa3ad;font-size:12.5px;line-height:1.5;margin-top:14px}
   .lobby-box h1{font-size:28px;text-align:center;letter-spacing:4px;text-transform:uppercase;background:linear-gradient(135deg,#ff512f,#dd2476);-webkit-background-clip:text;background-clip:text;color:transparent}
   .lobby-box .lsub{text-align:center;color:#8fa3ad;letter-spacing:2px;font-size:12px;margin:2px 0 12px;text-transform:uppercase}
   .lobby-box label{display:block;font-size:12px;color:#90a4ae;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin:10px 0 5px}
@@ -227,9 +229,10 @@
     /* кнопок Обмен/Поля в шапке больше нет */
     /* кнопки шапки на мобильных — с подписями */
     .layout{flex-direction:column;padding:6px}
-    aside.players{width:100%;flex:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;padding-bottom:2px}
-    .pcard{padding:8px 4px;min-width:0}
-    .pcard .avatar{width:30px;height:30px;font-size:15px}
+    aside.players{width:var(--board-w);flex:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;padding-bottom:2px}
+    .pcard{flex-direction:column;padding:7px 4px;min-width:0;text-align:center}
+    .pcard .avatar{width:30px;height:30px;font-size:15px;margin:0 auto 4px}
+    .ptexts{text-align:center}
     .pcard .pname{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .pcard .pmoney{font-size:10.5px}
     .pcard .pmeta{font-size:9px}
@@ -267,7 +270,7 @@
 
 <div id="lobby">
   <div class="lobby-box">
-    <div class="ltabs"><span style="background:#ec407a">600k</span><span style="background:#e53935">2,000k</span><span style="background:#fb8c00">1,000k</span><span style="background:#1e88e5">1,800k</span><span style="background:#43a047">2,200k</span><span style="background:#8e24aa">3,200k</span></div>
+    <div class="logo-dice">🎲</div>
     <h1>Монополия</h1>
     <div class="lsub">🎲 Telegram Edition</div>
     <label>Ваше имя</label>
@@ -297,22 +300,13 @@
       <div id="lbStatus" style="color:#8fa3ad;font-size:13px;margin-top:10px;min-height:18px"></div>
     </div>
     <button class="bigbtn" id="lbStart">🚀 Начать игру</button>
-    <div class="rules">
-      <b>Как играть:</b> бросайте кубики, ходите по доске из 40 полей, скупайте бренды
-      (CHANEL, Apple, Nokia, KFC…), собирайте полные цветовые группы и стройте филиалы —
-      чужие фишки будут платить вам аренду.<br>
-      💰 Проход круга: <b>+2 000k</b> &nbsp;•&nbsp; 🎰 Джекпот растёт от налогов &nbsp;•&nbsp;
-      ❓ Шанс и 💰 Казна — случайные события &nbsp;•&nbsp; 👮 три дубля подряд или поле
-      «В тюрьму» — и вы за решёткой (выход за 500k или по дублю).<br>
-      🤝 В свой ход можно предложить обмен полями и деньгами любому игроку.<br>
-      Побеждает последний, кто не разорился.
-    </div>
+    <div class="lhint">🎲 Бросайте кубики, скупайте бренды, стройте филиалы и доводите соперников до банкротства</div>
   </div>
 </div>
 
 <div id="waiting" style="display:none;position:fixed;inset:0;z-index:90;background:radial-gradient(1200px 820px at 50% 28%,#31414a,#161d20 72%);align-items:center;justify-content:center;padding:16px;overflow-y:auto">
   <div class="lobby-box" style="width:min(400px,calc(100vw - 32px))">
-    <div class="ltabs"><span style="background:#ec407a">600k</span><span style="background:#e53935">2,000k</span><span style="background:#fb8c00">1,000k</span><span style="background:#1e88e5">1,800k</span></div>
+    <div class="logo-dice" style="font-size:34px">🎲</div>
     <h1 style="font-size:26px">Комната <span id="waitCode">------</span></h1>
     <div class="lsub">Онлайн-партия</div>
     <div id="waitList" style="background:rgba(0,0,0,.28);border-radius:10px;padding:10px 14px;box-shadow:inset 0 2px 10px rgba(0,0,0,.35)"></div>
@@ -863,9 +857,9 @@ function renderPlayers(){
     if(idx===state.current&&!state.over) d.style.background=p.color; else d.style.background='';
     d.innerHTML='<div class="turnbadge">'+state.round+'</div>'+
       '<div class="avatar">'+(p.alive?p.avatar:'💀')+'</div>'+
-      '<div class="pname">'+escapeHtml(p.name)+(p.isBot?'':' 👤')+'</div>'+
+      '<div class="ptexts"><div class="pname">'+escapeHtml(p.name)+(p.isBot?'':' 👤')+'</div>'+
       '<div class="pmoney"><b>'+money(p.balance)+'</b></div>'+
-      (p.inJail?'<div class="pmeta">⛓ в тюрьме</div>':(!p.alive?'<div class="pmeta">💀 банкрот</div>':(p.jailCards?'<div class="pmeta">🃏 карт выхода: '+p.jailCards+'</div>':'')));
+      (p.inJail?'<div class="pmeta">⛓ в тюрьме</div>':(!p.alive?'<div class="pmeta">💀 банкрот</div>':(p.jailCards?'<div class="pmeta">🃏 карт выхода: '+p.jailCards+'</div>':'')))+'</div>';
     d.addEventListener('click',()=>openAssets(p));
     box.appendChild(d);
   });
