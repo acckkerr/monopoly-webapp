@@ -72,12 +72,12 @@
   .tile.corner{background:#eceff1}
   .tile.corner .ticon{font-size:clamp(18px,2.6vw,34px)}
   .tile.corner .tname{font-size:clamp(7px,1.1vw,13px)}
-  .tile.mortgaged{background:#b0bec5}
-  .tile.mortgaged .tbody{opacity:.45}
+  .tile.mortgaged{background:linear-gradient(rgba(120,130,135,.55),rgba(120,130,135,.55)),var(--owner,#8a9ba3)}
+  .tile.mortgaged .tbody{opacity:.7}
   .tile.owned{background:var(--owner,#999)}
   .tile.owned .tname,.tile.owned .ticon{color:#fff}
   .tile.owned .tsub{color:rgba(255,255,255,.85)}
-  .tile.owned.mortgaged{background:#b0bec5}
+  .tile.owned.mortgaged{background:linear-gradient(rgba(120,130,135,.55),rgba(120,130,135,.55)),var(--owner,#8a9ba3)}
   .ot-top{flex-direction:column}
   .ot-top .tbody{order:2}.ot-top .tbuild{order:3}
   .ot-bottom{flex-direction:column}
@@ -810,7 +810,14 @@ function renderTile(i){
   el.classList.toggle('mortgaged',!!t.mortgaged);
   el.classList.toggle('owned',t.owner!==null);
   const stripEl=el.querySelector('.strip');
-  if(stripEl&&t.type==='street') stripEl.textContent=(t.owner===null?stripFmt(t.price):(t.mortgaged?'🔒':stripFmt(diceRent(i))));
+  if(stripEl&&t.type==='street'){
+    if(t.owner===null) stripEl.textContent=stripFmt(t.price);
+    else if(t.mortgaged){
+      const o=tileXY(i).o;
+      stripEl.innerHTML=(o==='ot-left'?'<span style="display:inline-block;transform:rotate(180deg)">🔒</span>':(o==='ot-right'?'<span style="display:inline-block;transform:rotate(-90deg)">🔒</span>':'🔒'));
+    }
+    else stripEl.textContent=stripFmt(diceRent(i));
+  }
   if(t.owner!==null) el.style.setProperty('--owner',players[t.owner]?players[t.owner].color:'#999'); else el.style.removeProperty('--owner');
   const b=el.querySelector('.tbuild');
   if(t.type==='street'){
@@ -942,7 +949,7 @@ function showChoice(title,text,buttons,opts){
     });
   }
   return new Promise(res=>{
-    choiceStack.push({title,text,buttons,res});
+    choiceStack.push({title,text,buttons,res,tag:(opts&&opts.tag)||null,amount:(opts&&opts.amount)||null});
     renderChoiceCard();
   });
 }
@@ -1055,6 +1062,13 @@ async function liquidate(p,need){
     addLog('закладывает поле '+t.name+' за '+fmt(v),p); renderTile(idx); renderPlayers();
   }
   return p.balance>=need;
+}
+function refreshPayModalButtons(){
+  if(state._payingPlayerId==null) return;
+  const payer=players[state._payingPlayerId]; if(!payer) return;
+  const top=choiceStack[choiceStack.length-1];
+  if(!top||top.tag!=='pay') return;
+  document.querySelectorAll('#choiceBtns .cbtn').forEach(b=>{ if(b.textContent.includes('Заплатить')) b.disabled=payer.balance<(top.amount||0); });
 }
 async function payModalHuman(payer,amount,creditor,reason){
   const toName=creditor?creditor.name:'Банка';
@@ -1298,8 +1312,8 @@ async function resolveLanding(p){
         await payAmount(p,rent,owner,'аренда '+t.name);
       }
       break; }
-    case 'chance': await drawCard(p,'chance'); if(p.alive&&!state.over&&BOARD[p.pos].type==='street'&&BOARD[p.pos].owner===null&&p.pos!==idx) await tryBuy(p,p.pos); break;
-    case 'chest': await drawCard(p,'chest'); if(p.alive&&!state.over&&BOARD[p.pos].type==='street'&&BOARD[p.pos].owner===null&&p.pos!==idx) await tryBuy(p,p.pos); break;
+    case 'chance': { const bpos=p.pos; await drawCard(p,'chance'); if(p.alive&&!state.over&&!p.inJail&&p.pos!==bpos&&BOARD[p.pos].type==='street') await resolveLanding(p); break; }
+    case 'chest': { const bpos=p.pos; await drawCard(p,'chest'); if(p.alive&&!state.over&&!p.inJail&&p.pos!==bpos&&BOARD[p.pos].type==='street') await resolveLanding(p); break; }
     case 'tax': case 'luxury': {
       addLog('попадает на «'+t.name+'»',p);
       if(!p.isBot&&p.balance>=t.amount) await showInfo('Заплатите Банку.',t.sub==='налог'?'Налог на роскошь':'Налог в казну. Часть суммы падает в джекпот 🎰.', 'Заплатить '+fmt(t.amount));
@@ -1356,6 +1370,7 @@ function applyAssetAction(p,act,i){
   else if(act==='mort'){ if(t.mortgaged||t.buildings>0) return false; t.mortgaged=true; const v=Math.round(t.price/2); p.balance+=v; addLog('закладывает '+t.name+' за '+fmt(v),p); }
   else if(act==='unmort'){ const v=Math.ceil(t.price/2*1.1); if(p.balance<v||!t.mortgaged) return false; p.balance-=v; t.mortgaged=false; addLog('выкупает '+t.name+' за '+fmt(v),p); }
   else return false;
+  refreshPayModalButtons();
   return true;
 }
 function openAssets(p){
