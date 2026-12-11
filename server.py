@@ -27,6 +27,8 @@ import os
 import random
 import threading
 import time
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -41,14 +43,15 @@ def new_pid():
 
 
 class Room:
-    def __init__(self, code, count, host_name, title=None, mode="online", public=True):
+    def __init__(self, code, count, host_name, title=None, mode="online", public=True, avatar=None):
         self.code = code
         self.mode = mode if mode in ("online", "team", "bots") else "online"
         self.count = 4 if self.mode == "team" else max(2, min(4, int(count or 4)))
         self.title = ((title or "").strip()[:40]) or ("Лобби " + (host_name or "Игрок")[:24])
         self.public = bool(public)
         self.phase = "waiting"
-        self.seats = [{"name": (host_name or "Игрок")[:24], "seat": 0, "pid": new_pid()}]
+        self.seats = [{"name": (host_name or "Игрок")[:24], "seat": 0, "pid": new_pid(),
+                       "avatar": avatar or {"kind": "emoji", "emoji": ALLOWED_EMOJIS[0]}}]
         self.state = self.waiting_snapshot()
         self.version = 1
         self.intents = []
@@ -79,6 +82,131 @@ class Room:
 
 rooms = {}
 rooms_lock = threading.Lock()
+
+# --- аватары, привязанные к Telegram ID (сохраняются на диске) ---
+ALLOWED_EMOJIS = ["🦊", "🐼", "🦉", "🐸", "🐱", "🐶", "🦁", "🐵"]
+AVATARS_FILE = os.path.join(BASE_DIR, "avatars.json")
+AVATAR_CACHE_DIR = os.path.join(BASE_DIR, "avatars_cache")
+avatars = {}
+
+
+def load_avatars():
+    global avatars
+    try:
+        with open(AVATARS_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            avatars = {str(k): v for k, v in data.items() if isinstance(v, dict)}
+    except Exception:
+        avatars = {}
+
+
+def save_avatars():
+    try:
+        tmp = AVATARS_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(avatars, f, ensure_ascii=False)
+        os.replace(tmp, AVATARS_FILE)
+    except Exception:
+        pass
+
+
+load_avatars()
+
+
+def sanitize_tg_id(v):
+    s = str(v or "")
+    return s if s.isdigit() and 1 <= len(s) <= 20 else ""
+
+
+def sanitize_photo_url(v):
+    s = str(v or "").strip()
+    if len(s) > 600:
+        return ""
+    try:
+        p = urlparse(s)
+    except Exception:
+        return ""
+    host = (p.hostname or "").lower()
+    if p.scheme != "https" or p.username or p.password:
+        return ""
+    if host == "t.me" or host == "telegram.org" or host.endswith(".telegram.org"):
+        return s
+    return ""
+
+
+def sanitize_emoji(v):
+    s = str(v or "")
+    return s if s in ALLOWED_EMOJIS else ""
+
+
+def cache_avatar_photo(tg_id, url):
+    path = os.path.join(AVATAR_CACHE_DIR, tg_id + ".img")
+    existing = avatars.get(tg_id) or {}
+    if os.path.exists(path):
+        return existing.get("content_type") or "image/jpeg"
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "MonopolyWebApp/1.0"})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            ct = r.headers.get_content_type() or "image/jpeg"
+            if not ct.startswith("image/"):
+                return ""
+            data = r.read(512 * 1024 + 1)
+        if len(data) > 512 * 1024:
+            return ""
+        os.makedirs(AVATAR_CACHE_DIR, exist_ok=True)
+        with open(path, "wb") as f:
+            f.write(data)
+        return ct
+    except Exception:
+        return ""
+
+
+def photo_desc(tg_id):
+    return {"kind": "photo", "tg_id": tg_id, "url": "/api/avatar/" + tg_id}
+
+
+def store_photo_binding(tg_id, url):
+    ct = cache_avatar_photo(tg_id, url)
+    avatars[tg_id] = {"kind": "photo", "photo_url": url,
+                      "content_type": ct or "image/jpeg", "updated": int(time.time())}
+    save_avatars()
+    return photo_desc(tg_id)
+
+
+def binding_to_desc(binding, tg_id):
+    if not isinstance(binding, dict):
+        return None
+    if binding.get("kind") == "emoji":
+        e = sanitize_emoji(binding.get("emoji"))
+        if e:
+            return {"kind": "emoji", "emoji": e}
+    if binding.get("kind") == "photo" and sanitize_photo_url(binding.get("photo_url")):
+        return photo_desc(tg_id)
+    return None
+
+
+def resolve_avatar(data, seat):
+    data = data or {}
+    tg = sanitize_tg_id(data.get("tg_id") or data.get("tgId"))
+    kind = str(data.get("avatar_kind") or "")
+    emoji = sanitize_emoji(data.get("emoji") or data.get("avatar_emoji"))
+    photo = sanitize_photo_url(data.get("photo_url"))
+    if tg and kind == "emoji" and emoji:
+        avatars[tg] = {"kind": "emoji", "emoji": emoji, "updated": int(time.time())}
+        save_avatars()
+        return {"kind": "emoji", "emoji": emoji}
+    if tg and photo and kind in ("photo", ""):
+        return store_photo_binding(tg, photo)
+    if tg and tg in avatars:
+        d = binding_to_desc(avatars[tg], tg)
+        if d:
+            return d
+    if emoji:
+        return {"kind": "emoji", "emoji": emoji}
+    if photo:
+        return {"kind": "photo", "url": photo}
+    return {"kind": "emoji", "emoji": ALLOWED_EMOJIS[seat % 4]}
 
 
 def make_code():
@@ -157,6 +285,32 @@ class Handler(BaseHTTPRequestHandler):
                 room.cond.wait_for(lambda: len(room.intents) > since, timeout=25)
                 return self.send_json({"intents": room.intents[since:]})
 
+        if path.startswith("/api/avatar/"):
+            tg_id = sanitize_tg_id(path.rsplit("/", 1)[-1])
+            binding = avatars.get(tg_id) if tg_id else None
+            if not tg_id or not binding or binding.get("kind") != "photo":
+                return self.send_json({"error": "not_found"}, 404)
+            cache_path = os.path.join(AVATAR_CACHE_DIR, tg_id + ".img")
+            if os.path.exists(cache_path):
+                with open(cache_path, "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", binding.get("content_type") or "image/jpeg")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "public, max-age=86400")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            url = sanitize_photo_url(binding.get("photo_url"))
+            if url:
+                self.send_response(302)
+                self.send_header("Location", url)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                return
+            return self.send_json({"error": "not_found"}, 404)
+
         if path == "/api/lobbies":
             with rooms_lock:
                 all_rooms = list(rooms.values())
@@ -167,7 +321,9 @@ class Handler(BaseHTTPRequestHandler):
                 lobbies.append({
                     "code": room.code, "title": room.title, "mode": room.mode,
                     "count": room.count, "created": room.created,
-                    "seats": [{"name": s["name"], "seat": s["seat"]} for s in room.seats],
+                    "seats": [{"name": s["name"], "seat": s["seat"],
+                               "avatar": s.get("avatar") or {"kind": "emoji", "emoji": ALLOWED_EMOJIS[s.get("seat", 0) % 4]}}
+                              for s in room.seats],
                 })
             lobbies.sort(key=lambda r: r["created"], reverse=True)
             return self.send_json({"lobbies": lobbies})
@@ -198,7 +354,7 @@ class Handler(BaseHTTPRequestHandler):
             code = make_code()
             room = Room(code, data.get("count", 4), data.get("name") or "Игрок",
                         title=data.get("title"), mode=data.get("mode") or "online",
-                        public=data.get("public", True))
+                        public=data.get("public", True), avatar=resolve_avatar(data, 0))
             with rooms_lock:
                 rooms[code] = room
             return self.send_json({"code": code, "seat": 0, "pid": room.seats[0]["pid"], "seats": room.seats,
@@ -209,6 +365,7 @@ class Handler(BaseHTTPRequestHandler):
             room = self.get_room(code)
             if not room:
                 return self.send_json({"error": "not_found"}, 404)
+            avatar = resolve_avatar(data, len(room.seats))
             with room.cond:
                 if room.phase == "closed":
                     return self.send_json({"error": "room_closed"}, 409)
@@ -218,7 +375,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"error": "room_full"}, 409)
                 seat = len(room.seats)
                 pid = new_pid()
-                room.seats.append({"name": (data.get("name") or "Игрок")[:24], "seat": seat, "pid": pid})
+                room.seats.append({"name": (data.get("name") or "Игрок")[:24], "seat": seat, "pid": pid, "avatar": avatar})
                 room.state = room.waiting_snapshot()
                 room.version += 1
                 room.cond.notify_all()
@@ -261,6 +418,22 @@ class Handler(BaseHTTPRequestHandler):
                         room.version += 1
                         room.cond.notify_all()
             return self.send_json(resp, status)
+
+        if path == "/api/avatar/set":
+            tg_id = sanitize_tg_id(data.get("tg_id") or data.get("tgId"))
+            if not tg_id:
+                return self.send_json({"error": "bad_tg_id"}, 400)
+            kind = str(data.get("avatar_kind") or data.get("kind") or "")
+            emoji = sanitize_emoji(data.get("emoji") or data.get("avatar_emoji"))
+            photo = sanitize_photo_url(data.get("photo_url"))
+            if kind == "emoji" and emoji:
+                avatars[tg_id] = {"kind": "emoji", "emoji": emoji, "updated": int(time.time())}
+                save_avatars()
+                return self.send_json({"ok": True, "avatar": {"kind": "emoji", "emoji": emoji}})
+            if photo:
+                return self.send_json({"ok": True, "avatar": store_photo_binding(tg_id, photo)})
+            stored = binding_to_desc(avatars.get(tg_id), tg_id) or {"kind": "emoji", "emoji": ALLOWED_EMOJIS[0]}
+            return self.send_json({"ok": True, "avatar": stored})
 
         if path == "/api/hostStart":
             room = self.get_room(data.get("code") or "")
