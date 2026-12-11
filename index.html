@@ -1397,6 +1397,9 @@ function openAssets(p){
             if(t.buildings>0) html+='<button class="mini red" data-act="sellb" data-idx="'+i+'">'+(t.buildings>=5?('Продать отель +'+fmt(g.build)):('Продать филиал +'+fmt(Math.round(g.build/2))))+'</button>';
             html+='<button class="mini grey" data-act="mort" data-idx="'+i+'"'+(t.buildings>0?' disabled':'')+'>Заложить '+fmt(Math.round(t.price/2))+'</button>';
           }
+        } else if(trader&&p.id===trader.id&&g.noBuild){
+          if(t.mortgaged) html+='<button class="mini" data-act="unmort" data-idx="'+i+'">Выкупить '+fmt(Math.ceil(t.price/2*1.1))+'</button>';
+          else html+='<button class="mini grey" data-act="mort" data-idx="'+i+'">Заложить '+fmt(Math.round(t.price/2))+'</button>';
         }
         html+='</div>';
       });
@@ -1445,8 +1448,11 @@ function onTileClick(i){
       html+='<table class="renttable">'+
         '<tr><td>Аренда обычная</td><td>'+fmt(base)+'</td></tr>'+
         '<tr><td>Вся группа у владельца ×2</td><td>'+fmt(base*2)+'</td></tr>'+
-        '<tr><td>1–4 филиала 🏠</td><td>'+fmt(base*3)+' … '+fmt(base*9)+'</td></tr>'+
-        '<tr><td>Отель 🏨</td><td>'+fmt(base*16)+'</td></tr>'+
+        '<tr'+(t.buildings===1?' style="background:#e8f5f3;font-weight:700"':'')+'><td>1 филиал 🏠</td><td>'+fmt(base*3)+'</td></tr>'+
+        '<tr'+(t.buildings===2?' style="background:#e8f5f3;font-weight:700"':'')+'><td>2 филиала 🏠🏠</td><td>'+fmt(base*5)+'</td></tr>'+
+        '<tr'+(t.buildings===3?' style="background:#e8f5f3;font-weight:700"':'')+'><td>3 филиала 🏠🏠🏠</td><td>'+fmt(base*7)+'</td></tr>'+
+        '<tr'+(t.buildings===4?' style="background:#e8f5f3;font-weight:700"':'')+'><td>4 филиала 🏠🏠🏠🏠</td><td>'+fmt(base*9)+'</td></tr>'+
+        '<tr'+(t.buildings>=5?' style="background:#e8f5f3;font-weight:700"':'')+'><td>Отель 🏨</td><td>'+fmt(base*16)+'</td></tr>'+
         '<tr><td>Филиал стоит</td><td>'+fmt(g.build)+'</td></tr>'+
         '<tr><td>Залог</td><td>'+fmt(Math.round(t.price/2))+'</td></tr></table>';
     }
@@ -1471,6 +1477,10 @@ function onTileClick(i){
       }
       if(t.buildings>0&&!t.mortgaged) hint=(hint?hint+' ':'')+'Сначала продайте филиалы и отель.';
       if(hint) html+='<div class="psub" style="margin-top:8px">'+hint+'</div>';
+    }
+    if(owner&&viewer&&owner.id===viewer.id&&g.noBuild&&!canAct){
+      if(t.mortgaged) html+='<button class="cbtn" data-tact="unmort" style="margin-top:10px">Выкупить из залога за '+fmt(Math.ceil(t.price/2*1.1))+'</button>';
+      else html+='<button class="cbtn grey" data-tact="mort" style="margin-top:8px">Заложить поле за '+fmt(Math.round(t.price/2))+'</button>';
     }
   } else {
     const desc={start:'Проход круга: +'+fmt(PASS_START)+'.',chance:'Тяните карту — деньги, движение или тюрьма.',chest:'Тяните карту казны — деньги, дивиденды и подарки.',tax:'Заплатите '+fmt(t.amount||0)+' банку.',luxury:'Налог на роскошь: '+fmt(t.amount||0)+'.',jail:'Just visiting — или сидите тут, если вас посадили.',gotojail:'Сразу в тюрьму, без зарплаты за круг!',jackpot:'Сорвите банк: джекпот копится от налогов (сейчас '+fmt(state.pot)+').'}[t.type]||'';
