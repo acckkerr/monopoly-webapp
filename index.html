@@ -19,10 +19,10 @@
   .topbar .sp{flex:1}
   .tbtn{background:#37474f;color:#fff;border:1px solid #546e7a;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600}
   .tbtn:hover{background:#455a64}
-  .layout{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 10px 10px}
+  .layout{display:flex;flex-direction:row;justify-content:center;align-items:flex-start;gap:12px;padding:8px 10px 10px}
   /* ------- игроки слева ------- */
-  aside.players{width:var(--board-w);display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-  .pcard{flex:0 0 auto;width:min(176px,max(150px,calc((var(--board-w) - 24px)/4)));height:88px;overflow:hidden;background:linear-gradient(180deg,#1e272c,#141b1f);border-radius:12px;padding:8px 12px;text-align:left;display:flex;align-items:center;gap:10px;border:2px solid transparent;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:all .25s;cursor:pointer;position:relative}
+  aside.players{flex:0 0 auto;width:auto;display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:8px}
+  .pcard{flex:0 0 auto;width:176px;height:88px;overflow:hidden;background:linear-gradient(180deg,#1e272c,#141b1f);border-radius:12px;padding:8px 12px;text-align:left;display:flex;align-items:center;gap:10px;border:2px solid transparent;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:all .25s;cursor:pointer;position:relative}
   .pcard.active{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.15),0 6px 18px rgba(0,0,0,.4)}
   .pcard.dead{opacity:.35;filter:grayscale(1)}
   .pcard .avatar{width:54px;height:54px;border-radius:50%;margin:0;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:27px;background:#37474f;border:3px solid var(--pc,#888);box-shadow:0 3px 8px rgba(0,0,0,.4)}
@@ -233,8 +233,8 @@
     .tbtn{padding:6px 6px;font-size:11px;white-space:nowrap}
     /* кнопок Обмен/Поля в шапке больше нет */
     /* кнопки шапки на мобильных — с подписями */
-    .layout{flex-direction:column;padding:6px}
-    aside.players{width:var(--board-w);flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding-bottom:2px}
+    .layout{flex-direction:column;align-items:center;padding:6px}
+    aside.players{width:var(--board-w);flex:none;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px;padding-bottom:2px}
     .pcard{flex:0 0 auto;width:min(96px,max(72px,calc((var(--board-w) - 18px)/4)));height:92px;flex-direction:column;padding:7px 4px;min-width:0;text-align:center}
     .pcard .avatar{width:30px;height:30px;font-size:15px;margin:0 auto 4px}
     .ptexts{text-align:center;flex:none;max-width:100%}
