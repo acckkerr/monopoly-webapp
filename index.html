@@ -90,12 +90,15 @@
   .ot-right .tbuild{order:1;flex-direction:column}
   .ot-right .tbody{order:2}
   #tokensLayer{position:absolute;inset:0;z-index:6;pointer-events:none}
-  .token{position:absolute;left:0;top:0;width:clamp(13px,2.2vw,24px);height:clamp(13px,2.2vw,24px);transition:transform .22s linear;will-change:transform;pointer-events:none}
+  .token{position:absolute;left:0;top:0;width:clamp(13px,2.2vw,24px);height:clamp(13px,2.2vw,24px);transition:transform .235s cubic-bezier(.45,.05,.55,.95);will-change:transform;pointer-events:none}
   .token.no-trans{transition:none}
   .token .hop{display:block;width:100%;height:100%;border-radius:50%;border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.55)}
   .token .dot{display:block;width:100%;height:100%;border-radius:50%}
   .token.moving{z-index:5}
-  .token.moving .hop{animation:tokenHop .21s ease-in-out infinite alternate}
+  .token.moving .hop{animation:tokenHop .235s ease-in-out infinite alternate}
+  .pcard.awaiting{animation:awaitPulse 1s ease-in-out infinite}
+  @keyframes awaitPulse{0%,100%{box-shadow:0 0 0 3px #ffdd57,0 4px 14px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 3px #ffdd57,0 0 22px rgba(255,221,87,.75)}}
+  #decisionTimer{text-align:center;font-weight:800;color:#e53935;font-size:14px;margin-bottom:8px}
   @keyframes tokenHop{from{transform:translateY(0) scale(1)}to{transform:translateY(-30%) scale(1.06)}}
   .centre{grid-row:2/11;grid-column:2/11;background:radial-gradient(700px 500px at 50% 30%,#283239,#1d2529 75%);border-radius:8px;box-shadow:inset 0 2px 18px rgba(0,0,0,.45);position:relative;display:flex;flex-direction:column;overflow:hidden;min-height:0}
   #log{flex:1;overflow-y:auto;padding:14px 16px;font-size:14.5px;line-height:1.55}
@@ -207,7 +210,7 @@
   .logo-dice{text-align:center;font-size:42px;line-height:1;animation:dicetoss 2.2s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
   @keyframes dicetoss{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-8px) rotate(8deg)}}
   .lhint{text-align:center;color:#8fa3ad;font-size:12.5px;line-height:1.5;margin-top:14px}
-  .lobby-box h1{font-size:28px;text-align:center;letter-spacing:4px;text-transform:uppercase;background:linear-gradient(135deg,#ff512f,#dd2476);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lobby-box h1{font-size:28px;text-align:center;letter-spacing:4px;text-transform:uppercase;color:#dfe7ec;text-shadow:0 2px 12px rgba(0,0,0,.5)}
   #waitCode{color:#ffdd57;-webkit-text-fill-color:#ffdd57;background:none;letter-spacing:3px}
   .lobby-box .lsub{text-align:center;color:#8fa3ad;letter-spacing:2px;font-size:12px;margin:2px 0 12px;text-transform:uppercase}
   .lobby-box label{display:block;font-size:12px;color:#90a4ae;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin:10px 0 5px}
@@ -334,6 +337,7 @@
         <div id="choiceCard">
           <h2 id="choiceTitle"></h2>
           <p id="choiceText"></p>
+          <div id="decisionTimer" style="display:none"></div>
           <div class="cbtns" id="choiceBtns"></div>
         </div>
         <!-- кубики рендерятся слоем доски ниже (без overflow:hidden предков центра) -->
@@ -404,7 +408,7 @@ async function doBroadcast(){
 function snapshotState(){
   let pend=null;
   if(NET.pendingDecision){
-    pend=Object.assign({},NET.pendingDecision,{buttons:NET.pendingDecision.buttons.map(b=>{
+    pend=Object.assign({},NET.pendingDecision,{leftSec:NET.pendingDecision._deadlineAt?Math.max(0,Math.ceil((NET.pendingDecision._deadlineAt-Date.now())/1000)):null,buttons:NET.pendingDecision.buttons.map(b=>{
       const nb=Object.assign({},b);
       if(NET.pendingDecision.tag==='pay'&&b.value==='paid'){
         const pl=players[NET.pendingDecision.seat];
@@ -419,6 +423,7 @@ function snapshotState(){
     board:BOARD.map(t=>({owner:t.owner,buildings:t.buildings,mortgaged:t.mortgaged})),
     current:state.current, round:state.round, pot:state.pot, over:state.over, builtTurn:!!state.builtThisTurn,
     turnLeft:state.turnDeadline?Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000)):null,
+    turnSeat:(state.turnDeadlineSeat!=null?state.turnDeadlineSeat:null),
     log:NET.hostLog||[], pending:pend, lastDice:NET.lastDice||null, winnerName:NET.winnerName||null,
     surrenderMsg:NET.surrenderMsg||null,
     seats:NET.seats||[], count:(NET.seats||[]).length
@@ -478,6 +483,10 @@ async function handleHostIntent(it){
   } else if(z.type==='tradePropose'){
     const other=players[z.toSeat];
     if(other&&other.alive&&p.alive&&z.terms) await handleProposedTrade(p,other,z.terms);
+  } else if(z.type==='timerPause'){
+    if(z.paused){ if(state.turnDeadline){ state._pausedLeft=state.turnDeadline-Date.now(); state.turnDeadline=null; } }
+    else if(state._pausedLeft!=null){ state.turnDeadline=Date.now()+state._pausedLeft; state._pausedLeft=null; }
+    scheduleBroadcast(true);
   } else if(z.type==='surrender'){
     await doSurrender(p,true);
   }
@@ -488,7 +497,7 @@ function renderGuestDecision(pend){
     if(guestDecisionId!=null){
       const idx=choiceStack.findIndex(c=>c._guestId===guestDecisionId);
       if(idx>=0) choiceStack.splice(idx,1);
-      guestDecisionId=null; state._payingPlayerId=null; renderChoiceCard();
+      guestDecisionId=null; state._payingPlayerId=null; NET._guestPendingSeat=null; NET._guestDecisionLeftAt=null; renderChoiceCard();
     }
     return;
   }
@@ -496,7 +505,7 @@ function renderGuestDecision(pend){
   const mkBtns=()=>pend.buttons.map(b=>({label:b.label,value:b.value,cls:b.cls,disabled:b.disabled,localAction:b.localAction}));
   const existing=choiceStack.find(c=>c._guestId===pend.id);
   if(existing){
-    existing.title=pend.title; existing.text=pend.text; existing.buttons=mkBtns();
+    existing.title=pend.title; existing.text=pend.text; existing.buttons=mkBtns(); NET._guestPendingSeat=pend.seat; if(pend.leftSec!=null) NET._guestDecisionLeftAt={val:pend.leftSec,at:Date.now()};
     if(choiceStack[choiceStack.length-1]===existing) renderChoiceCard();
     return;
   }
@@ -505,7 +514,8 @@ function renderGuestDecision(pend){
     if(oi>=0) choiceStack.splice(oi,1);
   }
   guestDecisionId=pend.id;
-  choiceStack.push({title:pend.title,text:pend.text,buttons:mkBtns(),_guestId:pend.id,
+  NET._guestPendingSeat=pend.seat; if(pend.leftSec!=null) NET._guestDecisionLeftAt={val:pend.leftSec,at:Date.now()};
+  choiceStack.push({title:pend.title,text:pend.text,buttons:mkBtns(),_guestId:pend.id,seat:pend.seat,
     onLocalAction:function(){ openAssets(players[pend.seat]); },
     res:function(v){ sendIntent({type:'decision',decisionId:pend.id,value:v}); }});
   renderChoiceCard();
@@ -523,12 +533,13 @@ function applySnapshot(st){
   });
   st.board.forEach((b,i)=>{ BOARD[i].owner=b.owner; BOARD[i].buildings=b.buildings; BOARD[i].mortgaged=b.mortgaged; });
   state.current=st.current; state.round=st.round; state.pot=st.pot; state.over=st.over; state.builtThisTurn=!!st.builtTurn;
+  state.turnDeadlineSeat=(st.turnSeat!=null?st.turnSeat:null);
   NET.turnLeftAt=(st.turnLeft!=null)?{val:st.turnLeft,at:Date.now()}:null;
   if(st.log){
     const logHtml=st.log.join('');
     if(logHtml!==NET._guestLogKey){ NET._guestLogKey=logHtml; const lg=$('log'); lg.innerHTML=logHtml; lg.scrollTop=lg.scrollHeight; }
   }
-  const snapKey=JSON.stringify([st.players,st.board,st.current,st.round,st.pot]);
+  const snapKey=JSON.stringify([st.players,st.board,st.current,st.round,st.pot,st.pending?st.pending.id:0,st.pending?st.pending.seat:-1]);
   if(snapKey!==NET._snapKey){ NET._snapKey=snapKey; renderAllTiles(); renderPlayers(); }
   renderTokens(true);
   if(st.lastDice&&st.lastDice.seq!==NET.lastDiceSeq){ NET.lastDiceSeq=st.lastDice.seq; if(!st.lastDice.ts||Date.now()-st.lastDice.ts<15000) playGuestDice(st.lastDice); }
@@ -752,7 +763,7 @@ function ownedBy(p){ const out=[]; BOARD.forEach((t,i)=>{ if(t.type==='street'&&
 
 /* ================= Состояние ================= */
 const state={current:0,round:1,pot:1000,over:false,started:false,mode:'bots'};
-const START_BALANCE=15000, PASS_START=3000, JAIL_FEE=500;
+const START_BALANCE=15000, PASS_START=2000, START_STOP_BONUS=1000, JAIL_FEE=500;
 
 /* ================= Утилиты ================= */
 const $=id=>document.getElementById(id);
@@ -853,7 +864,8 @@ function renderPlayers(){
   const box=$('players'); box.innerHTML='';
   players.forEach((p,idx)=>{
     const d=document.createElement('div');
-    d.className='pcard'+(idx===state.current&&!state.over?' active':'')+(p.alive?'':' dead');
+    const awaitingSeat=NET.mode==='guest'?NET._guestPendingSeat:(NET.pendingDecision?NET.pendingDecision.seat:(choiceStack.length?choiceStack[choiceStack.length-1].seat:null));
+    d.className='pcard'+(idx===state.current&&!state.over?' active':'')+(p.alive?'':' dead')+(p.id===awaitingSeat?' awaiting':'');
     d.style.setProperty('--pc',p.color);
     if(idx===state.current&&!state.over) d.style.background=p.color; else d.style.background='';
     d.innerHTML='<div class="turnbadge">'+state.round+'</div>'+
@@ -922,7 +934,9 @@ function pumpRemoteDecision(){
     remoteDecisionActive=true;
     NET.pendingDecision={id:id,seat:cur.seat,title:cur.title,text:cur.text,tag:cur.tag||null,amount:cur.amount||null,
       buttons:cur.buttons.map(b=>({label:b.label,value:b.value,cls:b.cls||'',disabled:!!b.disabled,localAction:b.localAction||null}))};
+    NET.pendingDecision._deadlineAt=cur.timeoutMs?Date.now()+cur.timeoutMs:null;
     scheduleBroadcast(true);
+    renderPlayers();
     if(cur.timeoutMs){
       cur._timer=setTimeout(()=>{
         if(decisionResolve&&NET.pendingDecision&&NET.pendingDecision.id===id){
@@ -945,7 +959,7 @@ function pumpRemoteDecision(){
 function showChoice(title,text,buttons,opts){
   const seat=(opts&&opts.seat!=null)?opts.seat:state.current;
   const p=players[seat];
-  if(p&&!p.isBot&&NET.mode!=='guest') state.turnDeadline=Date.now()+60000;
+  if(p&&!p.isBot&&NET.mode!=='guest'){ state.turnDeadline=Date.now()+60000; state.turnDeadlineSeat=seat; }
   if(NET.mode==='host'&&p&&p._remote){
     return new Promise(res=>{
       remoteDecisionQueue.push({title:title,text:text,buttons:buttons,seat:seat,tag:(opts&&opts.tag)||null,amount:(opts&&opts.amount)||null,timeoutMs:(opts&&opts.timeoutMs)||null,timeoutValue:(opts&&opts.timeoutValue!==undefined?opts.timeoutValue:false),res:res});
@@ -953,9 +967,10 @@ function showChoice(title,text,buttons,opts){
     });
   }
   return new Promise(res=>{
-    const cfg={title:title,text:text,buttons:buttons,res:res,tag:(opts&&opts.tag)||null,amount:(opts&&opts.amount)||null};
+    const cfg={title:title,text:text,buttons:buttons,res:res,tag:(opts&&opts.tag)||null,amount:(opts&&opts.amount)||null,seat:seat,_deadline:(opts&&opts.timeoutMs)?Date.now()+opts.timeoutMs:null};
     choiceStack.push(cfg);
     renderChoiceCard();
+    renderPlayers();
     if(opts&&opts.timeoutMs){
       cfg._timer=setTimeout(()=>{
         const idx=choiceStack.indexOf(cfg);
@@ -1310,7 +1325,7 @@ async function resolveLanding(p){
   const idx=p.pos, t=BOARD[idx];
   if(p.inJail) return;
   switch(t.type){
-    case 'start': addLog('на СТАРТЕ',p); break;
+    case 'start': addLog('на СТАРТЕ',p); addMoney(p,START_STOP_BONUS); addLog('бонус за остановку на СТАРТе +'+fmt(START_STOP_BONUS)+' (итого за круг +'+fmt(PASS_START+START_STOP_BONUS)+')',p); break;
     case 'street': {
       if(t.owner===null){ await tryBuy(p,idx); }
       else if(t.owner===p.id){ addLog('на своём поле '+t.name,p); }
@@ -1389,6 +1404,16 @@ function openAssets(p){
     const popup=$('popup'), box=$('popupBox'); box.classList.remove('wide');
     const trader=NET.mode==='guest'?players[NET.seat]:(state.mode==='hotseat'?players[state.current]:players.find(x=>!x.isBot));
     const mine=!!((trader&&p.id===trader.id&&(p.id===state.current||state._payingPlayerId===p.id))||state._payingPlayerId===p.id);
+    if(p.id===state.turnDeadlineSeat){
+      if(NET.mode==='guest') sendIntent({type:'timerPause',paused:true});
+      else if(state.turnDeadline){ state._pausedLeft=state.turnDeadline-Date.now(); state.turnDeadline=null; }
+    }
+    const _origResolve=resolve;
+    resolve=function(){
+      if(NET.mode==='guest') sendIntent({type:'timerPause',paused:false});
+      else if(state._pausedLeft!=null){ state.turnDeadline=Date.now()+state._pausedLeft; state._pausedLeft=null; scheduleBroadcast(true); }
+      _origResolve();
+    };
     function draw(){
       box.classList.add('med');
       renderPlayers();
@@ -1669,7 +1694,7 @@ async function botProposeTrade(bot){
   const v=await showChoice('🤝 Предложение обмена','<b>'+escapeHtml(bot.name)+'</b> хочет выкупить у вас поле <b>'+escapeHtml(BOARD[target].name)+'</b> за '+fmt(offer)+' (группа «'+GROUPS[BOARD[target].group].label+'»).',[
     {label:'✅ Продать за '+fmt(offer),value:'yes'},
     {label:'❌ Отклонить',value:'no',cls:'grey'}
-  ]);
+  ],{seat:human.id,timeoutMs:20000,timeoutValue:'no'});
   if(v==='yes'&&human.alive&&BOARD[target].owner===human.id&&bot.balance>=offer){
     executeTrade(bot,human,offer,[],0,[target]);
     await sleep(400);
@@ -1694,7 +1719,7 @@ async function doTurn(){
   if(!p||!p.alive){ advanceTurn(); return; }
   renderPlayers();
   state.builtThisTurn=false;
-  state.turnDeadline=!p.isBot?Date.now()+60000:null;
+  state.turnDeadline=!p.isBot?Date.now()+60000:null; state.turnDeadlineSeat=!p.isBot?p.id:null;
   if(p.isBot) await botBuild(p);
   if(p.isBot&&!state.over) await botProposeTrade(p);
   let doubles=0, again=true;
@@ -1764,22 +1789,39 @@ async function timeoutSurrender(p){
   while(choiceStack.length){ const cfg=choiceStack.pop(); if(cfg._timer) clearTimeout(cfg._timer); cfg.res(false); }
   parkedChoiceIdx=-1; renderChoiceCard();
 }
+function currentDecisionLeft(){
+  if(NET.mode==='guest'){
+    if(NET._guestDecisionLeftAt) return Math.max(0,NET._guestDecisionLeftAt.val-Math.floor((Date.now()-NET._guestDecisionLeftAt.at)/1000));
+    return null;
+  }
+  const top=choiceStack[choiceStack.length-1];
+  if(top&&top._deadline) return Math.max(0,Math.ceil((top._deadline-Date.now())/1000));
+  if(NET.pendingDecision&&NET.pendingDecision._deadlineAt&&NET.pendingDecision.seat===NET.seat) return Math.max(0,Math.ceil((NET.pendingDecision._deadlineAt-Date.now())/1000));
+  return null;
+}
 function tickTurnTimer(){
   const el=$('roundBox');
   let left=null;
   if(NET.mode==='guest'&&NET.turnLeftAt) left=Math.max(0,NET.turnLeftAt.val-Math.floor((Date.now()-NET.turnLeftAt.at)/1000));
   else if(state.turnDeadline&&state.started&&!state.over) left=Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000));
-  const badge=document.querySelector('#players .pcard.active .turnbadge');
-  if(left==null){
+  const decLeft=currentDecisionLeft();
+  const showLeft=decLeft!=null?decLeft:left;
+  const badge=document.querySelector('#players .pcard.awaiting .turnbadge')||document.querySelector('#players .pcard.active .turnbadge');
+  const dtEl=$('decisionTimer');
+  if(dtEl){
+    if(decLeft!=null){ dtEl.style.display='block'; dtEl.textContent='⏱ Осталось: '+Math.floor(decLeft/60)+':'+String(decLeft%60).padStart(2,'0'); }
+    else dtEl.style.display='none';
+  }
+  if(showLeft==null){
     if(el) el.textContent='Раунд '+state.round;
     if(badge) badge.textContent=state.round;
     return;
   }
-  const txt=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  const txt=Math.floor(showLeft/60)+':'+String(showLeft%60).padStart(2,'0');
   if(el) el.textContent='⏱ '+txt;
-  if(badge){ badge.textContent=left; badge.style.background=left<=10?'#e53935':''; }
-  if(left<=0&&NET.mode!=='guest'&&state.started&&!state.over){
-    const p=players[state.current];
+  if(badge){ badge.textContent=showLeft; badge.style.background=showLeft<=10?'#e53935':''; }
+  if(left!=null&&left<=0&&NET.mode!=='guest'&&state.started&&!state.over){
+    const p=players[state.turnDeadlineSeat!=null?state.turnDeadlineSeat:state.current];
     if(p&&p.alive&&!p.isBot&&state.turnDeadline){ state.turnDeadline=null; timeoutSurrender(p); }
   }
 }
