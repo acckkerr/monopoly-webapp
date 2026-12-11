@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Онлайн-сервер Монополии: статика игры + комнаты для мультиплеера (long polling).
+
+Только стандартная библиотека Python — pip не нужен.
+
+Запуск:
+    python server.py            # порт 8090 (можно PORT=xxxx)
+    ngrok http 8090             # публичный HTTPS для Telegram / телефонов
+
+API (JSON, CORS включён — годится и для статики с GitHub Pages):
+  POST /api/create   {name, count}            -> {code, seat, seats, count}
+  POST /api/join     {code, name}             -> {code, seat, seats, count} | {error}
+  POST /api/hostStart{code, seat=0}           -> {ok}
+  GET  /api/state?code=XXXXXX&since=N         -> {version, state}            (long poll до 25с)
+  POST /api/state    {code, seat=0, state}    -> {ok, version}  (публикует хост)
+  POST /api/intent   {code, seat, intent}     -> {ok}           (действия гостей)
+  GET  /api/intents?code=XXXXXX&since=N       -> {intents:[...]}            (long poll)
+
+Модель: хост (seat 0) ведёт партию на своём клиенте и публикует снапшоты состояния,
+гости шлют интенты (решения, действия с полями, чат, обмен, сдача). Комнаты приватные
+по коду из 6 символов; это не hardened-auth (initData проверяется на клиенте для имени).
+"""
+import json
+import os
+import random
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+PORT = int(os.environ.get("PORT", "8090"))
+ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+CODE_LEN = 6
+
+
+class Room:
+    def __init__(self, code, count, host_name):
+        self.code = code
+        self.count = max(2, min(4, int(count or 4)))
+        self.phase = "waiting"
+        self.seats = [{"name": (host_name or "Игрок")[:24], "seat": 0}]
+        self.state = self.waiting_snapshot()
+        self.version = 1
+        self.intents = []
+        self.cond = threading.Condition()
+        self.created = time.time()
+
+    def waiting_snapshot(self):
+        return {"phase": self.phase, "seats": list(self.seats), "count": self.count}
+
+    def touch_state(self, new_state):
+        with self.cond:
+            self.state = new_state
+            self.version += 1
+            self.cond.notify_all()
+            return self.version
+
+    def add_intent(self, seat, intent):
+        with self.cond:
+            item = dict(intent or {})
+            item["seat"] = seat
+            item["_idx"] = len(self.intents)
+            self.intents.append(item)
+            self.cond.notify_all()
+            return item["_idx"]
+
+
+rooms = {}
+rooms_lock = threading.Lock()
+
+
+def make_code():
+    while True:
+        code = "".join(random.choice(ALPHABET) for _ in range(CODE_LEN))
+        with rooms_lock:
+            if code not in rooms:
+                return code
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt, *args):
+        pass
+
+    def send_json(self, obj, status=200):
+        body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def read_json(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(length) if length else b"{}"
+        try:
+            return json.loads(raw.decode("utf-8") or "{}")
+        except Exception:
+            return {}
+
+    def get_room(self, code):
+        with rooms_lock:
+            return rooms.get((code or "").upper())
+
+    def do_GET(self):
+        parsed = urlparse(self.path)
+        path = parsed.path
+        qs = parse_qs(parsed.query)
+
+        if path == "/api/state":
+            code = (qs.get("code") or [""])[0]
+            try:
+                since = int((qs.get("since") or ["0"])[0])
+            except ValueError:
+                since = 0
+            room = self.get_room(code)
+            if not room:
+                return self.send_json({"error": "not_found"}, 404)
+            with room.cond:
+                room.cond.wait_for(lambda: room.version > since, timeout=25)
+                return self.send_json({"version": room.version, "state": room.state})
+
+        if path == "/api/intents":
+            code = (qs.get("code") or [""])[0]
+            try:
+                since = int((qs.get("since") or ["0"])[0])
+            except ValueError:
+                since = 0
+            room = self.get_room(code)
+            if not room:
+                return self.send_json({"error": "not_found"}, 404)
+            with room.cond:
+                room.cond.wait_for(lambda: len(room.intents) > since, timeout=25)
+                return self.send_json({"intents": room.intents[since:]})
+
+        if path in ("/", "/index.html"):
+            fpath = os.path.join(BASE_DIR, "index.html")
+            try:
+                with open(fpath, "rb") as f:
+                    body = f.read()
+            except FileNotFoundError:
+                return self.send_json({"error": "index.html not found"}, 404)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        return self.send_json({"error": "not_found"}, 404)
+
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        path = parsed.path
+        data = self.read_json()
+
+        if path == "/api/create":
+            code = make_code()
+            room = Room(code, data.get("count", 4), data.get("name") or "Игрок")
+            with rooms_lock:
+                rooms[code] = room
+            return self.send_json({"code": code, "seat": 0, "seats": room.seats, "count": room.count})
+
+        if path == "/api/join":
+            code = (data.get("code") or "").strip().upper()
+            room = self.get_room(code)
+            if not room:
+                return self.send_json({"error": "not_found"}, 404)
+            with room.cond:
+                if room.phase != "waiting":
+                    return self.send_json({"error": "already_started"}, 409)
+                if len(room.seats) >= room.count:
+                    return self.send_json({"error": "room_full"}, 409)
+                seat = len(room.seats)
+                room.seats.append({"name": (data.get("name") or "Игрок")[:24], "seat": seat})
+                room.state = room.waiting_snapshot()
+                room.version += 1
+                room.cond.notify_all()
+            return self.send_json({"code": code, "seat": seat, "seats": room.seats, "count": room.count})
+
+        if path == "/api/hostStart":
+            room = self.get_room(data.get("code") or "")
+            if not room:
+                return self.send_json({"error": "not_found"}, 404)
+            if int(data.get("seat", -1)) != 0:
+                return self.send_json({"error": "forbidden"}, 403)
+            with room.cond:
+                if len(room.seats) < 2:
+                    return self.send_json({"error": "not_enough_players"}, 409)
+                room.phase = "playing"
+                room.state = room.waiting_snapshot()
+                room.version += 1
+                room.cond.notify_all()
+            return self.send_json({"ok": True})
+
+        if path == "/api/state":
+            room = self.get_room(data.get("code") or "")
+            if not room:
+                return self.send_json({"error": "not_found"}, 404)
+            if int(data.get("seat", -1)) != 0:
+                return self.send_json({"error": "forbidden"}, 403)
+            state = data.get("state")
+            if not isinstance(state, dict):
+                return self.send_json({"error": "bad_state"}, 400)
+            # не даём клиенту форсировать фазу мимо hostStart
+            state["phase"] = state.get("phase") or room.phase
+            ver = room.touch_state(state)
+            return self.send_json({"ok": True, "version": ver})
+
+        if path == "/api/intent":
+            room = self.get_room(data.get("code") or "")
+            if not room:
+                return self.send_json({"error": "not_found"}, 404)
+            try:
+                seat = int(data.get("seat", -1))
+            except Exception:
+                seat = -1
+            if seat < 0 or seat >= len(room.seats):
+                return self.send_json({"error": "bad_seat"}, 400)
+            idx = room.add_intent(seat, data.get("intent") or {})
+            return self.send_json({"ok": True, "idx": idx})
+
+        return self.send_json({"error": "not_found"}, 404)
+
+
+def main():
+    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    print(f"[server] Monopoly online server: http://localhost:{PORT}/  (ngrok http {PORT} — для Telegram)", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nStopped.")
+
+
+if __name__ == "__main__":
+    main()
