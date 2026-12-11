@@ -208,6 +208,7 @@
   @keyframes dicetoss{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-8px) rotate(8deg)}}
   .lhint{text-align:center;color:#8fa3ad;font-size:12.5px;line-height:1.5;margin-top:14px}
   .lobby-box h1{font-size:28px;text-align:center;letter-spacing:4px;text-transform:uppercase;background:linear-gradient(135deg,#ff512f,#dd2476);-webkit-background-clip:text;background-clip:text;color:transparent}
+  #waitCode{color:#ffdd57;-webkit-text-fill-color:#ffdd57;background:none;letter-spacing:3px}
   .lobby-box .lsub{text-align:center;color:#8fa3ad;letter-spacing:2px;font-size:12px;margin:2px 0 12px;text-transform:uppercase}
   .lobby-box label{display:block;font-size:12px;color:#90a4ae;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin:10px 0 5px}
   .lobby-box input[type=text]{width:100%;background:#0f1619;border:1px solid #2b3a41;border-radius:10px;color:#fff;padding:10px;font-size:16px;outline:none;transition:border-color .15s,box-shadow .15s}
@@ -295,8 +296,6 @@
         <input type="text" id="lbCode" maxlength="6" placeholder="Код комнаты" style="flex:1;text-transform:uppercase;min-width:0">
         <button class="tbtn" id="lbJoin" style="white-space:nowrap">Войти</button>
       </div>
-      <label>Адрес сервера</label>
-      <input type="text" id="lbApi" placeholder="https://...ngrok... — пусто, если сервер раздаёт эту страницу">
       <div id="lbStatus" style="color:#8fa3ad;font-size:13px;margin-top:10px;min-height:18px"></div>
     </div>
     <button class="bigbtn" id="lbStart">🚀 Начать игру</button>
@@ -419,6 +418,7 @@ function snapshotState(){
     players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,isBot:false,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
     board:BOARD.map(t=>({owner:t.owner,buildings:t.buildings,mortgaged:t.mortgaged})),
     current:state.current, round:state.round, pot:state.pot, over:state.over, builtTurn:!!state.builtThisTurn,
+    turnLeft:state.turnDeadline?Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000)):null,
     log:NET.hostLog||[], pending:pend, lastDice:NET.lastDice||null, winnerName:NET.winnerName||null,
     surrenderMsg:NET.surrenderMsg||null,
     seats:NET.seats||[], count:(NET.seats||[]).length
@@ -523,6 +523,7 @@ function applySnapshot(st){
   });
   st.board.forEach((b,i)=>{ BOARD[i].owner=b.owner; BOARD[i].buildings=b.buildings; BOARD[i].mortgaged=b.mortgaged; });
   state.current=st.current; state.round=st.round; state.pot=st.pot; state.over=st.over; state.builtThisTurn=!!st.builtTurn;
+  NET.turnLeftAt=(st.turnLeft!=null)?{val:st.turnLeft,at:Date.now()}:null;
   if(st.log){
     const logHtml=st.log.join('');
     if(logHtml!==NET._guestLogKey){ NET._guestLogKey=logHtml; const lg=$('log'); lg.innerHTML=logHtml; lg.scrollTop=lg.scrollHeight; }
@@ -751,7 +752,7 @@ function ownedBy(p){ const out=[]; BOARD.forEach((t,i)=>{ if(t.type==='street'&&
 
 /* ================= Состояние ================= */
 const state={current:0,round:1,pot:1000,over:false,started:false,mode:'bots'};
-const START_BALANCE=15000, PASS_START=2000, JAIL_FEE=500;
+const START_BALANCE=15000, PASS_START=3000, JAIL_FEE=500;
 
 /* ================= Утилиты ================= */
 const $=id=>document.getElementById(id);
@@ -922,7 +923,16 @@ function pumpRemoteDecision(){
     NET.pendingDecision={id:id,seat:cur.seat,title:cur.title,text:cur.text,tag:cur.tag||null,amount:cur.amount||null,
       buttons:cur.buttons.map(b=>({label:b.label,value:b.value,cls:b.cls||'',disabled:!!b.disabled,localAction:b.localAction||null}))};
     scheduleBroadcast(true);
+    if(cur.timeoutMs){
+      cur._timer=setTimeout(()=>{
+        if(decisionResolve&&NET.pendingDecision&&NET.pendingDecision.id===id){
+          addLog('⏱ Время на ответ по обмену истекло — обмен отменён');
+          const r=decisionResolve; r(cur.timeoutValue!==undefined?cur.timeoutValue:false);
+        }
+      },cur.timeoutMs);
+    }
     decisionResolve=function(v){
+      if(cur._timer) clearTimeout(cur._timer);
       remoteDecisionQueue.shift();
       NET.pendingDecision=null; remoteDecisionActive=false; decisionResolve=null;
       scheduleBroadcast(true);
@@ -935,15 +945,23 @@ function pumpRemoteDecision(){
 function showChoice(title,text,buttons,opts){
   const seat=(opts&&opts.seat!=null)?opts.seat:state.current;
   const p=players[seat];
+  if(p&&!p.isBot&&NET.mode!=='guest') state.turnDeadline=Date.now()+60000;
   if(NET.mode==='host'&&p&&p._remote){
     return new Promise(res=>{
-      remoteDecisionQueue.push({title:title,text:text,buttons:buttons,seat:seat,tag:(opts&&opts.tag)||null,amount:(opts&&opts.amount)||null,res:res});
+      remoteDecisionQueue.push({title:title,text:text,buttons:buttons,seat:seat,tag:(opts&&opts.tag)||null,amount:(opts&&opts.amount)||null,timeoutMs:(opts&&opts.timeoutMs)||null,timeoutValue:(opts&&opts.timeoutValue!==undefined?opts.timeoutValue:false),res:res});
       pumpRemoteDecision();
     });
   }
   return new Promise(res=>{
-    choiceStack.push({title,text,buttons,res,tag:(opts&&opts.tag)||null,amount:(opts&&opts.amount)||null});
+    const cfg={title:title,text:text,buttons:buttons,res:res,tag:(opts&&opts.tag)||null,amount:(opts&&opts.amount)||null};
+    choiceStack.push(cfg);
     renderChoiceCard();
+    if(opts&&opts.timeoutMs){
+      cfg._timer=setTimeout(()=>{
+        const idx=choiceStack.indexOf(cfg);
+        if(idx>=0){ choiceStack.splice(idx,1); renderChoiceCard(); cfg.res(opts.timeoutValue!==undefined?opts.timeoutValue:false); }
+      },opts.timeoutMs);
+    }
   });
 }
 function parkChoice(){
@@ -1615,7 +1633,7 @@ async function handleProposedTrade(me,other,t){
     const v=await showChoice('🤝 Предложение обмена',tradeSummary(me,other,t)+'<br><br>Принять сделку?',[
       {label:'✅ Принять',value:'yes'},
       {label:'❌ Отклонить',value:'no',cls:'grey'}
-    ],{seat:other.id});
+    ],{seat:other.id,timeoutMs:20000,timeoutValue:'no'});
     if(v==='yes'){ executeTrade(me,other,t.giveMoney,t.giveProps,t.getMoney,t.getProps); }
     else addLog('отклоняет предложение обмена 🤝',other);
   }
@@ -1676,6 +1694,7 @@ async function doTurn(){
   if(!p||!p.alive){ advanceTurn(); return; }
   renderPlayers();
   state.builtThisTurn=false;
+  state.turnDeadline=!p.isBot?Date.now()+60000:null;
   if(p.isBot) await botBuild(p);
   if(p.isBot&&!state.over) await botProposeTrade(p);
   let doubles=0, again=true;
@@ -1730,6 +1749,41 @@ function advanceTurn(){
   renderPlayers();
   setTimeout(()=>{ doTurn(); }, players[n].isBot?650:60);
 }
+
+/* ================= Таймер хода (60 секунд) ================= */
+async function timeoutSurrender(p){
+  if(!p||!p.alive||state.over) return;
+  state.turnDeadline=null;
+  addLog('⏱ Время хода истекло — '+p.name+' сдаётся!',p);
+  await bankrupt(p,null);
+  NET.surrenderMsg={seat:p.id,seq:(NET.surrenderSeq=(NET.surrenderSeq||0)+1)};
+  scheduleBroadcast(true);
+  const viewer=NET.mode==='guest'?players[NET.seat]:(NET.mode==='host'?players[0]:(state.mode==='hotseat'?players[state.current]:players.find(x=>!x.isBot)));
+  if(viewer&&viewer.id===p.id&&NET.mode!=='guest') await showInfo('🏳️ Вы сдались','Время хода истекло. Игра для вас закончена.'+(NET.mode==='host'?' Партия продолжается без вас.':''),'Понятно',{seat:p.id});
+  if(decisionResolve&&NET.pendingDecision&&NET.pendingDecision.seat===p.id){ const r=decisionResolve; r(false); }
+  while(choiceStack.length){ const cfg=choiceStack.pop(); if(cfg._timer) clearTimeout(cfg._timer); cfg.res(false); }
+  parkedChoiceIdx=-1; renderChoiceCard();
+}
+function tickTurnTimer(){
+  const el=$('roundBox');
+  let left=null;
+  if(NET.mode==='guest'&&NET.turnLeftAt) left=Math.max(0,NET.turnLeftAt.val-Math.floor((Date.now()-NET.turnLeftAt.at)/1000));
+  else if(state.turnDeadline&&state.started&&!state.over) left=Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000));
+  const badge=document.querySelector('#players .pcard.active .turnbadge');
+  if(left==null){
+    if(el) el.textContent='Раунд '+state.round;
+    if(badge) badge.textContent=state.round;
+    return;
+  }
+  const txt=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  if(el) el.textContent='⏱ '+txt;
+  if(badge){ badge.textContent=left; badge.style.background=left<=10?'#e53935':''; }
+  if(left<=0&&NET.mode!=='guest'&&state.started&&!state.over){
+    const p=players[state.current];
+    if(p&&p.alive&&!p.isBot&&state.turnDeadline){ state.turnDeadline=null; timeoutSurrender(p); }
+  }
+}
+setInterval(tickTurnTimer,250);
 
 /* ================= Чат ================= */
 const BOT_PHRASES=['Отличный ход! 😄','Скоро я всех разорю 💸','Мне нужен этот бренд! 👀','Не попадись мне на глаза с отелем 🏨','Азартно! 🎲','Купил бы, да денег жалко 😅','Тройной дубль, верю! 🍀'];
@@ -1802,8 +1856,7 @@ $('lbCode').addEventListener('input',e=>{ e.target.value=e.target.value.toUpperC
 $('waitStart').addEventListener('click',async()=>{ try{ await apiPost('/api/hostStart',{code:NET.code,seat:NET.seat}); }catch(e){} });
 $('waitLeave').addEventListener('click',()=>location.reload());
 const tgName=tgUserName(); if(tgName) $('lbName').value=tgName;
-try{ const savedApi=localStorage.getItem('mono_api'); if(savedApi) $('lbApi').value=savedApi; }catch(e){}
-$('lbApi').addEventListener('input',e=>{ try{ localStorage.setItem('mono_api',e.target.value.trim()); }catch(err){} });
+/* адрес сервера — из localStorage mono_api (apiBase), поле в лобби убрано */
 
 /* ================= Кнопки сверху ================= */
 $('helpBtn').addEventListener('click',async()=>{
