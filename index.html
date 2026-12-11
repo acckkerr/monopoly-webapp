@@ -1215,7 +1215,7 @@ async function runAuction(idx,excludeId){
   const t=BOARD[idx]; if(!t||t.owner!==null) return;
   const order=players.filter(x=>x.alive&&x.id!==excludeId);
   if(!order.length) return;
-  let bid=0, leader=null, passes=0, guard=0, turn=0;
+  let bid=t.price, leader=null, passes=0, guard=0, turn=0;
   addLog('🔨 Аукцион: поле '+t.name+' выставлено на торги!');
   while(guard++<200){
     const cand=order[turn%order.length]; turn++;
@@ -1649,16 +1649,10 @@ async function botProposeTrade(bot){
 }
 /* ================= Ход игры ================= */
 async function waitHumanRoll(p){
-  while(true){
-    const v=await showChoice('Ваш ход!',p.name+', ваш ход! Мы болеем за вас! 🎉',[
-      {label:'🎲 Бросить кубики',value:'roll'},
-      {label:'🏠 Мои поля / строить',value:'build',cls:'grey',localAction:'assets'}
-    ]);
-    if(v==='roll') break;
-    if(!p.alive||state.over) return;
-    await openAssets(p);
-    if(state.over) break;
-  }
+  const v=await showChoice('Ваш ход!',p.name+', ваш ход! Мы болеем за вас! 🎉',[
+    {label:'🎲 Бросить кубики',value:'roll'}
+  ]);
+  if(v!=='roll'&&(!p.alive||state.over)) return;
 }
 /* Меню «Завершить ход» нет: ход заканчивается автоматически после разрешения клетки.
    Строить филиалы и обмениваться можно перед броском (кнопки на карточке хода, клик по игроку слева, шапка). */
