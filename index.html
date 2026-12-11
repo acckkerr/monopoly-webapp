@@ -1274,7 +1274,8 @@ function applyAssetAction(p,act,i){
 function openAssets(p){
   return new Promise(resolve=>{
     const popup=$('popup'), box=$('popupBox');
-    const mine=p.id===state.current||state._payingPlayerId===p.id;
+    const trader=NET.mode==='guest'?players[NET.seat]:(state.mode==='hotseat'?players[state.current]:players.find(x=>!x.isBot));
+    const mine=!!((trader&&p.id===trader.id&&(p.id===state.current||state._payingPlayerId===p.id))||state._payingPlayerId===p.id);
     function draw(){
       renderPlayers();
       let html='<h2>'+escapeHtml(p.name)+' — поля</h2><div class="psub">Баланс: <b>'+money(p.balance)+'</b>'+(p.jailCards?' • 🃏 карт выхода: '+p.jailCards:'')+'</div>';
@@ -1297,23 +1298,14 @@ function openAssets(p){
         }
         html+='</div>';
       });
-      const trader=NET.mode==='guest'?players[NET.seat]:(state.mode==='hotseat'?players[state.current]:players.find(x=>!x.isBot));
+      /* trader определён выше */
       const canTradeWith=trader&&trader.alive&&!trader.isBot&&trader.id!==p.id&&p.alive;
-      if(mine&&!p.isBot) html+='<button class="cbtn" id="assetsTrade" style="margin-top:12px;background:#7e57c2">🤝 Предложить обмен</button>';
       if(canTradeWith) html+='<button class="cbtn" id="assetsTradeOther" style="margin-top:12px;background:#7e57c2">🤝 Обменять с '+escapeHtml(p.name)+'</button>';
       html+='<button class="cbtn grey" id="popupClose" style="margin-top:8px">Закрыть</button>';
       box.innerHTML=html;
       popup.classList.add('show');
       box.querySelector('#popupClose').addEventListener('click',()=>{ popup.classList.remove('show'); resolve(); });
-      const atBtn=box.querySelector('#assetsTrade');
-      if(atBtn) atBtn.addEventListener('click',async()=>{
-        const other=await pickPartnerInPopup(box,p);
-        if(!other){ draw(); return; }
-        const terms=await new Promise(res=>{ renderTradeForm(box,p,other,{onPropose:t=>res(t),onCancel:()=>res(null)}); });
-        popup.classList.remove('show');
-        if(terms){ if(NET.mode==='guest') sendIntent({type:'tradePropose',toSeat:other.id,terms:terms}); else await handleProposedTrade(p,other,terms); }
-        if(!state.over) draw();
-      });
+      /* общей кнопки «Предложить обмен» нет — только прямой обмен с этим игроком */
       const otherBtn=box.querySelector('#assetsTradeOther');
       if(otherBtn) otherBtn.addEventListener('click',async()=>{
         parkChoice();
@@ -1321,7 +1313,6 @@ function openAssets(p){
         popup.classList.remove('show');
         if(terms){ if(NET.mode==='guest') sendIntent({type:'tradePropose',toSeat:p.id,terms:terms}); else await handleProposedTrade(trader,p,terms); }
         resumeChoice();
-        if(!state.over) draw();
       });
       box.querySelectorAll('button[data-act]').forEach(btn=>{
         btn.addEventListener('click',async()=>{
@@ -1473,7 +1464,6 @@ async function handleProposedTrade(me,other,t){
   const valid=t.giveProps.every(i=>BOARD[i].owner===me.id)&&t.getProps.every(i=>BOARD[i].owner===other.id)&&me.balance>=t.giveMoney&&other.balance>=t.getMoney;
   if(!valid){
     addLog('🤝 сделка не состоялась: условия изменились');
-    await showInfo('🤝 Обмен','Сделка не состоялась: поля или деньги уже изменились.','Понятно');
     return;
   }
   if(other.isBot){
@@ -1481,10 +1471,8 @@ async function handleProposedTrade(me,other,t){
     const ok=evalTradeForBot(other,t.giveMoney,t.giveProps,t.getMoney,t.getProps);
     if(ok){
       executeTrade(me,other,t.giveMoney,t.giveProps,t.getMoney,t.getProps);
-      await showInfo('🤝 Обмен совершён!',tradeSummary(me,other,t),'Отлично');
     } else {
       addLog('отклоняет предложение обмена 🤝',other);
-      await showInfo('😕 Отказ',escapeHtml(other.name)+' отклонил обмен. Предложите больше денег или другое поле.','Понятно');
     }
   } else {
     const v=await showChoice('🤝 Предложение обмена',tradeSummary(me,other,t)+'<br><br>Принять сделку?',[
