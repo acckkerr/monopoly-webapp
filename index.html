@@ -1285,7 +1285,7 @@ function openAssets(p){
         const t=BOARD[i], g=GROUPS[t.group];
         const full=ownsAllGroup(p,t.group);
         html+='<div class="prow"><span class="cdot" style="background:'+g.color+'"></span><span class="pn">'+escapeHtml(t.name)+'<small>'+
-          (t.mortgaged?'🔒 заложено':(t.buildings>=5?'🏨 отель':t.buildings>0?('филиалов: '+t.buildings):(g.noBuild?('без филиалов • аренда '+fmt(diceRent(i))):(full?'полная группа — аренда ×2':'аренда '+fmt(diceRent(i))))))+
+          (t.mortgaged?'🔒 заложено':(t.buildings>=5?'🏨 отель':t.buildings>0?('филиалов: '+t.buildings):(g.noBuild?'без филиалов':(full?'полная группа — аренда ×2':'группа не собрана'))))+
           ' • '+(t.mortgaged?('залог '+fmt(Math.round(t.price/2))):('аренда сейчас '+fmt(diceRent(i))))+'</small></span>';
         if(mine&&!p.isBot){
           if(t.mortgaged) html+='<button class="mini" data-act="unmort" data-idx="'+i+'">Выкупить '+fmt(Math.ceil(t.price/2*1.1))+'</button>';
