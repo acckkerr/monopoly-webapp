@@ -427,6 +427,7 @@ function snapshotState(){
     board:BOARD.map(t=>({owner:t.owner,buildings:t.buildings,mortgaged:t.mortgaged})),
     current:state.current, round:state.round, pot:state.pot, over:state.over, builtTurn:!!state.builtThisTurn,
     log:NET.hostLog||[], pending:pend, lastDice:NET.lastDice||null, winnerName:NET.winnerName||null,
+    surrenderMsg:NET.surrenderMsg||null,
     seats:NET.seats||[], count:(NET.seats||[]).length
   };
 }
@@ -538,6 +539,10 @@ function applySnapshot(st){
   renderTokens(true);
   if(st.lastDice&&st.lastDice.seq!==NET.lastDiceSeq){ NET.lastDiceSeq=st.lastDice.seq; if(!st.lastDice.ts||Date.now()-st.lastDice.ts<15000) playGuestDice(st.lastDice); }
   renderGuestDecision(st.pending||null);
+  if(st.surrenderMsg&&st.surrenderMsg.seat===NET.seat&&st.surrenderMsg.seq!==NET._surrenderSeenSeq){
+    NET._surrenderSeenSeq=st.surrenderMsg.seq;
+    showInfo('🏳️ Вы сдались','Игра для вас закончена. Партия продолжается без вас.','Понятно');
+  }
   if(st.over&&!NET._overShown){
     NET._overShown=true;
     showInfo('🏆 Игра окончена','Победитель — <b>'+escapeHtml(st.winnerName||'')+'</b>!','Новая игра').then(()=>location.reload());
@@ -904,20 +909,36 @@ function renderChoiceCard(){
   card.classList.add('show');
 }
 let decisionSeq=0, decisionResolve=null;
+const remoteDecisionQueue=[];
+let remoteDecisionActive=false;
+function pumpRemoteDecision(){
+  if(remoteDecisionActive) return;
+  while(remoteDecisionQueue.length){
+    const cur=remoteDecisionQueue[0];
+    const cp=players[cur.seat];
+    if(!cp||!cp.alive){ remoteDecisionQueue.shift(); cur.res(false); continue; }
+    const id=++decisionSeq;
+    remoteDecisionActive=true;
+    NET.pendingDecision={id:id,seat:cur.seat,title:cur.title,text:cur.text,tag:cur.tag||null,amount:cur.amount||null,
+      buttons:cur.buttons.map(b=>({label:b.label,value:b.value,cls:b.cls||'',disabled:!!b.disabled,localAction:b.localAction||null}))};
+    scheduleBroadcast(true);
+    decisionResolve=function(v){
+      remoteDecisionQueue.shift();
+      NET.pendingDecision=null; remoteDecisionActive=false; decisionResolve=null;
+      scheduleBroadcast(true);
+      cur.res(v);
+      pumpRemoteDecision();
+    };
+    return;
+  }
+}
 function showChoice(title,text,buttons,opts){
   const seat=(opts&&opts.seat!=null)?opts.seat:state.current;
   const p=players[seat];
   if(NET.mode==='host'&&p&&p._remote){
-    const id=++decisionSeq;
-    NET.pendingDecision={id:id,seat:seat,title:title,text:text,tag:(opts&&opts.tag)||null,amount:(opts&&opts.amount)||null,
-      buttons:buttons.map(b=>({label:b.label,value:b.value,cls:b.cls||'',disabled:!!b.disabled,localAction:b.localAction||null}))};
-    scheduleBroadcast(true);
     return new Promise(res=>{
-      decisionResolve=function(v){
-        if(NET.pendingDecision&&NET.pendingDecision.id===id) NET.pendingDecision=null;
-        scheduleBroadcast(true);
-        res(v);
-      };
+      remoteDecisionQueue.push({title:title,text:text,buttons:buttons,seat:seat,tag:(opts&&opts.tag)||null,amount:(opts&&opts.amount)||null,res:res});
+      pumpRemoteDecision();
     });
   }
   return new Promise(res=>{
@@ -1069,6 +1090,9 @@ async function doSurrender(p,skipConfirm){
   parkedChoiceIdx=-1; renderChoiceCard();
   addLog('🏳️ сдаётся!',p);
   await bankrupt(p,null);
+  NET.surrenderMsg={seat:p.id,seq:(NET.surrenderSeq=(NET.surrenderSeq||0)+1)};
+  scheduleBroadcast(true);
+  if(!skipConfirm) await showInfo('🏳️ Вы сдались','Игра для вас закончена.'+(NET.mode==='host'?' Партия продолжается без вас.':''),'Понятно',{seat:p.id});
   /* игра продолжается, пока не останется один игрок (bankrupt сам объявит победителя) */
 }
 async function payAmount(payer,amount,creditor,reason){
