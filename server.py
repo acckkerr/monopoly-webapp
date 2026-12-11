@@ -146,7 +146,10 @@ def cache_avatar_photo(tg_id, url):
     if os.path.exists(path):
         return existing.get("content_type") or "image/jpeg"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "MonopolyWebApp/1.0"})
+        req = urllib.request.Request(url, headers={
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+            "Accept": "image/avif,image/webp,image/*,*/*;q=0.8",
+            "Referer": "https://telegram.org/"})
         with urllib.request.urlopen(req, timeout=5) as r:
             ct = r.headers.get_content_type() or "image/jpeg"
             if not ct.startswith("image/"):
@@ -162,8 +165,11 @@ def cache_avatar_photo(tg_id, url):
         return ""
 
 
-def photo_desc(tg_id):
-    return {"kind": "photo", "tg_id": tg_id, "url": "/api/avatar/" + tg_id}
+def photo_desc(tg_id, fallback=""):
+    d = {"kind": "photo", "tg_id": tg_id, "url": "/api/avatar/" + tg_id}
+    if fallback:
+        d["fallback"] = fallback
+    return d
 
 
 def store_photo_binding(tg_id, url):
@@ -171,7 +177,7 @@ def store_photo_binding(tg_id, url):
     avatars[tg_id] = {"kind": "photo", "photo_url": url,
                       "content_type": ct or "image/jpeg", "updated": int(time.time())}
     save_avatars()
-    return photo_desc(tg_id)
+    return photo_desc(tg_id, url)
 
 
 def binding_to_desc(binding, tg_id):
@@ -180,9 +186,9 @@ def binding_to_desc(binding, tg_id):
     if binding.get("kind") == "emoji":
         e = sanitize_emoji(binding.get("emoji"))
         if e:
-            return {"kind": "emoji", "emoji": e}
+            return {"kind": "emoji", "emoji": e, "explicit": True}
     if binding.get("kind") == "photo" and sanitize_photo_url(binding.get("photo_url")):
-        return photo_desc(tg_id)
+        return photo_desc(tg_id, sanitize_photo_url(binding.get("photo_url")))
     return None
 
 
@@ -195,7 +201,7 @@ def resolve_avatar(data, seat):
     if tg and kind == "emoji" and emoji:
         avatars[tg] = {"kind": "emoji", "emoji": emoji, "updated": int(time.time())}
         save_avatars()
-        return {"kind": "emoji", "emoji": emoji}
+        return {"kind": "emoji", "emoji": emoji, "explicit": True}
     if tg and photo and kind in ("photo", ""):
         return store_photo_binding(tg, photo)
     if tg and tg in avatars:
@@ -306,6 +312,7 @@ class Handler(BaseHTTPRequestHandler):
             if url:
                 self.send_response(302)
                 self.send_header("Location", url)
+                self.send_header("Cache-Control", "no-cache")
                 self.send_header("Access-Control-Allow-Origin", "*")
                 self.end_headers()
                 return
@@ -429,8 +436,12 @@ class Handler(BaseHTTPRequestHandler):
             if kind == "emoji" and emoji:
                 avatars[tg_id] = {"kind": "emoji", "emoji": emoji, "updated": int(time.time())}
                 save_avatars()
-                return self.send_json({"ok": True, "avatar": {"kind": "emoji", "emoji": emoji}})
+                return self.send_json({"ok": True, "avatar": {"kind": "emoji", "emoji": emoji, "explicit": True}})
             if photo:
+                if data.get("preserve_existing") and tg_id in avatars:
+                    stored = binding_to_desc(avatars[tg_id], tg_id)
+                    if stored:
+                        return self.send_json({"ok": True, "avatar": stored})
                 return self.send_json({"ok": True, "avatar": store_photo_binding(tg_id, photo)})
             stored = binding_to_desc(avatars.get(tg_id), tg_id) or {"kind": "emoji", "emoji": ALLOWED_EMOJIS[0]}
             return self.send_json({"ok": True, "avatar": stored})
