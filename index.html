@@ -321,7 +321,7 @@
 <div class="topbar">
   <div class="logo">🎲 <b>Монополия</b></div>
   <div class="pot" id="potBox" title="Джекпот">🎰 1,000k</div>
-  <div class="round" id="roundBox">Раунд 1</div>
+  <div class="pot" id="timerBox" title="Таймер хода">⏱ 1:00</div>
   <div class="sp"></div>
   <button class="tbtn" id="giveUpBtn" title="Сдаться">🏳️ Сдаться</button>
   <button class="tbtn" id="helpBtn" title="Правила">❓</button>
@@ -870,7 +870,7 @@ function renderPlayers(){
     d.className='pcard'+(idx===state.current&&!state.over?' active':'')+(p.alive?'':' dead')+(p.id===awaitingSeat?' awaiting':'');
     d.style.setProperty('--pc',p.color);
     if(idx===state.current&&!state.over) d.style.background=p.color; else d.style.background='';
-    d.innerHTML='<div class="turnbadge">'+state.round+'</div>'+
+    d.innerHTML='<div class="turnbadge"></div>'+
       '<div class="avatar">'+(p.alive?p.avatar:'💀')+'</div>'+
       '<div class="ptexts"><div class="pname">'+escapeHtml(p.name)+(p.isBot?'':' 👤')+'</div>'+
       '<div class="pmoney"><b>'+money(p.balance)+'</b></div>'+
@@ -879,7 +879,6 @@ function renderPlayers(){
     box.appendChild(d);
   });
   $('potBox').textContent='🎰 '+fmt(state.pot);
-  $('roundBox').textContent='Раунд '+state.round;
   scheduleBroadcast();
 }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -1212,7 +1211,7 @@ async function winGame(winner){
   NET.winnerName=winner?winner.name:null; scheduleBroadcast(true);
   sendResultToBot({game:'monopoly',result:winner?('win:'+winner.name):'draw',round:state.round});
   await showInfo('🏆 Игра окончена',
-    winner?('Победитель — <b>'+escapeHtml(winner.name)+'</b> за '+state.round+' раундов!'+(isHuman?' 🎉 Поздравляем!':'')):'Ничья.',
+    winner?('Победитель — <b>'+escapeHtml(winner.name)+'</b>!'+(isHuman?' 🎉 Поздравляем!':'')):'Ничья.',
     'Новая игра',{seat:NET.mode==='host'?0:undefined});
   location.reload();
 }
@@ -1844,7 +1843,7 @@ function timerSetPaused(delta){
   }
 }
 function tickTurnTimer(){
-  const el=$('roundBox');
+  const el=$('timerBox');
   let left=null;
   if(NET.mode==='guest'&&NET.turnLeftAt) left=NET.turnLeftAt.frozen?NET.turnLeftAt.val:Math.max(0,NET.turnLeftAt.val-Math.floor((Date.now()-NET.turnLeftAt.at)/1000));
   else if(state.turnDeadline&&state.started&&!state.over) left=Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000));
@@ -1858,8 +1857,7 @@ function tickTurnTimer(){
     else dtEl.style.display='none';
   }
   if(showLeft==null){
-    if(el) el.textContent='Раунд '+state.round;
-    if(badge) badge.textContent=state.round;
+    if(badge) badge.textContent='';
     return;
   }
   const txt=Math.floor(showLeft/60)+':'+String(showLeft%60).padStart(2,'0');
