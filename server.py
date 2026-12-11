@@ -41,9 +41,12 @@ def new_pid():
 
 
 class Room:
-    def __init__(self, code, count, host_name):
+    def __init__(self, code, count, host_name, title=None, mode="online", public=True):
         self.code = code
-        self.count = max(2, min(4, int(count or 4)))
+        self.mode = mode if mode in ("online", "team", "bots") else "online"
+        self.count = 4 if self.mode == "team" else max(2, min(4, int(count or 4)))
+        self.title = ((title or "").strip()[:40]) or ("Лобби " + (host_name or "Игрок")[:24])
+        self.public = bool(public)
         self.phase = "waiting"
         self.seats = [{"name": (host_name or "Игрок")[:24], "seat": 0, "pid": new_pid()}]
         self.state = self.waiting_snapshot()
@@ -53,7 +56,8 @@ class Room:
         self.created = time.time()
 
     def waiting_snapshot(self):
-        return {"phase": self.phase, "seats": list(self.seats), "count": self.count}
+        return {"phase": self.phase, "seats": list(self.seats), "count": self.count,
+                "title": self.title, "mode": self.mode, "public": self.public}
 
     def touch_state(self, new_state):
         with self.cond:
@@ -153,6 +157,21 @@ class Handler(BaseHTTPRequestHandler):
                 room.cond.wait_for(lambda: len(room.intents) > since, timeout=25)
                 return self.send_json({"intents": room.intents[since:]})
 
+        if path == "/api/lobbies":
+            with rooms_lock:
+                all_rooms = list(rooms.values())
+            lobbies = []
+            for room in all_rooms:
+                if room.phase != "waiting" or not room.public:
+                    continue
+                lobbies.append({
+                    "code": room.code, "title": room.title, "mode": room.mode,
+                    "count": room.count, "created": room.created,
+                    "seats": [{"name": s["name"], "seat": s["seat"]} for s in room.seats],
+                })
+            lobbies.sort(key=lambda r: r["created"], reverse=True)
+            return self.send_json({"lobbies": lobbies})
+
         if path in ("/", "/index.html"):
             fpath = os.path.join(BASE_DIR, "index.html")
             try:
@@ -177,10 +196,13 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/api/create":
             code = make_code()
-            room = Room(code, data.get("count", 4), data.get("name") or "Игрок")
+            room = Room(code, data.get("count", 4), data.get("name") or "Игрок",
+                        title=data.get("title"), mode=data.get("mode") or "online",
+                        public=data.get("public", True))
             with rooms_lock:
                 rooms[code] = room
-            return self.send_json({"code": code, "seat": 0, "pid": room.seats[0]["pid"], "seats": room.seats, "count": room.count})
+            return self.send_json({"code": code, "seat": 0, "pid": room.seats[0]["pid"], "seats": room.seats,
+                                   "count": room.count, "title": room.title, "mode": room.mode, "public": room.public})
 
         if path == "/api/join":
             code = (data.get("code") or "").strip().upper()
@@ -200,7 +222,8 @@ class Handler(BaseHTTPRequestHandler):
                 room.state = room.waiting_snapshot()
                 room.version += 1
                 room.cond.notify_all()
-            return self.send_json({"code": code, "seat": seat, "pid": pid, "seats": room.seats, "count": room.count})
+            return self.send_json({"code": code, "seat": seat, "pid": pid, "seats": room.seats, "count": room.count,
+                                   "title": room.title, "mode": room.mode, "public": room.public})
 
         if path == "/api/leave":
             room = self.get_room(data.get("code") or "")
@@ -246,7 +269,7 @@ class Handler(BaseHTTPRequestHandler):
             if int(data.get("seat", -1)) != 0:
                 return self.send_json({"error": "forbidden"}, 403)
             with room.cond:
-                if len(room.seats) < 2:
+                if len(room.seats) < (1 if room.mode == "bots" else 2):
                     return self.send_json({"error": "not_enough_players"}, 409)
                 room.phase = "playing"
                 room.state = room.waiting_snapshot()
