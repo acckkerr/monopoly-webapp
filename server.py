@@ -36,12 +36,16 @@ ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LEN = 6
 
 
+def new_pid():
+    return "".join(random.choice("0123456789abcdef") for _ in range(12))
+
+
 class Room:
     def __init__(self, code, count, host_name):
         self.code = code
         self.count = max(2, min(4, int(count or 4)))
         self.phase = "waiting"
-        self.seats = [{"name": (host_name or "Игрок")[:24], "seat": 0}]
+        self.seats = [{"name": (host_name or "Игрок")[:24], "seat": 0, "pid": new_pid()}]
         self.state = self.waiting_snapshot()
         self.version = 1
         self.intents = []
@@ -176,7 +180,7 @@ class Handler(BaseHTTPRequestHandler):
             room = Room(code, data.get("count", 4), data.get("name") or "Игрок")
             with rooms_lock:
                 rooms[code] = room
-            return self.send_json({"code": code, "seat": 0, "seats": room.seats, "count": room.count})
+            return self.send_json({"code": code, "seat": 0, "pid": room.seats[0]["pid"], "seats": room.seats, "count": room.count})
 
         if path == "/api/join":
             code = (data.get("code") or "").strip().upper()
@@ -184,16 +188,56 @@ class Handler(BaseHTTPRequestHandler):
             if not room:
                 return self.send_json({"error": "not_found"}, 404)
             with room.cond:
+                if room.phase == "closed":
+                    return self.send_json({"error": "room_closed"}, 409)
                 if room.phase != "waiting":
                     return self.send_json({"error": "already_started"}, 409)
                 if len(room.seats) >= room.count:
                     return self.send_json({"error": "room_full"}, 409)
                 seat = len(room.seats)
-                room.seats.append({"name": (data.get("name") or "Игрок")[:24], "seat": seat})
+                pid = new_pid()
+                room.seats.append({"name": (data.get("name") or "Игрок")[:24], "seat": seat, "pid": pid})
                 room.state = room.waiting_snapshot()
                 room.version += 1
                 room.cond.notify_all()
-            return self.send_json({"code": code, "seat": seat, "seats": room.seats, "count": room.count})
+            return self.send_json({"code": code, "seat": seat, "pid": pid, "seats": room.seats, "count": room.count})
+
+        if path == "/api/leave":
+            room = self.get_room(data.get("code") or "")
+            if not room:
+                return self.send_json({"error": "not_found"}, 404)
+            try:
+                seat = int(data.get("seat", -1))
+            except Exception:
+                seat = -1
+            resp, status = {"ok": True}, 200
+            with room.cond:
+                if room.phase == "closed":
+                    resp = {"ok": True, "already_closed": True}
+                elif seat == 0:
+                    # создатель лобби вышел — закрываем комнату для всех
+                    host = next((s for s in room.seats if s.get("seat") == 0), None)
+                    left_name = host["name"] if host else "Создатель лобби"
+                    room.phase = "closed"
+                    room.seats = [s for s in room.seats if s.get("seat") != 0]
+                    for i, s in enumerate(room.seats):
+                        s["seat"] = i
+                    room.state = {"phase": "closed", "seats": list(room.seats), "count": room.count,
+                                  "hostLeft": True, "leftName": left_name}
+                    room.version += 1
+                    room.cond.notify_all()
+                elif room.phase != "waiting":
+                    resp, status = {"error": "already_started"}, 409
+                else:
+                    idx = next((i for i, s in enumerate(room.seats) if s.get("seat") == seat), None)
+                    if idx is not None:
+                        del room.seats[idx]
+                        for i, s in enumerate(room.seats):
+                            s["seat"] = i
+                        room.state = room.waiting_snapshot()
+                        room.version += 1
+                        room.cond.notify_all()
+            return self.send_json(resp, status)
 
         if path == "/api/hostStart":
             room = self.get_room(data.get("code") or "")
