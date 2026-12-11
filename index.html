@@ -220,6 +220,8 @@
   .seg button.sel{border-color:#2bb3a3;color:#fff;background:rgba(43,179,163,.16);box-shadow:0 2px 8px rgba(0,0,0,.35)}
   .bigbtn{width:100%;margin-top:16px;background:linear-gradient(135deg,#2bb3a3,#1e9e8a);color:#fff;border:none;border-radius:12px;padding:13px;font-size:16px;font-weight:800;letter-spacing:1px;text-transform:uppercase;box-shadow:0 8px 22px rgba(30,158,138,.35)}
   .bigbtn:hover{filter:brightness(1.1)}
+  .bigbtn:disabled{opacity:.35;filter:grayscale(.8);cursor:not-allowed;box-shadow:none}
+  .bigbtn:disabled:hover{filter:grayscale(.8)}
   .rules{color:#9db4bd;font-size:12px;line-height:1.5;margin-top:12px;background:rgba(0,0,0,.28);border-radius:10px;padding:10px 12px;box-shadow:inset 0 2px 10px rgba(0,0,0,.35)}
   .rules b{color:#cfd8dc}
   @media (max-width:820px){
@@ -480,7 +482,7 @@ function showWaiting(isHost){
   $('lobby').style.display='none';
   const w=$('waiting'); if(w) w.style.display='flex';
   const wc=$('waitCode'); if(wc) wc.textContent=NET.code||'------';
-  const wb=$('waitStart'); if(wb) wb.style.display=isHost?'block':'none';
+  const wb=$('waitStart'); if(wb){ wb.style.display=isHost?'block':'none'; wb.disabled=true; }
 }
 async function pollLoop(){
   let since=NET.version||0;
@@ -1976,7 +1978,7 @@ $('lbStart').addEventListener('click',()=>{ haptic('medium'); if(lbMode==='onlin
 $('lbCreate').addEventListener('click',()=>{ haptic('medium'); onlineCreate(); });
 $('lbJoin').addEventListener('click',()=>{ haptic('medium'); onlineJoin(); });
 $('lbCode').addEventListener('input',e=>{ e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''); });
-$('waitStart').addEventListener('click',async()=>{ try{ await apiPost('/api/hostStart',{code:NET.code,seat:NET.seat}); }catch(e){} });
+$('waitStart').addEventListener('click',async()=>{ if($('waitStart').disabled) return; try{ await apiPost('/api/hostStart',{code:NET.code,seat:NET.seat}); }catch(e){} });
 $('waitLeave').addEventListener('click',()=>exitLobby());
 $('hostLeftOk').addEventListener('click',()=>location.reload());
 const tgName=tgUserName(); if(tgName) $('lbName').value=tgName;
