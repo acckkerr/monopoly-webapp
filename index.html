@@ -21,16 +21,15 @@
   .tbtn:hover{background:#455a64}
   .layout{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 10px 10px}
   /* ------- игроки слева ------- */
-  aside.players{width:var(--board-w);display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px}
-  .pcard{background:linear-gradient(180deg,#1e272c,#141b1f);border-radius:12px;padding:8px 12px;text-align:left;display:flex;align-items:center;gap:10px;border:2px solid transparent;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:all .25s;cursor:pointer;position:relative}
+  aside.players{width:var(--board-w);display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+  .pcard{flex:0 0 auto;width:min(176px,max(150px,calc((var(--board-w) - 24px)/4)));height:88px;overflow:hidden;background:linear-gradient(180deg,#1e272c,#141b1f);border-radius:12px;padding:8px 12px;text-align:left;display:flex;align-items:center;gap:10px;border:2px solid transparent;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:all .25s;cursor:pointer;position:relative}
   .pcard.active{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.15),0 6px 18px rgba(0,0,0,.4)}
   .pcard.dead{opacity:.35;filter:grayscale(1)}
-  .pcard .avatar{width:64px;height:64px;border-radius:50%;margin:0;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:32px;background:#37474f;border:3px solid var(--pc,#888);box-shadow:0 3px 8px rgba(0,0,0,.4)}
-  .pcard .pname{font-weight:700;font-size:15px;word-break:break-word}
-  .pcard .pmoney{color:#b0bec5;font-size:16px;margin-top:2px}
+  .pcard .avatar{width:54px;height:54px;border-radius:50%;margin:0;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:27px;background:#37474f;border:3px solid var(--pc,#888);box-shadow:0 3px 8px rgba(0,0,0,.4)}
+  .pcard .pname{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pcard .pmoney{color:#b0bec5;font-size:16px;margin-top:2px;white-space:nowrap}
   .pcard .pmoney b{color:#fff}
-  .ptexts{min-width:0;text-align:left}
-  .pcard .pmeta{font-size:11px;color:#90a4ae;margin-top:4px;min-height:14px}
+  .ptexts{flex:1;min-width:0;text-align:left}
   .turnbadge{position:absolute;left:10px;top:10px;width:30px;height:30px;border-radius:50%;background:var(--pc,#888);color:#fff;font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center}
   .pcard.active .turnbadge{display:flex}
   /* ------- доска ------- */
@@ -233,13 +232,12 @@
     /* кнопок Обмен/Поля в шапке больше нет */
     /* кнопки шапки на мобильных — с подписями */
     .layout{flex-direction:column;padding:6px}
-    aside.players{width:var(--board-w);flex:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;padding-bottom:2px}
-    .pcard{flex-direction:column;padding:7px 4px;min-width:0;text-align:center}
+    aside.players{width:var(--board-w);flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding-bottom:2px}
+    .pcard{flex:0 0 auto;width:min(96px,max(72px,calc((var(--board-w) - 18px)/4)));height:92px;flex-direction:column;padding:7px 4px;min-width:0;text-align:center}
     .pcard .avatar{width:30px;height:30px;font-size:15px;margin:0 auto 4px}
-    .ptexts{text-align:center}
+    .ptexts{text-align:center;flex:none;max-width:100%}
     .pcard .pname{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .pcard .pmoney{font-size:10.5px}
-    .pcard .pmeta{font-size:9px}
     .turnbadge{width:18px;height:18px;font-size:8px;left:5px;top:5px}
     .board{width:100%;height:auto;aspect-ratio:1/1;padding:14px}
     .tile .ticon{font-size:11px;overflow:hidden}
@@ -873,8 +871,7 @@ function renderPlayers(){
     d.innerHTML='<div class="turnbadge"></div>'+
       '<div class="avatar">'+(p.alive?p.avatar:'💀')+'</div>'+
       '<div class="ptexts"><div class="pname">'+escapeHtml(p.name)+(p.isBot?'':' 👤')+'</div>'+
-      '<div class="pmoney"><b>'+money(p.balance)+'</b></div>'+
-      (p.inJail?'<div class="pmeta">⛓ в тюрьме</div>':(!p.alive?'<div class="pmeta">💀 банкрот</div>':(p.jailCards?'<div class="pmeta">🃏 карт выхода: '+p.jailCards+'</div>':'')))+'</div>';
+      '<div class="pmoney"><b>'+money(p.balance)+'</b></div></div>';
     d.addEventListener('click',()=>openAssets(p));
     box.appendChild(d);
   });
