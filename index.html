@@ -484,8 +484,7 @@ async function handleHostIntent(it){
     const other=players[z.toSeat];
     if(other&&other.alive&&p.alive&&z.terms) await handleProposedTrade(p,other,z.terms);
   } else if(z.type==='timerPause'){
-    if(z.paused){ if(state.turnDeadline){ state._pausedLeft=state.turnDeadline-Date.now(); state.turnDeadline=null; } }
-    else if(state._pausedLeft!=null){ state.turnDeadline=Date.now()+state._pausedLeft; state._pausedLeft=null; }
+    timerSetPaused(z.paused?1:-1);
     scheduleBroadcast(true);
   } else if(z.type==='surrender'){
     await doSurrender(p,true);
@@ -833,12 +832,13 @@ function renderTile(i){
   }
 }
 function renderAllTiles(){ BOARD.forEach((t,i)=>renderTile(i)); }
-function tokenPos(p,grouped){
-  const tile=tileEl(p.pos); if(!tile) return {x:0,y:0};
+function tileCenterPx(pos,grouped){
+  const tile=tileEl(pos); if(!tile) return {x:0,y:0};
   const br=$('board').getBoundingClientRect(), tr=tile.getBoundingClientRect();
   const off=[[0,0],[-0.24,-0.24],[0.24,-0.24],[-0.24,0.24],[0.24,0.24]][grouped]||[0,0];
   return {x:(tr.left-br.left)+tr.width*(0.5+off[0]), y:(tr.top-br.top)+tr.height*(0.5+off[1])};
 }
+function tokenPos(p,grouped){ return tileCenterPx(p.pos,grouped); }
 function renderTokens(animate){
   const layer=$('tokensLayer'); if(!layer) return;
   const byTile={};
@@ -1022,6 +1022,7 @@ async function playGuestDice(preset){
   finally{ diceAnimBusy=false; if(diceQueued){ const q=diceQueued; diceQueued=null; playGuestDice(q); } }
 }
 async function rollDiceAnim(preset){
+  if(NET.mode!=='guest') timerSetPaused(1);
   const ov=$('diceOverlay'), c1=$('cube1'), c2=$('cube2'), w1=$('toss1'), w2=$('toss2');
   const a=preset?preset.a:1+Math.floor(Math.random()*6), b=preset?preset.b:1+Math.floor(Math.random()*6);
   if(!preset&&NET.mode==='host'){ NET.lastDice={a:a,b:b,seq:(NET.diceSeq=(NET.diceSeq||0)+1),ts:Date.now()}; scheduleBroadcast(true); }
@@ -1045,19 +1046,49 @@ async function rollDiceAnim(preset){
   ov.classList.remove('show');
   w1.className='toss-wrap'; w2.className='toss-wrap';
   [c1,c2].forEach(c=>{ c.style.transition='none'; c.style.transform='rotateX(0deg) rotateY(0deg)'; });
+  if(NET.mode!=='guest') timerSetPaused(-1);
   return [a,b];
 }
 
 /* ================= Движение ================= */
 async function moveSteps(p,steps){
   const dir=steps>=0?1:-1; let n=Math.abs(steps);
-  if(p._tokenEl) p._tokenEl.classList.add('moving');
-  for(let k=0;k<n;k++){
-    p.pos=(p.pos+dir+40)%40;
-    if(dir>0&&p.pos===0){ p.balance+=PASS_START; addLog('проходит круг и получает '+fmt(PASS_START),p); renderPlayers(); }
-    renderTokens(true); await sleep(235);
+  if(NET.mode!=='guest') timerSetPaused(1);
+  try{
+    for(let k=0;k<n;k++){
+      const fromPos=p.pos;
+      const toPos=(p.pos+dir+40)%40;
+      const gFrom=Math.max(0,players.filter(x=>x.alive&&x.pos===fromPos).indexOf(p));
+      const a=tileCenterPx(fromPos,gFrom);
+      p.pos=toPos;
+      const gTo=Math.max(0,players.filter(x=>x.alive&&x.pos===toPos).indexOf(p));
+      const b=tileCenterPx(toPos,gTo);
+      const el=p._tokenEl;
+      if(el){
+        const tile=tileEl(toPos);
+        const hopAmt=tile?Math.min(tile.getBoundingClientRect().height*0.18,10):6;
+        const t0=performance.now(), dur=240;
+        await new Promise(res=>{
+          function frame(now){
+            const t=Math.min(1,(now-t0)/dur);
+            const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+            const x=a.x+(b.x-a.x)*e, y=a.y+(b.y-a.y)*e-Math.sin(e*Math.PI)*hopAmt;
+            el.style.transition='none';
+            el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
+            if(t<1) requestAnimationFrame(frame); else res();
+          }
+          requestAnimationFrame(frame);
+        });
+        el.style.transition='';
+      } else {
+        await sleep(240);
+      }
+      if(dir>0&&p.pos===0){ p.balance+=PASS_START; addLog('проходит круг и получает '+fmt(PASS_START),p); renderPlayers(); }
+      renderTokens(false);
+    }
+  } finally {
+    if(NET.mode!=='guest') timerSetPaused(-1);
   }
-  if(p._tokenEl) p._tokenEl.classList.remove('moving');
   renderTokens(false);
 }
 async function moveTo(p,index){
@@ -1131,6 +1162,7 @@ async function doSurrender(p,skipConfirm){
   addLog('🏳️ сдаётся!',p);
   await bankrupt(p,null);
   NET.surrenderMsg={seat:p.id,seq:(NET.surrenderSeq=(NET.surrenderSeq||0)+1)};
+  state._pausedLeft=null; state._pauseDepth=0;
   scheduleBroadcast(true);
   if(!skipConfirm) await showInfo('🏳️ Вы сдались','Игра для вас закончена.'+(NET.mode==='host'?' Партия продолжается без вас.':''),'Понятно',{seat:p.id});
   /* игра продолжается, пока не останется один игрок (bankrupt сам объявит победителя) */
@@ -1406,12 +1438,12 @@ function openAssets(p){
     const mine=!!((trader&&p.id===trader.id&&(p.id===state.current||state._payingPlayerId===p.id))||state._payingPlayerId===p.id);
     if(p.id===state.turnDeadlineSeat){
       if(NET.mode==='guest') sendIntent({type:'timerPause',paused:true});
-      else if(state.turnDeadline){ state._pausedLeft=state.turnDeadline-Date.now(); state.turnDeadline=null; }
+      else timerSetPaused(1);
     }
     const _origResolve=resolve;
     resolve=function(){
       if(NET.mode==='guest') sendIntent({type:'timerPause',paused:false});
-      else if(state._pausedLeft!=null){ state.turnDeadline=Date.now()+state._pausedLeft; state._pausedLeft=null; scheduleBroadcast(true); }
+      else { timerSetPaused(-1); scheduleBroadcast(true); }
       _origResolve();
     };
     function draw(){
@@ -1798,6 +1830,14 @@ function currentDecisionLeft(){
   if(top&&top._deadline) return Math.max(0,Math.ceil((top._deadline-Date.now())/1000));
   if(NET.pendingDecision&&NET.pendingDecision._deadlineAt&&NET.pendingDecision.seat===NET.seat) return Math.max(0,Math.ceil((NET.pendingDecision._deadlineAt-Date.now())/1000));
   return null;
+}
+function timerSetPaused(delta){
+  state._pauseDepth=Math.max(0,(state._pauseDepth||0)+delta);
+  if(delta>0){
+    if(state.turnDeadline){ state._pausedLeft=state.turnDeadline-Date.now(); state.turnDeadline=null; }
+  } else if(state._pauseDepth===0&&state._pausedLeft!=null){
+    state.turnDeadline=Date.now()+state._pausedLeft; state._pausedLeft=null;
+  }
 }
 function tickTurnTimer(){
   const el=$('roundBox');
