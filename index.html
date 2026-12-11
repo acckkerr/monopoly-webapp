@@ -444,12 +444,13 @@ async function pollLoop(){
     try{
       const res=await apiGet('/api/state?code='+encodeURIComponent(NET.code)+'&since='+since);
       if(res&&res.version!==since){
-        since=res.version; NET.version=res.version; const st=res.state;
+        const st=res.state;
         if(NET.mode==='guest') applySnapshot(st);
         else{
           if(st.phase==='waiting') applyWaiting(st);
           else if(st.phase==='playing'&&!NET.engineStarted) startOnlineHostGame(st.seats);
         }
+        since=res.version; NET.version=res.version;
       }
     }catch(e){ await sleep(1500); }
   }
@@ -465,7 +466,7 @@ async function hostIntentLoop(){
 }
 async function handleHostIntent(it){
   const p=players[it.seat]; if(!p) return;
-  const z=it.intent||{};
+  const z=it.intent||it;
   if(z.type==='decision'){
     if(decisionResolve&&NET.pendingDecision&&z.decisionId===NET.pendingDecision.id){ const r=decisionResolve; decisionResolve=null; r(z.value); }
   } else if(z.type==='asset'){
@@ -855,7 +856,7 @@ function addLog(html,player){
   if(player&&typeof player==='object'&&player.name) div.innerHTML='<b style="color:'+(player.color||'#fff')+'">'+escapeHtml(player.name)+'</b> '+html;
   else div.innerHTML=html;
   log.appendChild(div); log.scrollTop=log.scrollHeight;
-  if(NET.mode==='host'){ NET.hostLog.push(div.innerHTML); if(NET.hostLog.length>140) NET.hostLog.shift(); scheduleBroadcast(); }
+  if(NET.mode==='host'){ NET.hostLog.push(div.outerHTML); if(NET.hostLog.length>140) NET.hostLog.shift(); scheduleBroadcast(); }
   while(log.children.length>220) log.removeChild(log.firstChild);
 }
 

@@ -63,6 +63,7 @@ class Room:
             item = dict(intent or {})
             item["seat"] = seat
             item["_idx"] = len(self.intents)
+            item["intent"] = dict(intent or {})
             self.intents.append(item)
             self.cond.notify_all()
             return item["_idx"]
