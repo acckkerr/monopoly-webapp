@@ -315,6 +315,15 @@
   </div>
 </div>
 
+<div id="hostLeftOverlay" style="display:none;position:fixed;inset:0;z-index:120;background:rgba(8,12,14,.88);align-items:center;justify-content:center;padding:16px">
+  <div class="lobby-box" style="width:min(380px,calc(100vw - 32px));text-align:center">
+    <div style="font-size:42px;line-height:1">🚪</div>
+    <div style="font-size:20px;font-weight:900;margin:10px 0 6px">Создатель лобби вышел</div>
+    <div id="hostLeftText" style="color:#9db4bd;font-size:13.5px;line-height:1.5;margin-bottom:16px"></div>
+    <button class="bigbtn" id="hostLeftOk">Выйти в меню</button>
+  </div>
+</div>
+
 <div class="topbar">
   <div class="logo">🎲 <b>Монополия</b></div>
   <div class="pot" id="potBox" title="Джекпот">🎰 1,000k</div>
@@ -368,7 +377,7 @@ function tgUserName(){
 function sendResultToBot(payload){ try{ if(TG && TG.sendData) TG.sendData(JSON.stringify(payload)); }catch(e){} }
 
 /* ================= Онлайн (комнаты через server.py, long polling) ================= */
-const NET={mode:'local',code:null,seat:0,version:0,api:'',seats:[],hostLog:[],pendingDecision:null,lastDice:null,lastDiceSeq:0,diceSeq:0,engineStarted:false,winnerName:null,_overShown:false};
+const NET={mode:'local',code:null,seat:0,pid:null,version:0,api:'',seats:[],hostLog:[],pendingDecision:null,lastDice:null,lastDiceSeq:0,diceSeq:0,engineStarted:false,winnerName:null,_overShown:false,_inWaiting:false,_leftSent:false,_hostLeftHandled:false};
 function apiBase(){
   let v=NET.api||'';
   if(!v){ try{ v=localStorage.getItem('mono_api')||''; }catch(e){} }
@@ -429,6 +438,8 @@ function snapshotState(){
 }
 function applyWaiting(st){
   if(!st||!st.seats) return;
+  if(st.phase==='closed'){ onHostLeft(st); return; }
+  if(NET.pid){ const mine=st.seats.find(s=>s.pid===NET.pid); if(mine) NET.seat=mine.seat; }
   NET.seats=st.seats;
   const wc=$('waitCode'); if(wc) wc.textContent=NET.code||'------';
   const list=$('waitList');
@@ -437,7 +448,35 @@ function applyWaiting(st){
   if(ws) ws.textContent=st.phase==='playing'?'Игра начинается…':('Игроков: '+st.seats.length+' / '+st.count+(NET.mode==='host'?(st.seats.length>=st.count?' — можно начинать!':' — ждём остальных…'):' — ждём начала игры…'));
   const wb=$('waitStart'); if(wb) wb.disabled=!(NET.mode==='host'&&st.seats.length>=st.count);
 }
+function onHostLeft(st){
+  if(NET._hostLeftHandled) return;
+  NET._hostLeftHandled=true;
+  NET.mode='local'; NET._inWaiting=false;
+  const nm=(st&&st.leftName)?st.leftName:'Создатель лобби';
+  const t=$('hostLeftText'); if(t) t.textContent=nm+' вышел из лобби. Комната закрыта — вы автоматически покидаете лобби.';
+  const ov=$('hostLeftOverlay'); if(ov) ov.style.display='flex';
+  haptic('medium');
+}
+function exitLobby(){
+  NET._leftSent=true; NET._inWaiting=false;
+  if((NET.mode==='host'||NET.mode==='guest')&&NET.code){
+    apiPost('/api/leave',{code:NET.code,seat:NET.seat}).catch(()=>{}).finally(()=>location.reload());
+    setTimeout(()=>location.reload(),1500);
+  } else location.reload();
+}
+window.addEventListener('pagehide',()=>{
+  try{
+    if(NET._leftSent||!NET._inWaiting||!NET.code) return;
+    if(NET.mode!=='host'&&NET.mode!=='guest') return;
+    NET._leftSent=true;
+    const payload=JSON.stringify({code:NET.code,seat:NET.seat});
+    const url=apiBase()+'/api/leave';
+    if(navigator.sendBeacon) navigator.sendBeacon(url,new Blob([payload],{type:'text/plain'}));
+    else fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:payload,keepalive:true}).catch(()=>{});
+  }catch(e){}
+});
 function showWaiting(isHost){
+  NET._inWaiting=true;
   $('lobby').style.display='none';
   const w=$('waiting'); if(w) w.style.display='flex';
   const wc=$('waitCode'); if(wc) wc.textContent=NET.code||'------';
@@ -520,7 +559,9 @@ function renderGuestDecision(pend){
 }
 function applySnapshot(st){
   if(!st) return;
+  if(st.phase==='closed'){ onHostLeft(st); return; }
   if(st.phase==='waiting'||(st.phase==='playing'&&!st.players)){ applyWaiting(st); return; }
+  NET._inWaiting=false;
   $('waiting').style.display='none'; $('lobby').style.display='none';
   state.mode='online'; state.started=true;
   players=st.players.map(m=>{
@@ -557,6 +598,7 @@ function startOnlineHostGame(seats){
   players=(seats||[]).map((s,i)=>{ const p=makePlayer(i,s.name,false); p._remote=(i!==0); return p; });
   BOARD.forEach(t=>{ t.owner=null; t.buildings=0; t.mortgaged=false; });
   state.current=0; state.round=1; state.pot=1000; state.over=false; state.started=true;
+  NET._inWaiting=false;
   $('waiting').style.display='none'; $('lobby').style.display='none';
   $('log').innerHTML=''; NET.hostLog=[];
   renderAllTiles(); renderPlayers(); renderTokens(false);
@@ -572,7 +614,7 @@ async function onlineCreate(){
   try{
     const res=await apiPost('/api/create',{name:name,count:lbCount});
     if(!res||!res.code) throw new Error('bad');
-    NET.mode='host'; NET.code=res.code; NET.seat=res.seat; NET.version=0; NET.hostLog=[]; NET.engineStarted=false; NET.seats=res.seats;
+    NET.mode='host'; NET.code=res.code; NET.seat=res.seat; NET.pid=res.pid||null; NET.version=0; NET.hostLog=[]; NET.engineStarted=false; NET.seats=res.seats;
     showWaiting(true); applyWaiting({phase:'waiting',seats:res.seats,count:res.count});
     pollLoop(); hostIntentLoop();
   }catch(e){ if(stEl) stEl.textContent='Ошибка соединения с сервером'+(e&&e.message?' ('+e.message+')':'')+'. Запустите server.py и укажите его адрес выше.'; }
@@ -586,10 +628,10 @@ async function onlineJoin(){
   try{
     const res=await apiPost('/api/join',{code:code,name:name});
     if(res.error){
-      if(stEl) stEl.textContent=res.error==='not_found'?'Комната не найдена. Проверьте код.':(res.error==='room_full'?'Комната полная.':'Игра уже началась.');
+      if(stEl) stEl.textContent=res.error==='not_found'?'Комната не найдена. Проверьте код.':(res.error==='room_full'?'Комната полная.':(res.error==='room_closed'?'Комната закрыта: создатель лобби вышел.':'Игра уже началась.'));
       return;
     }
-    NET.mode='guest'; NET.code=code; NET.seat=res.seat; NET.version=0;
+    NET.mode='guest'; NET.code=code; NET.seat=res.seat; NET.pid=res.pid||null; NET.version=0;
     showWaiting(false); pollLoop();
   }catch(e){ if(stEl) stEl.textContent='Ошибка соединения с сервером'+(e&&e.message?' ('+e.message+')':'')+'. Запустите server.py и укажите его адрес выше.'; }
 }
@@ -1935,7 +1977,8 @@ $('lbCreate').addEventListener('click',()=>{ haptic('medium'); onlineCreate(); }
 $('lbJoin').addEventListener('click',()=>{ haptic('medium'); onlineJoin(); });
 $('lbCode').addEventListener('input',e=>{ e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''); });
 $('waitStart').addEventListener('click',async()=>{ try{ await apiPost('/api/hostStart',{code:NET.code,seat:NET.seat}); }catch(e){} });
-$('waitLeave').addEventListener('click',()=>location.reload());
+$('waitLeave').addEventListener('click',()=>exitLobby());
+$('hostLeftOk').addEventListener('click',()=>location.reload());
 const tgName=tgUserName(); if(tgName) $('lbName').value=tgName;
 /* адрес сервера — из localStorage mono_api (apiBase), поле в лобби убрано */
 
