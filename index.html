@@ -595,23 +595,24 @@ function myAvatarPayload(){
   if(u&&u.photo_url) return {tg_id:u.id?String(u.id):'',avatar_kind:'photo',emoji:'',photo_url:u.photo_url};
   return {tg_id:u&&u.id?String(u.id):'',avatar_kind:'',emoji:'',photo_url:''};
 }
-function avatarDescUrl(d){
-  if(!d) return '';
-  if(d.url) return d.url.startsWith('/')?apiBase()+d.url:d.url;
-  if(d.kind==='photo'&&d.tg_id) return apiBase()+'/api/avatar/'+encodeURIComponent(d.tg_id);
-  if(d.kind==='photo'&&d.photo_url) return d.photo_url;
-  return '';
+function avatarDescUrls(d){
+  if(!d||d.kind!=='photo') return {primary:'',fallback:''};
+  const route=d.tg_id?(d.url&&d.url.startsWith('/')?apiBase()+d.url:apiBase()+'/api/avatar/'+encodeURIComponent(d.tg_id)):'';
+  const direct=d.photo_url||d.fallback||(d.url&&!d.url.startsWith('/')?d.url:'');
+  return {primary:route||direct,fallback:route?direct:''};
 }
+function avatarDescUrl(d){ return avatarDescUrls(d).primary; }
+function avatarDescFallback(d){ return avatarDescUrls(d).fallback; }
 function avatarDescEmoji(d){ return d&&d.emoji?d.emoji:AVATAR_OPTIONS[0]; }
 function avatarInnerHtml(d,fallback){
-  const f=fallback||avatarDescEmoji(d); const url=avatarDescUrl(d);
-  return escapeHtml(f)+(url?'<img src="'+escapeHtml(url)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'');
+  const f=fallback||avatarDescEmoji(d); const urls=avatarDescUrls(d);
+  return escapeHtml(f)+(urls.primary?'<img src="'+escapeHtml(urls.primary)+'"'+(urls.fallback?' data-fb="'+escapeHtml(urls.fallback)+'"':'')+' alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'');
 }
 function seatAvatarInner(s,fallback){ const d=s&&s.avatar; const f=(d&&d.kind==='emoji'&&d.emoji)?d.emoji:(fallback||'🦊'); return avatarInnerHtml(d,f); }
 function applyPlayerAvatar(p,desc){
   if(!p||!desc) return;
-  if(desc.kind==='emoji'&&desc.emoji){ p.avatar=desc.emoji; p.avatarUrl=''; }
-  else if(desc.kind==='photo'){ p.avatar=desc.emoji||AVATAR_OPTIONS[0]; p.avatarUrl=avatarDescUrl(desc); }
+  if(desc.kind==='emoji'&&desc.emoji){ p.avatar=desc.emoji; p.avatarUrl=''; p.avatarFbUrl=''; }
+  else if(desc.kind==='photo'){ p.avatar=desc.emoji||AVATAR_OPTIONS[0]; p.avatarUrl=avatarDescUrl(desc); p.avatarFbUrl=avatarDescFallback(desc); }
   p._avatarDesc=desc;
 }
 function applyTopAvatar(desc){
@@ -619,7 +620,11 @@ function applyTopAvatar(desc){
 }
 function syncTopFromServerAvatar(desc){
   if(!desc) return;
-  if(desc.kind==='emoji'&&desc.emoji) saveAvatarChoice(desc.emoji);
+  if(desc.kind==='emoji'&&desc.emoji){
+    if(desc.explicit){ saveAvatarChoice(desc.emoji); applyTopAvatar(desc); try{ if(players&&players[0]) applyPlayerAvatar(players[0],desc); }catch(e){} }
+    else if(currentAvatarDesc().kind!=='photo'){ applyTopAvatar(desc); }
+    return;
+  }
   applyTopAvatar(desc);
   try{ if(players&&players[0]) applyPlayerAvatar(players[0],desc); }catch(e){}
 }
@@ -674,7 +679,7 @@ function snapshotState(){
   }
   return {
     phase:'playing',
-    players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,avatarUrl:p.avatarUrl||'',isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
+    players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,avatarUrl:p.avatarUrl||'',avatarFbUrl:p.avatarFbUrl||'',isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
     board:BOARD.map(t=>({owner:t.owner,buildings:t.buildings,mortgaged:t.mortgaged})),
     current:state.current, round:state.round, pot:state.pot, over:state.over, builtTurn:!!state.builtThisTurn,
     turnLeft:state.turnDeadline?Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000)):(state._pausedLeft!=null?Math.ceil(state._pausedLeft/1000):null),
@@ -1085,7 +1090,7 @@ const PLAYER_AVATARS=['🦊','🐼','🦉','🐸'];
 const BOT_NAMES=['Lashyn','Матвей','Esteban','Johnson'];
 let players=[];
 function makePlayer(id,name,isBot){
-  return {id,name,color:PLAYER_COLORS[id%4],avatar:PLAYER_AVATARS[id%4],avatarUrl:'',isBot,
+  return {id,name,color:PLAYER_COLORS[id%4],avatar:PLAYER_AVATARS[id%4],avatarUrl:'',avatarFbUrl:'',isBot,
     balance:15000,pos:0,alive:true,inJail:false,jailAttempts:0,jailCards:0,props:0};
 }
 function ownedBy(p){ const out=[]; BOARD.forEach((t,i)=>{ if(t.type==='street'&&t.owner===p.id) out.push(i); }); return out; }
@@ -1199,7 +1204,7 @@ function renderPlayers(){
     d.style.setProperty('--pc',p.color);
     if(idx===state.current&&!state.over) d.style.background=p.color; else d.style.background='';
     d.innerHTML='<div class="turnbadge"></div>'+
-      '<div class="avatar">'+(p.alive?((p.avatar||'🦊')+(p.avatarUrl?'<img src="'+escapeHtml(p.avatarUrl)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')):'💀')+'</div>'+
+      '<div class="avatar">'+(p.alive?((p.avatar||'🦊')+(p.avatarUrl?'<img src="'+escapeHtml(p.avatarUrl)+'"'+(p.avatarFbUrl?' data-fb="'+escapeHtml(p.avatarFbUrl)+'"':'')+' alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'')):'💀')+'</div>'+
       '<div class="ptexts"><div class="pname">'+escapeHtml(p.name)+(p.isBot?'':' 👤')+'</div>'+
       '<div class="pmoney"><b>'+money(p.balance)+'</b></div></div>';
     d.addEventListener('click',()=>openAssets(p));
@@ -2318,7 +2323,7 @@ function renderAvatarGrid(){
   });
   const u=tgUserObj(); $('avatarUsePhoto').style.display=(u&&u.photo_url)?'block':'none';
 }
-async function bindAvatarToServer(payload){ const u=tgUserObj(); if(!(u&&u.id)) return; try{ await apiPost('/api/avatar/set',Object.assign({tg_id:String(u.id)},payload)); }catch(e){} }
+async function bindAvatarToServer(payload){ const u=tgUserObj(); if(!(u&&u.id)) return null; try{ const r=await apiPost('/api/avatar/set',Object.assign({tg_id:String(u.id)},payload)); return r&&r.avatar?r.avatar:null; }catch(e){ return null; } }
 function chooseAvatarEmoji(em){
   saveAvatarChoice(em); const d=currentAvatarDesc(); applyTopAvatar(d);
   try{ if(players&&players[0]){ applyPlayerAvatar(players[0],d); renderPlayers(); } }catch(e){}
@@ -2367,6 +2372,9 @@ $('waitLeave').addEventListener('click',()=>exitLobby());
 $('hostLeftOk').addEventListener('click',()=>location.reload());
 const tgName=tgUserName(); if(tgName){ $('lbName').value=tgName; $('topUserName').textContent=tgName; }
 applyTopAvatar();
+try{ const _tu=tgUserObj(); if(_tu&&_tu.id&&_tu.photo_url&&!loadAvatarChoice()){
+  bindAvatarToServer({avatar_kind:'photo',photo_url:_tu.photo_url,preserve_existing:true}).then(av=>{ if(av) syncTopFromServerAvatar(av); else applyTopAvatar(); });
+} }catch(e){}
 /* адрес сервера — из localStorage mono_api (apiBase), настраивается шестерёнкой в меню */
 
 /* ================= Кнопки сверху ================= */
