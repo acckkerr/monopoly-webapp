@@ -25,7 +25,8 @@
   .pcard{flex:0 0 auto;width:212px;height:102px;overflow:hidden;background:linear-gradient(180deg,#1e272c,#141b1f);border-radius:14px;padding:10px 14px;text-align:left;display:flex;align-items:center;gap:12px;border:2px solid transparent;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:all .25s;cursor:pointer;position:relative}
   .pcard.active{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.15),0 6px 18px rgba(0,0,0,.4)}
   .pcard.dead{opacity:.35;filter:grayscale(1)}
-  .pcard .avatar{width:64px;height:64px;border-radius:50%;margin:0;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:32px;background:#37474f;border:3px solid var(--pc,#888);box-shadow:0 3px 8px rgba(0,0,0,.4)}
+  .pcard .avatar{width:64px;height:64px;border-radius:50%;margin:0;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:32px;background:#37474f;border:3px solid var(--pc,#888);box-shadow:0 3px 8px rgba(0,0,0,.4);position:relative;overflow:hidden}
+  .pcard .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .pcard .pname{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pcard .pmoney{color:#b0bec5;font-size:18px;margin-top:3px;white-space:nowrap}
   .pcard .pmoney b{color:#fff}
@@ -230,8 +231,8 @@
   .glass{background:linear-gradient(160deg,rgba(23,40,51,.84),rgba(10,19,26,.88));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(94,234,212,.17);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)}
   .menu-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;margin-bottom:18px}
   .user-chip{display:flex;align-items:center;gap:10px;justify-self:start;padding:8px 16px 8px 8px;border-radius:16px;color:#e8f4f2;cursor:pointer;font-family:inherit;text-align:left}
-  .user-ava{width:44px;height:44px;border-radius:50%;background:#134e4a;border:2px solid #2ee6c8;display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;flex:0 0 auto}
-  .user-ava img{width:100%;height:100%;object-fit:cover;display:block}
+  .user-ava{width:44px;height:44px;border-radius:50%;background:#134e4a;border:2px solid #2ee6c8;display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden;flex:0 0 auto;position:relative;cursor:pointer}
+  .user-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
   .user-name{display:block;font-weight:800;font-size:15px;line-height:1.2;white-space:nowrap;max-width:170px;overflow:hidden;text-overflow:ellipsis}
   .user-sub{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#8fa3ad;margin-top:1px}
   .dot-on{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 8px rgba(52,211,153,.9);display:inline-block}
@@ -282,7 +283,10 @@
   #pubList{display:flex;flex-direction:column;gap:10px;min-height:110px}
   .pubcard{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:14px;padding:10px 12px}
   .pubavas{display:flex;flex:0 0 auto;padding-left:2px}
-  .pubava{width:38px;height:38px;border-radius:50%;border:2px solid #0a141b;margin-left:-9px;display:flex;align-items:center;justify-content:center;font-size:19px;background:#37474f}
+  .pubava{width:38px;height:38px;border-radius:50%;border:2px solid #0a141b;margin-left:-9px;display:flex;align-items:center;justify-content:center;font-size:19px;background:#37474f;position:relative;overflow:hidden}
+  .pubava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .waitava{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:17px;position:relative;overflow:hidden;flex:0 0 auto;border:2px solid rgba(255,255,255,.28)}
+  .waitava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .pubava:first-child{margin-left:0}
   .pubava.ghost{background:rgba(255,255,255,.05);border-style:dashed;border-color:rgba(255,255,255,.18);color:#546e7a}
   .pubava.ghost svg{width:17px;height:17px}
@@ -309,6 +313,10 @@
   .modal-ov.show{display:flex}
   .modal-box{width:min(440px,100%);padding:20px;min-width:0}
   .modal-box h2{margin:0 0 4px;font-size:20px;letter-spacing:1px}
+  .avatar-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:4px}
+  .avatar-opt{font-size:34px;line-height:1.2;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 4px;cursor:pointer;font-family:inherit}
+  .avatar-opt:hover{border-color:rgba(94,234,212,.55)}
+  .avatar-opt.sel{border-color:#2ee6c8;background:rgba(20,184,166,.16);box-shadow:0 0 0 1px #2ee6c8,0 0 16px rgba(45,212,191,.35)}
   @media (max-width:900px){
     .menu-panels{grid-template-columns:1fr}
     .menu-title h1{font-size:clamp(24px,6vw,36px);letter-spacing:3px}
@@ -484,6 +492,17 @@
   </div>
 </div>
 
+<div class="modal-ov" id="avatarModal">
+  <div class="modal-box glass">
+    <h2>Аватар</h2>
+    <div style="color:#8fa3ad;font-size:13px;line-height:1.55;margin-top:2px">Если вы вошли через Telegram, ваше фото привязывается к аккаунту и сохраняется на сервере.</div>
+    <button class="ghost-link" id="avatarUsePhoto" type="button" style="display:none;padding-left:0">Использовать фото из Telegram</button>
+    <label class="menu-label">Или выберите эмодзи</label>
+    <div class="avatar-grid" id="avatarGrid"></div>
+    <div style="text-align:center;margin-top:14px"><button class="ghost-link" id="avatarClose" type="button">Закрыть</button></div>
+  </div>
+</div>
+
 <div id="waiting" style="display:none;position:fixed;inset:0;z-index:90;background:radial-gradient(1200px 820px at 50% 28%,#31414a,#161d20 72%);align-items:center;justify-content:center;padding:16px;overflow-y:auto">
   <div class="lobby-box" style="width:min(400px,calc(100vw - 32px))">
     <div class="logo-dice" style="font-size:34px">🎲</div>
@@ -555,6 +574,55 @@ function tgUserName(){
   try{ const u = TG.initDataUnsafe && TG.initDataUnsafe.user; if(u) return u.first_name || u.username || ""; }catch(e){}
   return "";
 }
+/* ================= Аватары (Telegram / локальный выбор) ================= */
+const AVATAR_OPTIONS=['🦊','🐼','🦉','🐸','🐱','🐶','🦁','🐵'];
+function tgUserObj(){ try{ return (TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user)||null; }catch(e){ return null; } }
+function myUserKey(){
+  const u=tgUserObj(); if(u&&u.id) return 'tg:'+u.id;
+  try{ let a=localStorage.getItem('mono_anon_id'); if(!a){ const buf=new Uint8Array(8); if(window.crypto&&crypto.getRandomValues) crypto.getRandomValues(buf); else for(let i=0;i<8;i++) buf[i]=Math.floor(Math.random()*256); a='anon:'+[...buf].map(b=>b.toString(16).padStart(2,'0')).join(''); localStorage.setItem('mono_anon_id',a); } return a; }catch(e){ return 'anon:local'; }
+}
+function loadAvatarChoice(){ try{ const v=localStorage.getItem('mono_avatar_'+myUserKey()); return AVATAR_OPTIONS.includes(v)?v:''; }catch(e){ return ''; } }
+function saveAvatarChoice(emoji){ try{ const k='mono_avatar_'+myUserKey(); if(emoji) localStorage.setItem(k,emoji); else localStorage.removeItem(k); }catch(e){} }
+function currentAvatarDesc(){
+  const u=tgUserObj(); const choice=loadAvatarChoice();
+  if(choice) return {kind:'emoji',emoji:choice,tg_id:u&&u.id?String(u.id):''};
+  if(u&&u.photo_url) return {kind:'photo',emoji:AVATAR_OPTIONS[0],tg_id:u.id?String(u.id):'',photo_url:u.photo_url,url:u.photo_url};
+  return {kind:'emoji',emoji:AVATAR_OPTIONS[0],tg_id:u&&u.id?String(u.id):''};
+}
+function myAvatarPayload(){
+  const u=tgUserObj(); const choice=loadAvatarChoice();
+  if(choice) return {tg_id:u&&u.id?String(u.id):'',avatar_kind:'emoji',emoji:choice,photo_url:''};
+  if(u&&u.photo_url) return {tg_id:u.id?String(u.id):'',avatar_kind:'photo',emoji:'',photo_url:u.photo_url};
+  return {tg_id:u&&u.id?String(u.id):'',avatar_kind:'',emoji:'',photo_url:''};
+}
+function avatarDescUrl(d){
+  if(!d) return '';
+  if(d.url) return d.url.startsWith('/')?apiBase()+d.url:d.url;
+  if(d.kind==='photo'&&d.tg_id) return apiBase()+'/api/avatar/'+encodeURIComponent(d.tg_id);
+  if(d.kind==='photo'&&d.photo_url) return d.photo_url;
+  return '';
+}
+function avatarDescEmoji(d){ return d&&d.emoji?d.emoji:AVATAR_OPTIONS[0]; }
+function avatarInnerHtml(d,fallback){
+  const f=fallback||avatarDescEmoji(d); const url=avatarDescUrl(d);
+  return escapeHtml(f)+(url?'<img src="'+escapeHtml(url)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'');
+}
+function seatAvatarInner(s,fallback){ const d=s&&s.avatar; const f=(d&&d.kind==='emoji'&&d.emoji)?d.emoji:(fallback||'🦊'); return avatarInnerHtml(d,f); }
+function applyPlayerAvatar(p,desc){
+  if(!p||!desc) return;
+  if(desc.kind==='emoji'&&desc.emoji){ p.avatar=desc.emoji; p.avatarUrl=''; }
+  else if(desc.kind==='photo'){ p.avatar=desc.emoji||AVATAR_OPTIONS[0]; p.avatarUrl=avatarDescUrl(desc); }
+  p._avatarDesc=desc;
+}
+function applyTopAvatar(desc){
+  const av=document.getElementById('topAva'); if(!av) return; const d=desc||currentAvatarDesc(); av.innerHTML=avatarInnerHtml(d);
+}
+function syncTopFromServerAvatar(desc){
+  if(!desc) return;
+  if(desc.kind==='emoji'&&desc.emoji) saveAvatarChoice(desc.emoji);
+  applyTopAvatar(desc);
+  try{ if(players&&players[0]) applyPlayerAvatar(players[0],desc); }catch(e){}
+}
 function sendResultToBot(payload){ try{ if(TG && TG.sendData) TG.sendData(JSON.stringify(payload)); }catch(e){} }
 
 /* ================= Онлайн (комнаты через server.py, long polling) ================= */
@@ -606,7 +674,7 @@ function snapshotState(){
   }
   return {
     phase:'playing',
-    players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
+    players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,avatarUrl:p.avatarUrl||'',isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
     board:BOARD.map(t=>({owner:t.owner,buildings:t.buildings,mortgaged:t.mortgaged})),
     current:state.current, round:state.round, pot:state.pot, over:state.over, builtTurn:!!state.builtThisTurn,
     turnLeft:state.turnDeadline?Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000)):(state._pausedLeft!=null?Math.ceil(state._pausedLeft/1000):null),
@@ -629,7 +697,7 @@ function applyWaiting(st){
   const wc=$('waitCode'); if(wc) wc.textContent=NET.code||'------';
   const wt=$('waitRoomTitle'); if(wt) wt.textContent=(st.title?st.title+' • ':'')+roomModeLabel(st.mode||NET.roomMode);
   const list=$('waitList');
-  if(list) list.innerHTML=st.seats.map(s=>'<div class="prow"><span class="cdot" style="background:'+PLAYER_COLORS[s.seat%4]+'"></span><span class="pn">'+escapeHtml(s.name)+(s.seat===0?' 👑':'')+(s.seat===NET.seat?' (вы)':'')+((st.mode||NET.roomMode)==='team'?(s.seat<2?' · команда 1':' · команда 2'):'')+'</span></div>').join('');
+  if(list) list.innerHTML=st.seats.map(s=>'<div class="prow"><span class="waitava" style="background:'+PLAYER_COLORS[s.seat%4]+'">'+seatAvatarInner(s,PLAYER_AVATARS[s.seat%4])+'</span><span class="pn">'+escapeHtml(s.name)+(s.seat===0?' 👑':'')+(s.seat===NET.seat?' (вы)':'')+((st.mode||NET.roomMode)==='team'?(s.seat<2?' · команда 1':' · команда 2'):'')+'</span></div>').join('');
   const full=st.seats.length>=(st.count||st.seats.length);
   const canStart=NET.mode==='host'&&(full||(st.mode||NET.roomMode)==='bots');
   const ws=$('waitStatus');
@@ -787,7 +855,7 @@ function startOnlineHostGame(seats,totalCount,roomMode){
   players=[];
   for(let i=0;i<total;i++){
     const s=(seats||[]).find(x=>x.seat===i);
-    if(s){ const p=makePlayer(i,s.name,false); p._remote=(i!==0); players.push(p); }
+    if(s){ const p=makePlayer(i,s.name,false); p._remote=(i!==0); applyPlayerAvatar(p,s.avatar); players.push(p); }
     else { const p=makePlayer(i,botNames[botIdx++%botNames.length],true); p._remote=false; players.push(p); }
   }
   BOARD.forEach(t=>{ t.owner=null; t.buildings=0; t.mortgaged=false; });
@@ -807,9 +875,10 @@ async function onlineCreate(opts){
   const name=($('lbName').value||'').trim()||tgUserName()||'Игрок';
   const stEl=$('lbStatus'); if(stEl) stEl.textContent='Создаём комнату…';
   try{
-    const res=await apiPost('/api/create',{name:name,count:opts.count||lbCount,title:opts.title||'',mode:opts.mode||'online',public:opts.public!==false});
+    const res=await apiPost('/api/create',{name:name,count:opts.count||lbCount,title:opts.title||'',mode:opts.mode||'online',public:opts.public!==false,...myAvatarPayload()});
     if(!res||!res.code) throw new Error('bad');
     NET.mode='host'; NET.code=res.code; NET.seat=res.seat; NET.pid=res.pid||null; NET.version=0; NET.hostLog=[]; NET.engineStarted=false; NET.seats=res.seats;
+    const mineC=(res.seats||[]).find(x=>x.seat===res.seat); if(mineC&&mineC.avatar) syncTopFromServerAvatar(mineC.avatar);
     NET.roomMode=res.mode||opts.mode||'online'; NET.roomCount=res.count||opts.count||lbCount; NET.roomTitle=res.title||'';
     showWaiting(true); applyWaiting({phase:'waiting',seats:res.seats,count:res.count,title:res.title,mode:res.mode});
     if(stEl) stEl.textContent='';
@@ -823,12 +892,13 @@ async function onlineJoinCode(code){
   if(!code||code.length!==6){ if(stEl) stEl.textContent='Введите код из 6 символов.'; return false; }
   if(stEl) stEl.textContent='Подключаемся…';
   try{
-    const res=await apiPost('/api/join',{code:code,name:name});
+    const res=await apiPost('/api/join',{code:code,name:name,...myAvatarPayload()});
     if(res.error){
       if(stEl) stEl.textContent=res.error==='not_found'?'Комната не найдена. Проверьте код.':(res.error==='room_full'?'Комната полная.':(res.error==='room_closed'?'Комната закрыта: создатель лобби вышел.':'Игра уже началась.'));
       return false;
     }
     NET.mode='guest'; NET.code=code; NET.seat=res.seat; NET.pid=res.pid||null; NET.version=0;
+    const mineJ=(res.seats||[]).find(x=>x.seat===res.seat); if(mineJ&&mineJ.avatar) syncTopFromServerAvatar(mineJ.avatar);
     NET.roomMode=res.mode||'online'; NET.roomCount=res.count||0; NET.roomTitle=res.title||'';
     showWaiting(false); pollLoop();
     if(stEl) stEl.textContent='';
@@ -1015,7 +1085,7 @@ const PLAYER_AVATARS=['🦊','🐼','🦉','🐸'];
 const BOT_NAMES=['Lashyn','Матвей','Esteban','Johnson'];
 let players=[];
 function makePlayer(id,name,isBot){
-  return {id,name,color:PLAYER_COLORS[id%4],avatar:PLAYER_AVATARS[id%4],isBot,
+  return {id,name,color:PLAYER_COLORS[id%4],avatar:PLAYER_AVATARS[id%4],avatarUrl:'',isBot,
     balance:15000,pos:0,alive:true,inJail:false,jailAttempts:0,jailCards:0,props:0};
 }
 function ownedBy(p){ const out=[]; BOARD.forEach((t,i)=>{ if(t.type==='street'&&t.owner===p.id) out.push(i); }); return out; }
@@ -1129,7 +1199,7 @@ function renderPlayers(){
     d.style.setProperty('--pc',p.color);
     if(idx===state.current&&!state.over) d.style.background=p.color; else d.style.background='';
     d.innerHTML='<div class="turnbadge"></div>'+
-      '<div class="avatar">'+(p.alive?p.avatar:'💀')+'</div>'+
+      '<div class="avatar">'+(p.alive?((p.avatar||'🦊')+(p.avatarUrl?'<img src="'+escapeHtml(p.avatarUrl)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':'')):'💀')+'</div>'+
       '<div class="ptexts"><div class="pname">'+escapeHtml(p.name)+(p.isBot?'':' 👤')+'</div>'+
       '<div class="pmoney"><b>'+money(p.balance)+'</b></div></div>';
     d.addEventListener('click',()=>openAssets(p));
@@ -2193,7 +2263,7 @@ function renderPubLobbies(){
   const shown=rooms.slice(0,pubShown);
   list.innerHTML=shown.map(r=>{
     const full=r.seats.length>=r.count;
-    let avas=r.seats.map(s=>'<span class="pubava" style="background:'+PLAYER_COLORS[s.seat%4]+'" title="'+escapeHtml(s.name)+'">'+PLAYER_AVATARS[s.seat%4]+'</span>').join('');
+    let avas=r.seats.map(s=>'<span class="pubava" style="background:'+PLAYER_COLORS[s.seat%4]+'" title="'+escapeHtml(s.name)+'">'+seatAvatarInner(s,PLAYER_AVATARS[s.seat%4])+'</span>').join('');
     for(let k=r.seats.length;k<r.count;k++) avas+='<span class="pubava ghost">'+ICO_PERSON+'</span>';
     const names=r.seats.map(s=>escapeHtml(s.name)).join(' • ');
     const mm=pubModeMeta(r.mode);
@@ -2237,6 +2307,34 @@ $('gearBtn').addEventListener('click',()=>{ haptic('medium'); $('setName').value
 $('setClose').addEventListener('click',()=>$('settingsModal').classList.remove('show'));
 $('settingsModal').addEventListener('click',e=>{ if(e.target.id==='settingsModal') $('settingsModal').classList.remove('show'); });
 $('setSave').addEventListener('click',()=>{ const nm=($('setName').value||'').trim(); if(nm){ $('lbName').value=nm; $('lbName').dispatchEvent(new Event('input',{bubbles:true})); } try{ const api=($('setApi').value||'').trim(); if(api) localStorage.setItem('mono_api',api); else localStorage.removeItem('mono_api'); }catch(e){} $('settingsModal').classList.remove('show'); refreshLobbies(); });
+/* --- выбор аватарки --- */
+function renderAvatarGrid(){
+  const cur=currentAvatarDesc();
+  const g=$('avatarGrid'); g.innerHTML='';
+  AVATAR_OPTIONS.forEach(em=>{
+    const b=document.createElement('button'); b.type='button'; b.className='avatar-opt'+((cur.kind==='emoji'&&cur.emoji===em)?' sel':''); b.textContent=em;
+    b.addEventListener('click',()=>chooseAvatarEmoji(em));
+    g.appendChild(b);
+  });
+  const u=tgUserObj(); $('avatarUsePhoto').style.display=(u&&u.photo_url)?'block':'none';
+}
+async function bindAvatarToServer(payload){ const u=tgUserObj(); if(!(u&&u.id)) return; try{ await apiPost('/api/avatar/set',Object.assign({tg_id:String(u.id)},payload)); }catch(e){} }
+function chooseAvatarEmoji(em){
+  saveAvatarChoice(em); const d=currentAvatarDesc(); applyTopAvatar(d);
+  try{ if(players&&players[0]){ applyPlayerAvatar(players[0],d); renderPlayers(); } }catch(e){}
+  renderAvatarGrid(); haptic('medium');
+  bindAvatarToServer({avatar_kind:'emoji',emoji:em});
+}
+function openAvatarPicker(){ renderAvatarGrid(); $('avatarModal').classList.add('show'); }
+$('topAva').addEventListener('click',e=>{ e.stopPropagation(); haptic('medium'); openAvatarPicker(); });
+$('avatarUsePhoto').addEventListener('click',()=>{
+  saveAvatarChoice(''); const d=currentAvatarDesc(); applyTopAvatar(d);
+  try{ if(players&&players[0]){ applyPlayerAvatar(players[0],d); renderPlayers(); } }catch(e){}
+  renderAvatarGrid(); haptic('medium');
+  const u=tgUserObj(); bindAvatarToServer({avatar_kind:'photo',photo_url:(u&&u.photo_url)||''});
+});
+$('avatarClose').addEventListener('click',()=>$('avatarModal').classList.remove('show'));
+$('avatarModal').addEventListener('click',e=>{ if(e.target.id==='avatarModal') $('avatarModal').classList.remove('show'); });
 
 function startGame(){
   const name1=($('lbName').value||'').trim()||tgUserName()||'Вы';
@@ -2252,6 +2350,7 @@ function startGame(){
       players.push(makePlayer(k-1,nm,false));
     }
   }
+  applyPlayerAvatar(players[0],currentAvatarDesc());
   state.mode=lbMode; state.current=0; state.round=1; state.pot=1000; state.over=false; state.started=true;
   $('lobby').style.display='none';
   $('log').innerHTML='';
@@ -2267,7 +2366,7 @@ $('waitStart').addEventListener('click',async()=>{ if($('waitStart').disabled) r
 $('waitLeave').addEventListener('click',()=>exitLobby());
 $('hostLeftOk').addEventListener('click',()=>location.reload());
 const tgName=tgUserName(); if(tgName){ $('lbName').value=tgName; $('topUserName').textContent=tgName; }
-try{ const tu=TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user; if(tu&&tu.photo_url){ const im=document.createElement('img'); im.src=tu.photo_url; im.alt=''; const av=$('topAva'); if(av){ av.textContent=''; av.appendChild(im); } } }catch(e){}
+applyTopAvatar();
 /* адрес сервера — из localStorage mono_api (apiBase), настраивается шестерёнкой в меню */
 
 /* ================= Кнопки сверху ================= */
@@ -2310,6 +2409,7 @@ buildCube($('cube1')); buildCube($('cube2'));
 renderPlayersPreview();
 function renderPlayersPreview(){
   players=[makePlayer(0,tgUserName()||'Вы',false)];
+  applyPlayerAvatar(players[0],currentAvatarDesc());
   state.current=0; renderPlayers(); renderTokens();
 }
 /* Демо-самоигра для тестирования: index.html?demo=1 — все игроки боты */
