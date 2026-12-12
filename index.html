@@ -46,18 +46,18 @@
   .ot-right .strip{right:-16px;top:50%;transform:translateY(-50%);writing-mode:vertical-rl;padding:6px 2px;min-width:15px}
   .tile .tbody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px;text-align:center;min-width:0;min-height:0;overflow:hidden}
   .tile .ticon{line-height:1;width:100%;flex:1;min-height:0;position:relative}
-  .tile .ticon svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:62%;max-width:44px;max-height:36px;height:auto;display:block}
-  .tile .blogo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64%;max-width:46px;max-height:38px;object-fit:contain;display:block;z-index:1}
+  .tile .ticon svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:62%;max-width:44px;max-height:36px;height:auto;display:block;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9))}
+  .tile .blogo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64%;max-width:46px;max-height:38px;object-fit:contain;display:block;z-index:1;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9))}
   .tile.corner .ticon svg{width:64%;max-width:48px;max-height:40px}
-  /* логотипы без подложки, но с лёгким ореолом — читаются на тёмной заливке владельца */
-  .tile.owned .ticon svg,.tile.owned .blogo{filter:drop-shadow(0 0 3px rgba(255,255,255,.9)) drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+  /* на клетках владельца логотипы тоже с чёрной обводкой 1px */
+  .tile.owned .ticon svg,.tile.owned .blogo{filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9))}
   .picon{display:inline-block;width:30px;vertical-align:-7px;margin-right:4px}
   .picon svg{width:100%;height:auto;display:block}
   .tile .tname{font-weight:800;font-size:clamp(7px,.95vw,12px);line-height:1.1;max-width:100%;overflow-wrap:break-word;color:#263238}
   .tile.owned .tname{color:#fff}
   .ot-left .tname,.ot-right .tname{font-size:clamp(7px,.95vw,12px)}
   .tile.corner .tname{font-size:clamp(6px,.85vw,10px);font-weight:900;white-space:nowrap;letter-spacing:-.2px}
-  .emoji-icon{font-size:clamp(20px,3.5vw,36px);line-height:1;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+  .emoji-icon{font-size:clamp(20px,3.5vw,36px);line-height:1;filter:drop-shadow(1px 0 0 rgba(0,0,0,.75)) drop-shadow(-1px 0 0 rgba(0,0,0,.75)) drop-shadow(0 1px 0 rgba(0,0,0,.75)) drop-shadow(0 -1px 0 rgba(0,0,0,.75)) drop-shadow(1px 1px 0 rgba(0,0,0,.75)) drop-shadow(-1px -1px 0 rgba(0,0,0,.75)) drop-shadow(1px -1px 0 rgba(0,0,0,.75)) drop-shadow(-1px 1px 0 rgba(0,0,0,.75)) drop-shadow(0 3px 4px rgba(0,0,0,.25))}
   .tile .ticon{display:flex;align-items:center;justify-content:center}
   .tile.corner .emoji-icon{font-size:clamp(22px,4vw,40px)}
   .picon{overflow:hidden}
@@ -68,8 +68,8 @@
   .tile.street-tile .ticon svg{max-height:48px}
   .tile.street-tile .blogo{max-height:50px}
   .tile .tsub{font-size:clamp(6px,.75vw,10px);color:#546e7a;line-height:1.1;font-weight:700}
-  .tile .tbuild{line-height:1;display:flex;align-items:center;justify-content:center;gap:1px;padding:1px 2px;flex:0 0 auto;overflow:hidden;min-width:0;min-height:0}
-  .bldic{width:clamp(9px,1.2vw,13px);height:auto;display:block;flex:0 1 auto;min-width:0;min-height:0}
+  .tile .tbuild{line-height:1;display:flex;align-items:center;justify-content:center;gap:1px;padding:1px 2px;overflow:hidden;min-width:0;min-height:0;position:absolute;z-index:4;pointer-events:none}
+  .bldic{width:clamp(9px,1.2vw,13px);height:auto;display:block;flex:0 1 auto;min-width:0;min-height:0;filter:drop-shadow(1px 0 0 rgba(0,0,0,.85)) drop-shadow(-1px 0 0 rgba(0,0,0,.85)) drop-shadow(0 1px 0 rgba(0,0,0,.85)) drop-shadow(0 -1px 0 rgba(0,0,0,.85)) drop-shadow(1px 1px 0 rgba(0,0,0,.85)) drop-shadow(-1px -1px 0 rgba(0,0,0,.85)) drop-shadow(1px -1px 0 rgba(0,0,0,.85)) drop-shadow(-1px 1px 0 rgba(0,0,0,.85))}
   .tile.corner .tsub{display:none}
   .tile.corner{background:#eceff1}
   .tile.corner .ticon{font-size:clamp(18px,2.6vw,34px)}
@@ -90,9 +90,12 @@
   .ot-right{flex-direction:row}
   .ot-right .tbuild{order:1;flex-direction:column}
   .ot-right .tbody{order:2}
-  /* место под филиалы фиксировано: появление значков не меняет геометрию доски */
-  .ot-top .tbuild,.ot-bottom .tbuild{height:15px;flex-basis:15px;width:100%}
-  .ot-left .tbuild,.ot-right .tbuild{width:15px;flex-basis:15px;height:100%}
+  /* значки филиалов — поверх клетки у внутреннего края: логотип остаётся по центру,
+     а появление значков не меняет геометрию доски */
+  .ot-top .tbuild{bottom:2px;left:50%;transform:translateX(-50%);height:15px;width:100%}
+  .ot-bottom .tbuild{top:2px;left:50%;transform:translateX(-50%);height:15px;width:100%}
+  .ot-left .tbuild{right:2px;top:50%;transform:translateY(-50%);width:15px;height:100%}
+  .ot-right .tbuild{left:2px;top:50%;transform:translateY(-50%);width:15px;height:100%}
   #tokensLayer{position:absolute;inset:0;z-index:6;pointer-events:none}
   .token{position:absolute;left:0;top:0;width:clamp(13px,2.2vw,24px);height:clamp(13px,2.2vw,24px);transition:transform .235s cubic-bezier(.45,.05,.55,.95);will-change:transform;pointer-events:none}
   .token.no-trans{transition:none}
