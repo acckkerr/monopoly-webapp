@@ -1267,7 +1267,7 @@ function renderPlayers(){
     d.className='pcard'+(idx===state.current&&!state.over?' active':'')+(p.alive?'':' dead')+(p.id===awaitingSeat?' awaiting':'');
     d.style.setProperty('--pc',p.color);
     if(idx===state.current&&!state.over) d.style.background=p.color; else d.style.background='';
-    const ping=(NET.mode==='guest'&&p.id===NET.seat&&NET.pingMs!=null)?NET.pingMs:p.ping;
+    const ping=(NET.mode==='guest'&&p.id===NET.seat&&NET.pingMs!=null)?NET.pingMs:(p.ping!=null?p.ping:p._ping);
     d.innerHTML='<div class="turnbadge"></div>'+(ping!=null?'<div class="pingbadge on" style="color:'+(ping<60?'#4ade80':(ping<150?'#facc15':'#f87171'))+'">📶 '+ping+'ms</div>':'')+
       '<div class="avatar">'+(p.alive?((p.avatar||'🦊')+(p.avatarUrl?'<img src="'+escapeHtml(p.avatarUrl)+'"'+(p.avatarFbUrl?' data-fb="'+escapeHtml(p.avatarFbUrl)+'"':'')+' alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'')):'💀')+'</div>'+
       '<div class="ptexts"><div class="pname">'+escapeHtml(p.name)+(p.isBot?'':' 👤')+'</div>'+
