@@ -53,6 +53,7 @@
   .tile.owned .ticon svg,.tile.owned .blogo{filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9))}
   /* спецклетки (СТАРТ, ШАНС, КАЗНА, ДЖЕКПОТ, ТЮРЬМА): обводка иконок ровно 1px */
   .tile[data-idx="0"] .emoji-icon,.tile[data-idx="0"] .ticon svg,.tile[data-idx="0"] .blogo,.tile[data-idx="2"] .emoji-icon,.tile[data-idx="2"] .ticon svg,.tile[data-idx="2"] .blogo,.tile[data-idx="7"] .emoji-icon,.tile[data-idx="7"] .ticon svg,.tile[data-idx="7"] .blogo,.tile[data-idx="10"] .emoji-icon,.tile[data-idx="10"] .ticon svg,.tile[data-idx="10"] .blogo,.tile[data-idx="17"] .emoji-icon,.tile[data-idx="17"] .ticon svg,.tile[data-idx="17"] .blogo,.tile[data-idx="20"] .emoji-icon,.tile[data-idx="20"] .ticon svg,.tile[data-idx="20"] .blogo,.tile[data-idx="22"] .emoji-icon,.tile[data-idx="22"] .ticon svg,.tile[data-idx="22"] .blogo,.tile[data-idx="30"] .emoji-icon,.tile[data-idx="30"] .ticon svg,.tile[data-idx="30"] .blogo,.tile[data-idx="33"] .emoji-icon,.tile[data-idx="33"] .ticon svg,.tile[data-idx="33"] .blogo,.tile[data-idx="38"] .emoji-icon,.tile[data-idx="38"] .ticon svg,.tile[data-idx="38"] .blogo{filter:drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+  .tile[data-idx="36"] .emoji-icon{filter:brightness(.78) saturate(1.15) drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 3px 4px rgba(0,0,0,.25))}
   .picon{display:inline-block;width:30px;vertical-align:-7px;margin-right:4px}
   .picon svg{width:100%;height:auto;display:block}
   .tile .tname{font-weight:800;font-size:clamp(7px,.95vw,12px);line-height:1.1;max-width:100%;overflow-wrap:break-word;color:#263238}
@@ -950,7 +951,7 @@ async function findGame(){
 
 /* ================= Данные доски (40 полей) ================= */
 const GROUPS = {
-  pink:     {label:'Роскошь',      color:'#ec407a', build:500},
+  pink:     {label:'Роскошь',      color:'#c93668', build:500},
   orange:   {label:'Спорт',        color:'#fb8c00', build:700},
   games:    {label:'Игры',         color:'#8d6e63', build:600, noBuild:true},
   lightblue:{label:'Соцсети',      color:'#29b6f6', build:900},
@@ -1042,7 +1043,7 @@ const ICONS={
   radisson: ic('<text x="21" y="37" font-family="Georgia,serif" font-style="italic" font-size="34" fill="#1565c0" text-anchor="middle">R</text><rect x="32" y="30" width="8" height="8" fill="#29b6f6"/>'),
   novotel: ic('<rect x="8" y="8" width="32" height="32" rx="6" fill="#1e88e5"/><text x="24" y="36" font-family="Arial,sans-serif" font-size="27" font-weight="900" fill="#fff" text-anchor="middle">N</text>'),
   landrover: ic('<ellipse cx="24" cy="24" rx="20" ry="13" fill="#005a2b"/><text x="24" y="22.5" font-family="Arial,Helvetica,sans-serif" font-size="7.5" font-weight="700" letter-spacing="1" fill="#fff" text-anchor="middle">LAND</text><text x="24" y="31.5" font-family="Arial,Helvetica,sans-serif" font-size="7.5" font-weight="700" letter-spacing="1" fill="#fff" text-anchor="middle">ROVER</text>'),
-  diamond: ic('<path d="M12 18h24l-4 10H16z" fill="#4fc3f7"/><path d="M16 28l8 14 8-14z" fill="#81d4fa"/><path d="M12 18h24M16 28h16M24 18l-8 10M24 18l8 10M24 28v14" fill="none" stroke="#0288d1" stroke-width="1.6"/>'),
+  diamond: ic('<path d="M12 18h24l-4 10H16z" fill="#43a6d1"/><path d="M16 28l8 14 8-14z" fill="#6eb4d4"/><path d="M12 18h24M16 28h16M24 18l-8 10M24 18l8 10M24 28v14" fill="none" stroke="#0274b2" stroke-width="1.6"/>'),
   apple: ic('<path d="M24 15c-4-6-14-4-15 6-1 10 7 20 15 18 8 2 16-8 15-18-1-10-11-12-15-6z" fill="#e53935" stroke="#b71c1c" stroke-width="2"/><circle cx="38.5" cy="23" r="4.6" fill="#fff"/><path d="M24 14c1-5 4-8 8-9" fill="none" stroke="#6d4c41" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="33" cy="9" rx="5" ry="3" fill="#43a047" transform="rotate(-25 33 9)"/>'),
   nokia: ic('<text x="24" y="30" font-family="Arial,Helvetica,sans-serif" font-size="11.5" font-weight="900" letter-spacing="2" fill="#124191" text-anchor="middle">NOKIA</text>')
 };
@@ -1051,10 +1052,10 @@ const TILE_ICONS={0:'start',1:'chanel',2:'chance',3:'boss',4:'tax',5:'mercedes',
 ICONS.chance='<span class="emoji-icon">❓</span>';
 ICONS.chest='<span class="emoji-icon">💰</span>';
 ICONS.tax='<span class="emoji-icon">💵</span>';
-ICONS.diamond='<span class="emoji-icon">💎</span>';
 ICONS.jail='<span class="emoji-icon">⛓️</span>';
 ICONS.police='<span class="emoji-icon">👮</span>';
 ICONS.jackpot='<span class="emoji-icon">🎰</span>';
+ICONS.diamond='<span class="emoji-icon">💎</span>';
 /* Реальные логотипы брендов с CDN Simple Icons (fallback — наши SVG ниже) */
 const TILE_IMGS={
 1:'https://upload.wikimedia.org/wikipedia/en/9/92/Chanel_logo_interlocking_cs.svg',
@@ -1103,7 +1104,7 @@ function diceRent(i){
 }
 
 /* ================= Игроки ================= */
-const PLAYER_COLORS=['#d32f2f','#1565c0','#43a047','#fb8c00'];
+const PLAYER_COLORS=['#b32828','#0c56a3','#39883c','#d57700'];
 const PLAYER_AVATARS=['🦊','🐼','🦉','🐸'];
 const BOT_NAMES=['Lashyn','Матвей','Esteban','Johnson'];
 let players=[];
