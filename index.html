@@ -124,7 +124,7 @@
   .chatbar button{background:none;border:none;font-size:18px;color:#b0bec5;padding:2px 4px}
   .chatbar button:hover{color:#fff}
   /* ------- карточки действий по центру (как на скриншотах) ------- */
-  #choiceCard{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(360px,92%);background:#fff;color:#263238;border-radius:8px;padding:16px 18px;box-shadow:0 14px 40px rgba(0,0,0,.55);z-index:30;display:none}
+  #choiceCard{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:min(360px,92%);max-height:calc(100% - 24px);overflow-y:auto;background:#fff;color:#263238;border-radius:8px;padding:16px 18px;box-shadow:0 14px 40px rgba(0,0,0,.55);z-index:30;display:none}
   #choiceCard.show{display:block;animation:pop .22s}
   @keyframes pop{from{opacity:0;transform:translateX(-50%) translateY(-8px) scale(.97)}to{opacity:1;transform:translateX(-50%)}}
   #choiceCard h2{font-size:18px;margin-bottom:4px}
