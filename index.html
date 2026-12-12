@@ -529,7 +529,6 @@
 <div class="topbar">
   <div class="logo">🎲 <b>Монополия</b></div>
   <div class="pot" id="potBox" title="Джекпот">🎰 1,000k</div>
-  <div class="pot" id="timerBox" title="Таймер хода">⏱ 1:00</div>
   <div class="pot match-timer" id="matchTimerBox" title="Время партии (выплаты за круг отключатся после 20 минут)">🏁 0:00</div>
   <div class="sp"></div>
   <button class="tbtn" id="giveUpBtn" title="Сдаться">🏳️ Сдаться</button>
@@ -1735,17 +1734,26 @@ function canBuildOn(p,idx){
   const t=BOARD[idx]; if(t.type!=='street'||t.owner!==p.id||t.mortgaged) return null;
   if(GROUPS[t.group].noBuild) return null; // на спецполях филиалов нет
   if(!ownsAllGroup(p,t.group)) return null;
+  if(groupMortgageBlocked(t.group)) return null; // в группе есть заложенное поле — строить нельзя
   return GROUPS[t.group];
 }
-/* За ход (включая дубль-ходы) — не больше одного филиала/отеля на улицу;
-   на разных улицах в одном ходу строить можно: по одному филиалу на каждую */
+/* За ход (включая дубль-ходы): строить можно только в одной цветовой группе,
+   по одному филиалу/отелю на улицу этой группы; если в группе есть
+   заложенное поле — строить в ней нельзя вообще */
 function buildRecOf(p){
   if(!state.buildRec) state.buildRec={};
   let rec=state.buildRec[p.id];
   if(!rec||!Array.isArray(rec.built)) rec=state.buildRec[p.id]={built:(rec&&rec.idx>=0)?[rec.idx]:[]};
   return rec;
 }
-function buildAllowedFor(p,idx){ return !buildRecOf(p).built.includes(idx); }
+function groupMortgageBlocked(group){ return groupTiles(group).some(i=>BOARD[i].mortgaged); }
+function buildAllowedFor(p,idx){
+  const rec=buildRecOf(p); const t=BOARD[idx]; if(!t) return false;
+  if(rec.built.includes(idx)) return false;
+  if(rec.group&&rec.group!==t.group) return false;
+  if(groupMortgageBlocked(t.group)) return false;
+  return true;
+}
 function noteBuilt(p,idx,group){
   const rec=buildRecOf(p); if(!rec.built.includes(idx)) rec.built.push(idx);
   rec.count=rec.built.length; rec.idx=idx; rec.group=group;
@@ -1755,6 +1763,7 @@ async function botBuild(p){
   for(const g of Object.keys(GROUPS)){
     if(GROUPS[g].noBuild) continue; // авто/авиакомпании/игры — без филиалов
     if(!ownsAllGroup(p,g)) continue;
+    if(groupMortgageBlocked(g)) continue;
     const b=GROUPS[g].build;
     for(const i of groupTiles(g)){
       const t=BOARD[i];
@@ -1805,14 +1814,15 @@ function openAssets(p){
       renderPlayers();
       let html='<h2>'+escapeHtml(p.name)+' — поля</h2><div class="psub">Баланс: <b>'+money(p.balance)+'</b>'+(p.jailCards?' • 🃏 карт выхода: '+p.jailCards:'')+'</div>';
       const _br=buildRecOf(p);
-      if(_br.built.length) html+='<div class="psub">🏠 В этом ходу уже построено на улицах: '+_br.built.map(i=>escapeHtml(BOARD[i].name)).join(', ')+' — по одному филиалу на улицу за ход.</div>';
+      if(_br.built.length) html+='<div class="psub">🏠 В этом ходу уже построено на улицах: '+_br.built.map(i=>escapeHtml(BOARD[i].name)).join(', ')+' — за ход строится только одна цветовая группа, по одному филиалу на улицу.</div>';
       const list=ownedBy(p);
       if(!list.length) html+='<p style="color:#607d8b">Полей пока нет. Покупайте бренды на доске!</p>';
       list.forEach(i=>{
         const t=BOARD[i], g=GROUPS[t.group];
         const full=ownsAllGroup(p,t.group);
+        const _st=t.mortgaged?'🔒 заложено':(groupMortgageBlocked(t.group)?'🔒 группа заблокирована залогом':(t.buildings>=5?'🏨 отель':t.buildings>0?('филиалов: '+t.buildings):(g.noBuild?'без филиалов':(full?'полная группа — аренда ×2':'группа не собрана'))));
         html+='<div class="prow"><span class="cdot" style="background:'+g.color+'"></span><span class="pn">'+escapeHtml(t.name)+'<small>'+
-          (t.mortgaged?'🔒 заложено':(t.buildings>=5?'🏨 отель':t.buildings>0?('филиалов: '+t.buildings):(g.noBuild?'без филиалов':(full?'полная группа — аренда ×2':'группа не собрана'))))+
+          _st+
           ' • '+(t.mortgaged?('залог '+fmt(Math.round(t.price/2))):('аренда сейчас '+fmt(diceRent(i))))+'</small></span>';
         if(mine&&!p.isBot){
           if(t.mortgaged) html+='<button class="mini" data-act="unmort" data-idx="'+i+'">Выкупить '+fmt(Math.ceil(t.price/2*1.1))+'</button>';
@@ -1889,7 +1899,10 @@ function onTileClick(i){
       if(t.mortgaged) html+='<button class="cbtn" data-tact="unmort" style="margin-top:10px">Выкупить из залога за '+fmt(Math.ceil(t.price/2*1.1))+'</button>';
       else{
         if(!g.noBuild){
-          if(!buildAllowedFor(owner,i)) hint='На этой улице в этом ходу филиал уже построен. Следующий — со следующего хода.';
+          const _orec=buildRecOf(owner);
+          if(_orec.built.includes(i)) hint='На этой улице в этом ходу филиал уже построен. Следующий — со следующего хода.';
+          else if(_orec.group&&_orec.group!==t.group) hint='В этом ходу строится группа «'+escapeHtml(GROUPS[_orec.group].label)+'» — на других группах до следующего хода строить нельзя.';
+          else if(groupMortgageBlocked(t.group)) hint='Нельзя строить: в этой цветовой группе есть заложенное поле.';
           else if(!full) hint='Сначала соберите всю группу «'+g.label+'».';
           if(t.buildings<4) html+='<button class="cbtn" data-tact="build" style="margin-top:10px" '+((full&&owner.balance>=g.build&&buildAllowedFor(owner,i))?'':'disabled')+'>🏠 Купить филиал — '+fmt(g.build)+'</button>';
           else if(t.buildings===4) html+='<button class="cbtn" data-tact="hotel" style="margin-top:10px" '+((full&&owner.balance>=g.build&&buildAllowedFor(owner,i))?'':'disabled')+'>🏨 Купить отель — '+fmt(g.build)+'</button>';
@@ -2416,7 +2429,7 @@ try{ const _tu=tgUserObj(); if(_tu&&_tu.id&&_tu.photo_url&&!loadAvatarChoice()){
 $('helpBtn').addEventListener('click',async()=>{
   await showInfo('❓ Правила',
     'Бросайте кубики и ходите по кругу из 40 полей. Проход через СТАРТ: +'+fmt(PASS_START)+' (но если партия идёт дольше 20 минут, выплата за круг не начисляется).<br>'+
-    'За один ход (включая ходы по дублю) на каждую улицу можно купить не больше одного филиала или отеля: на разных улицах в одном ходу строить можно — по одному филиалу на улицу.<br>'+
+    'За один ход (включая ходы по дублю) строить можно только в одной цветовой группе — по одному филиалу или отелю на улицу этой группы. Если хоть одно поле группы заложено, строить в этой группе нельзя вообще.<br>'+
     'Покупайте бренды, собирайте цветовые группы — аренда ×2, а затем стройте филиалы 🏠 и отели 🏨.<br>'+
     'Авто 🚗 и игры 🎮 — спецполя: филиалов на них нет, аренда растёт с числом таких полей у владельца.<br>'+
     'Шанс ❓ и Казна 💰 — случайные карты. Налоги копятся в джекпот 🎰.<br>'+
