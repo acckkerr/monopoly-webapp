@@ -34,6 +34,8 @@
   .ptexts{flex:1;min-width:0;text-align:left}
   .turnbadge{position:absolute;left:60px;top:6px;width:30px;height:30px;border-radius:50%;background:var(--pc,#888);color:#fff;font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center;z-index:5;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45)}
   .pcard.active .turnbadge{display:flex}
+  .pingbadge{position:absolute;right:8px;top:8px;font-size:11px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.38);display:none;z-index:5}
+  .pingbadge.on{display:block}
   /* ------- доска ------- */
   .board-wrap{width:min(calc(100dvw - 244px),max(300px,calc(100dvh - 80px)));min-width:0}
   .board{position:relative;display:grid;grid-template-columns:1.45fr repeat(9,1fr) 1.45fr;grid-template-rows:1.45fr repeat(9,1fr) 1.45fr;gap:3px;padding:20px;background:#13181b;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.06);width:100%;aspect-ratio:1/1;margin:0 auto}
@@ -355,7 +357,6 @@
     .dice-logo{width:48px;height:48px}
   }
   @media (max-width:560px){
-    .match-timer{display:none}
     .trade-panel{width:78%}
     .mode-grid{grid-template-columns:repeat(2,1fr)}
     .menu-bottom{grid-template-columns:1fr;gap:12px}
@@ -370,7 +371,7 @@
     .panel{padding:16px}
   }
   @media (max-width:820px){
-    .topbar{flex-wrap:nowrap;padding:6px 6px;gap:5px}
+    .topbar{flex-wrap:wrap;padding:6px 6px;gap:5px}
     .topbar .logo{font-size:11px;letter-spacing:0;white-space:nowrap}
     .topbar .sp{display:none}
     .round{display:none}
@@ -387,6 +388,7 @@
     .pcard .pname{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .pcard .pmoney{font-size:10.5px}
     .turnbadge{width:18px;height:18px;font-size:8px;left:5px;top:5px}
+    .pingbadge{font-size:9px;padding:1px 5px;right:5px;top:5px}
     .board{width:100%;height:auto;aspect-ratio:1/1;padding:14px 18px}
     .tile[data-idx="36"] .tname{font-size:5px}
     .tile .tname{font-size:6px;white-space:nowrap;letter-spacing:-.3px}
@@ -661,7 +663,7 @@ function syncTopFromServerAvatar(desc){
 function sendResultToBot(payload){ try{ if(TG && TG.sendData) TG.sendData(JSON.stringify(payload)); }catch(e){} }
 
 /* ================= Онлайн (комнаты через server.py, long polling) ================= */
-const NET={mode:'local',code:null,seat:0,pid:null,version:0,api:'',seats:[],hostLog:[],pendingDecision:null,lastDice:null,lastDiceSeq:0,diceSeq:0,engineStarted:false,winnerName:null,_overShown:false,_inWaiting:false,_leftSent:false,_hostLeftHandled:false};
+const NET={mode:'local',code:null,seat:0,pid:null,pingMs:null,version:0,api:'',seats:[],hostLog:[],pendingDecision:null,lastDice:null,lastDiceSeq:0,diceSeq:0,engineStarted:false,winnerName:null,_overShown:false,_inWaiting:false,_leftSent:false,_hostLeftHandled:false};
 function apiBase(){
   let v=NET.api||'';
   if(!v){ try{ v=localStorage.getItem('mono_api')||''; }catch(e){} }
@@ -683,16 +685,32 @@ async function sendIntent(intent){
     await sleep(1200);
   }
 }
+/* Пинг до сервера: свой замер у каждого клиента, гость шлёт значение хосту — хост раздаёт всем в снапшотах */
+async function measurePing(){
+  if(NET.mode!=='host'&&NET.mode!=='guest') return null;
+  const t0=performance.now();
+  try{
+    await apiGet('/api/ping');
+    const ms=Math.max(1,Math.round(performance.now()-t0)); NET.pingMs=ms;
+    if(NET.mode==='host'){ if(players[0]) players[0]._ping=ms; renderPlayers(); scheduleBroadcast(); }
+    else sendIntent({type:'ping',ms:ms});
+    return ms;
+  }catch(e){ return null; }
+}
+function pingLoop(){
+  if(NET._pingStarted) return; NET._pingStarted=true;
+  (async()=>{ while(NET.mode==='host'||NET.mode==='guest'){ await measurePing(); await sleep(8000); } })();
+}
 let bcTimer=null, bcPending=false;
 function scheduleBroadcast(immediate){
-  if(NET.mode!=='host'||!NET.code) return;
+  if(NET.mode!=='host'||!NET.code||!NET.engineStarted) return;
   if(immediate){ doBroadcast(); return; }
   if(bcTimer){ bcPending=true; return; }
   doBroadcast();
   bcTimer=setTimeout(()=>{ bcTimer=null; if(bcPending){ bcPending=false; doBroadcast(); } },140);
 }
 async function doBroadcast(){
-  if(NET.mode!=='host'||!NET.code) return;
+  if(NET.mode!=='host'||!NET.code||!NET.engineStarted) return;
   try{ await apiPost('/api/state',{code:NET.code,seat:NET.seat,state:snapshotState()}); }catch(e){}
 }
 function snapshotState(){
@@ -707,9 +725,12 @@ function snapshotState(){
       return nb;
     })});
   }
+  if(!NET.engineStarted){
+    return {phase:'waiting',seats:NET.seats||[],count:NET.roomCount||(NET.seats||[]).length,title:NET.roomTitle||'',mode:NET.roomMode||'online',public:true};
+  }
   return {
     phase:'playing',
-    players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,avatarUrl:p.avatarUrl||'',avatarFbUrl:p.avatarFbUrl||'',isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
+    players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,avatarUrl:p.avatarUrl||'',avatarFbUrl:p.avatarFbUrl||'',ping:(p._ping!=null?p._ping:null),isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
     board:BOARD.map(t=>({owner:t.owner,buildings:t.buildings,mortgaged:t.mortgaged})),
     current:state.current, round:state.round, pot:state.pot, over:state.over, builtTurn:!!state.builtThisTurn,
     builtStreetIdx:(state.builtStreetIdx!=null?state.builtStreetIdx:-1), builtGroup:state.builtGroup||null, buildRec:state.buildRec||{}, startedAt:state.startedAt||null,
@@ -815,6 +836,10 @@ async function handleHostIntent(it){
   } else if(z.type==='timerPause'){
     timerSetPaused(z.paused?1:-1);
     scheduleBroadcast(true);
+  } else if(z.type==='ping'){
+    const ms=Math.max(0,Math.min(9999,Math.round(+z.ms||0)));
+    if(p) p._ping=ms;
+    scheduleBroadcast();
   } else if(z.type==='surrender'){
     await doSurrender(p,true);
   }
@@ -920,7 +945,7 @@ async function onlineCreate(opts){
     NET.roomMode=res.mode||opts.mode||'online'; NET.roomCount=res.count||opts.count||lbCount; NET.roomTitle=res.title||'';
     showWaiting(true); applyWaiting({phase:'waiting',seats:res.seats,count:res.count,title:res.title,mode:res.mode});
     if(stEl) stEl.textContent='';
-    pollLoop(); hostIntentLoop();
+    pollLoop(); hostIntentLoop(); pingLoop();
     return true;
   }catch(e){ if(stEl) stEl.textContent='Ошибка соединения с сервером'+(e&&e.message?' ('+e.message+')':'')+'. Проверьте адрес сервера в настройках (шестерёнка).'; return false; }
 }
@@ -938,7 +963,7 @@ async function onlineJoinCode(code){
     NET.mode='guest'; NET.code=code; NET.seat=res.seat; NET.pid=res.pid||null; NET.version=0;
     const mineJ=(res.seats||[]).find(x=>x.seat===res.seat); if(mineJ&&mineJ.avatar) syncTopFromServerAvatar(mineJ.avatar);
     NET.roomMode=res.mode||'online'; NET.roomCount=res.count||0; NET.roomTitle=res.title||'';
-    showWaiting(false); pollLoop();
+    showWaiting(false); pollLoop(); pingLoop();
     if(stEl) stEl.textContent='';
     return true;
   }catch(e){ if(stEl) stEl.textContent='Ошибка соединения с сервером'+(e&&e.message?' ('+e.message+')':'')+'. Проверьте адрес сервера в настройках (шестерёнка).'; return false; }
@@ -1242,7 +1267,8 @@ function renderPlayers(){
     d.className='pcard'+(idx===state.current&&!state.over?' active':'')+(p.alive?'':' dead')+(p.id===awaitingSeat?' awaiting':'');
     d.style.setProperty('--pc',p.color);
     if(idx===state.current&&!state.over) d.style.background=p.color; else d.style.background='';
-    d.innerHTML='<div class="turnbadge"></div>'+
+    const ping=(NET.mode==='guest'&&p.id===NET.seat&&NET.pingMs!=null)?NET.pingMs:p.ping;
+    d.innerHTML='<div class="turnbadge"></div>'+(ping!=null?'<div class="pingbadge on" style="color:'+(ping<60?'#4ade80':(ping<150?'#facc15':'#f87171'))+'">📶 '+ping+'ms</div>':'')+
       '<div class="avatar">'+(p.alive?((p.avatar||'🦊')+(p.avatarUrl?'<img src="'+escapeHtml(p.avatarUrl)+'"'+(p.avatarFbUrl?' data-fb="'+escapeHtml(p.avatarFbUrl)+'"':'')+' alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'')):'💀')+'</div>'+
       '<div class="ptexts"><div class="pname">'+escapeHtml(p.name)+(p.isBot?'':' 👤')+'</div>'+
       '<div class="pmoney"><b>'+money(p.balance)+'</b></div></div>';
@@ -1489,7 +1515,7 @@ async function liquidate(p,need){
     let idx=-1;
     for(let i=0;i<40;i++){ const t=BOARD[i]; if(t.type==='street'&&t.owner===p.id&&!t.mortgaged){ idx=i; break; } }
     if(idx<0) break;
-    const t=BOARD[idx]; t.mortgaged=true; const v=Math.round(t.price/2); p.balance+=v;
+    const t=BOARD[idx]; t.mortgaged=true; t.mortRound=state.round; const v=Math.round(t.price/2); p.balance+=v;
     addLog('закладывает поле '+t.name+' за '+fmt(v),p); renderTile(idx); renderPlayers();
   }
   return p.balance>=need;
@@ -1830,8 +1856,8 @@ function applyAssetAction(p,act,i){
   }
   else if(act==='build'){ if(!buildAllowedFor(p,i)||p.balance<g.build||t.buildings>=4) return false; p.balance-=g.build; t.buildings++; noteBuilt(p,i,t.group); addLog('строит филиал компании '+t.name+' 🏠',p); }
   else if(act==='hotel'){ if(!buildAllowedFor(p,i)||p.balance<g.build||t.buildings!==4) return false; p.balance-=g.build; t.buildings=5; noteBuilt(p,i,t.group); addLog('строит ОТЕЛЬ у '+t.name+' 🏨',p); }
-  else if(act==='mort'){ if(t.mortgaged||t.buildings>0) return false; t.mortgaged=true; const v=Math.round(t.price/2); p.balance+=v; addLog('закладывает '+t.name+' за '+fmt(v),p); }
-  else if(act==='unmort'){ const v=Math.ceil(t.price/2*1.1); if(p.balance<v||!t.mortgaged) return false; p.balance-=v; t.mortgaged=false; addLog('выкупает '+t.name+' за '+fmt(v),p); }
+  else if(act==='mort'){ if(t.mortgaged||t.buildings>0) return false; t.mortgaged=true; t.mortRound=state.round; const v=Math.round(t.price/2); p.balance+=v; addLog('закладывает '+t.name+' за '+fmt(v),p); }
+  else if(act==='unmort'){ const v=Math.ceil(t.price/2*1.1); if(p.balance<v||!t.mortgaged) return false; p.balance-=v; t.mortgaged=false; t.mortRound=null; addLog('выкупает '+t.name+' за '+fmt(v),p); }
   else return false;
   refreshPayModalButtons();
   return true;
@@ -1989,14 +2015,14 @@ function propValueFor(p,idx){
 }
 function evalTradeForBot(bot,receiveMoney,receiveProps,giveMoney,giveProps){
   let rv=receiveMoney, gv=giveMoney;
-  receiveProps.forEach(i=>{ rv+=propValueFor(bot,i); });
+  receiveProps.forEach(i=>{ rv+=Math.round(propValueFor(bot,i)*(BOARD[i].mortgaged?0.55:1)); });
   giveProps.forEach(i=>{ gv+=propValueFor(bot,i); });
   const net=rv-gv;
   const tol=200+Math.random()*400;
   return net>=-tol;
 }
 function tradeSummary(a,b,t){
-  const fp=arr=>arr.length?arr.map(i=>escapeHtml(BOARD[i].name)).join(', '):'—';
+  const fp=arr=>arr.length?arr.map(i=>escapeHtml(BOARD[i].name)+(BOARD[i].mortgaged?' 🔒':'')).join(', '):'—';
   return '<b>'+escapeHtml(a.name)+'</b> отдаёт: '+fmt(t.giveMoney)+(t.giveProps.length?' + '+fp(t.giveProps):'')+'<br><b>'+escapeHtml(b.name)+'</b> отдаёт: '+fmt(t.getMoney)+(t.getProps.length?' + '+fp(t.getProps):'');
 }
 function executeTrade(a,b,aMoney,aProps,bMoney,bProps){
@@ -2004,13 +2030,13 @@ function executeTrade(a,b,aMoney,aProps,bMoney,bProps){
   b.balance-=bMoney; a.balance+=bMoney;
   aProps.forEach(i=>{ BOARD[i].owner=b.id; BOARD[i].buildings=0; renderTile(i); });
   bProps.forEach(i=>{ BOARD[i].owner=a.id; BOARD[i].buildings=0; renderTile(i); });
-  const fp=arr=>arr.length?arr.map(i=>escapeHtml(BOARD[i].name)).join(', '):'без полей';
+  const fp=arr=>arr.length?arr.map(i=>escapeHtml(BOARD[i].name)+(BOARD[i].mortgaged?' 🔒':'')) .join(', '):'без полей';
   addLog('🤝 <b style="color:'+a.color+'">'+escapeHtml(a.name)+'</b> ⇄ <b style="color:'+b.color+'">'+escapeHtml(b.name)+'</b>: '+escapeHtml(a.name)+' даёт '+fmt(aMoney)+', '+fp(aProps)+' | '+escapeHtml(b.name)+' даёт '+fmt(bMoney)+', '+fp(bProps));
   haptic('medium');
   renderAllTiles(); renderPlayers(); renderTokens(false);
 }
 /* Выбор полей для обмена — кликами прямо по доске */
-function tradeEligible(i,pid){ const t=BOARD[i]; return t.type==='street'&&t.owner===pid&&!t.mortgaged&&t.buildings===0; }
+function tradeEligible(i,pid){ const t=BOARD[i]; return t.type==='street'&&t.owner===pid&&t.buildings===0; }
 function refreshTradeTile(i){
   const ts=state.tradeSelecting; const el=tileEl(i); if(!el) return;
   el.classList.toggle('trade-sel-mine',!!(ts&&ts.give.includes(i)));
@@ -2029,7 +2055,7 @@ function tradePanelMoney(){
 function updateTradePanel(){
   const ts=state.tradeSelecting; if(!ts) return;
   const me=players[ts.meId], other=players[ts.otherId];
-  const chip=i=>'<span class="tchip"><span class="cdot" style="background:'+GROUPS[BOARD[i].group].color+'"></span>'+escapeHtml(BOARD[i].name)+'</span>';
+  const chip=i=>'<span class="tchip"><span class="cdot" style="background:'+GROUPS[BOARD[i].group].color+'"></span>'+escapeHtml(BOARD[i].name)+(BOARD[i].mortgaged?' 🔒':'')+'</span>';
   $('tpGiveChips').innerHTML=ts.give.length?ts.give.map(chip).join(''):'<span class="tempty">поля не выбраны — тыкните свои поля на доске</span>';
   $('tpGetChips').innerHTML=ts.get.length?ts.get.map(chip).join(''):'<span class="tempty">поля не выбраны — тыкните поля соперника</span>';
   const m=tradePanelMoney();
@@ -2048,7 +2074,6 @@ function toggleTradeTile(i){
   const at=list.indexOf(i);
   if(at>=0){ list.splice(at,1); }
   else{
-    if(t.mortgaged){ setMsg('Нельзя: поле «'+t.name+'» заложено.'); return; }
     if(t.buildings>0){ setMsg('Нельзя: на поле «'+t.name+'» есть филиалы — сначала продайте их.'); return; }
     list.push(i); setMsg('');
   }
@@ -2067,7 +2092,7 @@ function startBoardTrade(me,other,cb){
   const panel=document.createElement('div');
   panel.id='tradePanel'; panel.className='trade-panel glass';
   panel.innerHTML='<h3>🤝 Обмен с '+escapeHtml(other.name)+'</h3>'+
-    '<div class="trade-hint">Нажимайте на поле на доске: свои поля попадают в «Вы отдаёте», поля соперника — в «Вы получаете». Повторный клик снимает поле. Заложенные поля и поля с филиалами обменивать нельзя.</div>'+
+    '<div class="trade-hint">Нажимайте на поле на доске: свои поля попадают в «Вы отдаёте», поля соперника — в «Вы получаете». Повторный клик снимает поле. Поля с филиалами обменивать нельзя; заложенные можно — они останутся заложенными (🔒).</div>'+
     '<div class="trade-cols2">'+
     '<div class="trade-side"><h4>Вы отдаёте</h4><div class="trade-chips" id="tpGiveChips"></div><div class="trade-money2"><span>💰</span><input type="number" id="tpGiveMoney" min="0" step="100" value="0"><b id="tpGiveVal">0k</b></div></div>'+
     '<div class="trade-side"><h4>'+escapeHtml(other.name)+' отдаёт</h4><div class="trade-chips" id="tpGetChips"></div><div class="trade-money2"><span>💰</span><input type="number" id="tpGetMoney" min="0" step="100" value="0"><b id="tpGetVal">0k</b></div></div>'+
@@ -2232,11 +2257,23 @@ async function doTurn(){
   if(state.over) return;
   advanceTurn();
 }
+function releaseExpiredMortgages(){
+  let changed=false;
+  BOARD.forEach((t,i)=>{
+    if(t.mortgaged&&t.mortRound!=null&&(state.round-t.mortRound)>=15){
+      const nm=t.name; t.mortgaged=false; t.mortRound=null; t.owner=null; t.buildings=0;
+      addLog('🔒 Поле «'+nm+'» было заложено 15 раундов — оно переходит банку и снова доступно для покупки');
+      renderTile(i); changed=true;
+    }
+  });
+  if(changed){ renderPlayers(); scheduleBroadcast(true); }
+}
 function advanceTurn(){
   if(state.over) return;
   let n=state.current;
   do{ n=(n+1)%players.length; if(n===0) state.round++; }while(!players[n].alive);
   state.current=n;
+  releaseExpiredMortgages();
   renderPlayers();
   setTimeout(()=>{ doTurn(); }, players[n].isBot?650:60);
 }
@@ -2497,7 +2534,7 @@ $('helpBtn').addEventListener('click',async()=>{
     'Шанс ❓ и Казна 💰 — случайные карты. Налоги копятся в джекпот 🎰.<br>'+
     'Дубль — ещё ход, три дубля — тюрьма ⛓. Из тюрьмы: дубль, 500k или карта.<br>'+
     'Поле можно заложить за половину цены. Нет денег — распродавайте имущество, иначе банкротство 💸.<br>'+
-    '🤝 В свой ход можно предложить другому игроку обмен: деньги и поля (поля с филиалами и заложенные обменять нельзя). Боты оценивают сделку по ценности полей и групп.<br>'+
+    '🤝 В свой ход можно предложить другому игроку обмен: деньги и поля (поля с филиалами обменять нельзя; заложенные можно — после обмена они остаются заложенными 🔒). Боты оценивают сделку по ценности полей и групп.<br>'+
     'Побеждает последний оставшийся игрок.',
     'Понятно');
 });
