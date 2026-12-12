@@ -341,18 +341,27 @@
   .trade-chips{display:flex;flex-wrap:wrap;gap:6px;min-height:28px;align-items:center}
   .tchip{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700}
   .trade-money2{display:flex;align-items:center;gap:8px;margin-top:8px;min-width:0}
-  .trade-money2 input[type=number]{min-width:0}
-  .trade-money2 input[type=number]{width:92px;background:rgba(5,11,16,.7);border:1px solid rgba(255,255,255,.16);border-radius:9px;color:#fff;padding:7px 9px;font-size:14px}
+  .trade-money2 input[type=range]{flex:1;min-width:0;accent-color:#2ee6c8}
   .trade-msg{min-height:16px;color:#fda4af;font-size:12px;margin-top:6px}
   .trade-panel .trprev{color:#cfe3dd;background:rgba(255,255,255,.06);border-radius:10px;margin-top:6px;padding:7px 10px;font-size:12.5px}
   .trade-btns{display:flex;gap:10px;margin-top:9px}
   .trade-panel.collapsed .trade-hint,.trade-panel.collapsed .trade-cols2,.trade-panel.collapsed .trprev{display:none}
   @media (min-width:821px){
-    .trade-panel .trade-money2 input[type=number]{width:62px}
+    .trade-panel .trade-money2 input[type=range]{flex:1;width:auto;min-width:0}
   }
   @media (max-width:820px){
-    .trade-panel{width:88%}
-    .trade-panel .trade-money2 input[type=number]{flex:1;width:auto;min-width:0}
+    .trade-panel{width:72%;padding:9px 12px}
+    .trade-panel h3{font-size:15px}
+    .trade-hint{font-size:11px;margin:3px 0 6px}
+    .trade-chips{min-height:22px}
+    .tchip{font-size:11px;padding:2px 7px}
+    .trade-msg{font-size:11px;min-height:14px;margin-top:4px}
+    .trade-panel .trprev{font-size:11.5px;padding:5px 9px;margin-top:5px}
+    .trade-btns{margin-top:7px}
+    .trade-btns .cbtn{padding:8px;font-size:13px}
+    .trade-side h4{font-size:11px;margin-bottom:4px}
+    .trade-money2{margin-top:5px}
+    .trade-panel .trade-money2 input[type=range]{flex:1;width:auto;min-width:0}
   }
   .tile.trade-sel-mine{box-shadow:0 0 0 3px #2ee6c8,0 0 14px rgba(46,230,200,.6)!important}
   .tile.trade-sel-theirs{box-shadow:0 0 0 3px #c084fc,0 0 14px rgba(192,132,252,.6)!important}
@@ -2138,8 +2147,8 @@ function startBoardTrade(me,other,cb){
   panel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3>🤝 Обмен с '+escapeHtml(other.name)+'</h3><button class="tbtn" id="tpCollapse" type="button" style="padding:4px 10px;flex:0 0 auto">Свернуть</button></div>'+
     '<div class="trade-hint">Нажимайте на поле на доске: свои поля попадают в «Вы отдаёте», поля соперника — в «Вы получаете». Повторный клик снимает поле. Поля с филиалами обменивать нельзя; заложенные можно — они останутся заложенными (🔒).</div>'+
     '<div class="trade-cols2">'+
-    '<div class="trade-side"><h4>Вы отдаёте</h4><div class="trade-chips" id="tpGiveChips"></div><div class="trade-money2"><span>💰</span><input type="number" id="tpGiveMoney" min="0" step="100" value="0"><b id="tpGiveVal">0k</b></div></div>'+
-    '<div class="trade-side"><h4>'+escapeHtml(other.name)+' отдаёт</h4><div class="trade-chips" id="tpGetChips"></div><div class="trade-money2"><span>💰</span><input type="number" id="tpGetMoney" min="0" step="100" value="0"><b id="tpGetVal">0k</b></div></div>'+
+    '<div class="trade-side"><h4>Вы отдаёте</h4><div class="trade-chips" id="tpGiveChips"></div><div class="trade-money2"><span>💰</span><input type="range" id="tpGiveMoney" min="0" max="'+Math.max(0,Math.floor(me.balance/100)*100)+'" step="100" value="0"><b id="tpGiveVal">0k</b></div></div>'+
+    '<div class="trade-side"><h4>'+escapeHtml(other.name)+' отдаёт</h4><div class="trade-chips" id="tpGetChips"></div><div class="trade-money2"><span>💰</span><input type="range" id="tpGetMoney" min="0" max="'+Math.max(0,Math.floor(other.balance/100)*100)+'" step="100" value="0"><b id="tpGetVal">0k</b></div></div>'+
     '</div><div class="trade-msg" id="tpMsg"></div><div class="trprev" id="tpPreview"></div>'+
     '<div class="trade-btns"><button class="cbtn grey" id="tpCancel">Отмена</button><button class="cbtn" id="tpGo" disabled>🤝 Предложить обмен</button></div>';
   $('board').appendChild(panel);
