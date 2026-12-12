@@ -45,7 +45,7 @@
   .ot-left .strip{left:-16px;top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;padding:6px 2px;min-width:15px}
   .ot-right .strip{right:-16px;top:50%;transform:translateY(-50%);writing-mode:vertical-rl;padding:6px 2px;min-width:15px}
   .tile .tbody{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:2px;text-align:center;min-width:0;min-height:0;overflow:hidden}
-  .tile .ticon{line-height:1;width:100%;flex:1;min-height:0;position:relative}
+  .tile .ticon{line-height:1;width:100%;flex:1;min-height:0;position:relative;overflow:hidden}
   .tile .ticon svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:62%;max-width:44px;max-height:36px;height:auto;display:block;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9))}
   .tile .blogo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64%;max-width:46px;max-height:38px;object-fit:contain;display:block;z-index:1;filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9))}
   .tile.corner .ticon svg{width:64%;max-width:48px;max-height:40px}
@@ -367,12 +367,12 @@
     .pcard .pname{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .pcard .pmoney{font-size:10.5px}
     .turnbadge{width:18px;height:18px;font-size:8px;left:5px;top:5px}
-    .board{width:100%;height:auto;aspect-ratio:1/1;padding:14px}
+    .board{width:100%;height:auto;aspect-ratio:1/1;padding:14px 18px}
     .tile .ticon{font-size:11px;overflow:hidden}
     .emoji-icon{font-size:13px}
-    .tile.corner .emoji-icon{font-size:19px}
-    .tile .tname{font-size:7px}
-    .tile .tsub{display:block;font-size:6px}
+    .tile.corner .emoji-icon{font-size:16px}
+    .tile .tname{font-size:6px;white-space:nowrap;letter-spacing:-.3px}
+    .tile .tsub{display:block;font-size:6px;white-space:nowrap}
     .tile .strip{font-size:5px;padding:1px 3px}
     .ot-top .strip{top:-12px;height:11px}
     .ot-bottom .strip{bottom:-12px;height:11px}
@@ -384,6 +384,7 @@
     .ot-top .tbuild,.ot-bottom .tbuild{height:9px;flex-basis:9px}
     .ot-left .tbuild,.ot-right .tbuild{width:9px;flex-basis:9px}
     .tile .ticon svg,.tile .blogo{width:70%;max-width:24px;max-height:22px}
+    .tile .blogo,.tile .ticon svg{filter:none}
     .tile.corner .ticon svg{width:68%;max-width:30px;max-height:26px}
     .tile.corner .tname{font-size:5px}
     #log{font-size:12.5px;padding:8px 10px}
@@ -1916,7 +1917,7 @@ function onTileClick(i){
       (t.mortgaged?' • 🔒 заложено':t.buildings>=5?' • 🏨 отель':t.buildings>0?' • ⭐ филиалов: '+t.buildings:'')+'</div>';
     const viewer=NET.mode==='guest'?players[NET.seat]:(NET.mode==='host'?players[0]:(state.mode==='hotseat'?players[state.current]:players.find(x=>!x.isBot)));
     const canAct=!!(owner&&viewer&&owner.id===viewer.id&&(owner.id===state.current||state._payingPlayerId===owner.id));
-    if(owner&&viewer&&owner.id!==viewer.id&&owner.alive) html+='<button class="cbtn" id="tileTrade" style="background:#7e57c2;margin-top:10px"'+(viewer.id===state.current?'':' disabled')+'>🤝 Обменять с '+escapeHtml(owner.name)+'</button>'+(viewer.id===state.current?'':'<div class="psub" style="margin-top:6px">Обмен доступен только в ваш ход.</div>');
+    /* кнопки обмена на карточке поля нет — обмен только через активы игрока */
     if(canAct){
       const full=ownsAllGroup(owner,t.group);
       let hint='';
@@ -1953,16 +1954,6 @@ function onTileClick(i){
       if(NET.mode==='guest'){ sendIntent({type:'asset',seat:viewer2.id,act:act,idx:i}); $('popup').classList.remove('show'); return; }
       if(applyAssetAction(viewer2,act,i)){ haptic('medium'); renderTile(i); renderPlayers(); $('popup').classList.remove('show'); }
     });
-  });
-  const tb=box.querySelector('#tileTrade');
-  if(tb) tb.addEventListener('click',async()=>{
-    const viewer2=NET.mode==='guest'?players[NET.seat]:(NET.mode==='host'?players[0]:(state.mode==='hotseat'?players[state.current]:players.find(x=>!x.isBot)));
-    if(!viewer2||!owner||viewer2.id!==state.current) return;
-    parkChoice();
-    const terms=await new Promise(res=>{ renderTradeForm(box,viewer2,owner,{onPropose:t=>res(t),onCancel:()=>res(null)}); });
-    $('popup').classList.remove('show');
-    if(terms){ if(NET.mode==='guest') sendIntent({type:'tradePropose',toSeat:owner.id,terms:terms}); else await handleProposedTrade(viewer2,owner,terms); }
-    resumeChoice();
   });
 }
 
