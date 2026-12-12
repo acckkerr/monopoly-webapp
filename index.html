@@ -342,6 +342,10 @@
   .tchip{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:3px 9px;font-size:12px;font-weight:700}
   .trade-money2{display:flex;align-items:center;gap:8px;margin-top:8px;min-width:0}
   .trade-money2 input[type=range]{flex:1;min-width:0;accent-color:#2ee6c8}
+  .trade-moneyfull{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+  .trade-moneyfull .trade-money2{margin-top:0}
+  .trade-moneyfull .trade-money2 b{min-width:62px;text-align:right}
+  .trade-msg:empty{display:none}
   .trade-msg{min-height:16px;color:#fda4af;font-size:12px;margin-top:6px}
   .trade-panel .trprev{color:#cfe3dd;background:rgba(255,255,255,.06);border-radius:10px;margin-top:6px;padding:7px 10px;font-size:12.5px}
   .trade-btns{display:flex;gap:10px;margin-top:9px}
@@ -2109,8 +2113,8 @@ function updateTradePanel(){
   const ts=state.tradeSelecting; if(!ts) return;
   const me=players[ts.meId], other=players[ts.otherId];
   const chip=i=>'<span class="tchip"><span class="cdot" style="background:'+GROUPS[BOARD[i].group].color+'"></span>'+escapeHtml(BOARD[i].name)+(BOARD[i].mortgaged?' 🔒':'')+'</span>';
-  $('tpGiveChips').innerHTML=ts.give.length?ts.give.map(chip).join(''):'<span class="tempty">поля не выбраны — тыкните свои поля на доске</span>';
-  $('tpGetChips').innerHTML=ts.get.length?ts.get.map(chip).join(''):'<span class="tempty">поля не выбраны — тыкните поля соперника</span>';
+  $('tpGiveChips').innerHTML=ts.give.length?ts.give.map(chip).join(''):'<span class="tempty">—</span>';
+  $('tpGetChips').innerHTML=ts.get.length?ts.get.map(chip).join(''):'<span class="tempty">—</span>';
   const m=tradePanelMoney();
   $('tpGiveVal').textContent=fmt(m.gm); $('tpGetVal').textContent=fmt(m.tm);
   $('tpPreview').innerHTML='После обмена: вы <b>'+money(me.balance-m.gm+m.tm)+'</b> • '+escapeHtml(other.name)+' <b>'+money(other.balance-m.tm+m.gm)+'</b>';
@@ -2145,10 +2149,13 @@ function startBoardTrade(me,other,cb){
   const panel=document.createElement('div');
   panel.id='tradePanel'; panel.className='trade-panel glass';
   panel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3>🤝 Обмен с '+escapeHtml(other.name)+'</h3><button class="tbtn" id="tpCollapse" type="button" style="padding:4px 10px;flex:0 0 auto">Свернуть</button></div>'+
-    '<div class="trade-hint">Нажимайте на поле на доске: свои поля попадают в «Вы отдаёте», поля соперника — в «Вы получаете». Повторный клик снимает поле. Поля с филиалами обменивать нельзя; заложенные можно — они останутся заложенными (🔒).</div>'+
+    '<div class="trade-hint">Тыкайте поля на доске: свои — в «Вы отдаёте», соперника — в «Вы получаете».</div>'+
     '<div class="trade-cols2">'+
-    '<div class="trade-side"><h4>Вы отдаёте</h4><div class="trade-chips" id="tpGiveChips"></div><div class="trade-money2"><span>💰</span><input type="range" id="tpGiveMoney" min="0" max="'+Math.max(0,Math.floor(me.balance/100)*100)+'" step="100" value="0"><b id="tpGiveVal">0k</b></div></div>'+
-    '<div class="trade-side"><h4>'+escapeHtml(other.name)+' отдаёт</h4><div class="trade-chips" id="tpGetChips"></div><div class="trade-money2"><span>💰</span><input type="range" id="tpGetMoney" min="0" max="'+Math.max(0,Math.floor(other.balance/100)*100)+'" step="100" value="0"><b id="tpGetVal">0k</b></div></div>'+
+    '<div class="trade-side"><h4>Вы отдаёте</h4><div class="trade-chips" id="tpGiveChips"></div></div>'+
+    '<div class="trade-side"><h4>'+escapeHtml(other.name)+' отдаёт</h4><div class="trade-chips" id="tpGetChips"></div></div>'+
+    '</div><div class="trade-moneyfull">'+
+    '<div class="trade-money2"><span style="white-space:nowrap;font-weight:700;font-size:12.5px">Вы 💰</span><input type="range" id="tpGiveMoney" min="0" max="'+Math.max(0,Math.floor(me.balance/100)*100)+'" step="100" value="0"><b id="tpGiveVal">0k</b></div>'+
+    '<div class="trade-money2"><span style="white-space:nowrap;font-weight:700;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;max-width:120px">'+escapeHtml(other.name)+' 💰</span><input type="range" id="tpGetMoney" min="0" max="'+Math.max(0,Math.floor(other.balance/100)*100)+'" step="100" value="0"><b id="tpGetVal">0k</b></div>'+
     '</div><div class="trade-msg" id="tpMsg"></div><div class="trprev" id="tpPreview"></div>'+
     '<div class="trade-btns"><button class="cbtn grey" id="tpCancel">Отмена</button><button class="cbtn" id="tpGo" disabled>🤝 Предложить обмен</button></div>';
   $('board').appendChild(panel);
