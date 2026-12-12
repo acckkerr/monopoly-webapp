@@ -257,10 +257,13 @@
   .mode-card{position:relative;background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.12);border-radius:16px;padding:14px 6px 12px;text-align:center;color:#dbe7ec;cursor:pointer;transition:all .18s;font-family:inherit;font-size:13.5px;font-weight:700;line-height:1.25}
   .mode-card:hover{border-color:rgba(94,234,212,.5)}
   .mode-card.sel{border-color:#2ee6c8;background:rgba(20,184,166,.13);box-shadow:0 0 0 1px #2ee6c8,0 0 20px rgba(45,212,191,.35);color:#fff}
+  .mode-card:disabled{opacity:.38;filter:grayscale(.85);cursor:not-allowed}
+  .mode-card:disabled:hover{border-color:rgba(255,255,255,.12)}
   .mode-card .mi{height:44px;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
   .mode-card .mi svg{width:42px;height:42px}
   .mbadge{position:absolute;top:-9px;right:8px;background:linear-gradient(90deg,#34d399,#2ee6c8);color:#04352e;font-size:9px;font-weight:900;padding:2px 8px;border-radius:999px;letter-spacing:.6px;box-shadow:0 4px 10px rgba(16,185,129,.4)}
   .seg button.sel{background:linear-gradient(135deg,#2ee6c8,#10b981);color:#03302a;border-color:transparent;box-shadow:0 0 16px rgba(45,212,191,.4)}
+  .seg button:disabled{opacity:.38;cursor:not-allowed}
   .seg.locked{opacity:.5;pointer-events:none}
   #lbNames input{margin-bottom:4px;padding-right:14px}
   #lbNames label{margin-top:10px}
@@ -417,7 +420,7 @@
           <button type="button" class="mode-card sel" data-mode="bots"><span class="mi" style="color:#c4b5fd"><svg viewBox="0 0 48 48"><line x1="24" y1="6" x2="24" y2="13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="5" r="2.6" fill="currentColor"/><rect x="7" y="13" width="34" height="27" rx="9" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="23" width="5" height="9" rx="2" fill="currentColor"/><rect x="39" y="23" width="5" height="9" rx="2" fill="currentColor"/><circle cx="17" cy="25" r="2.8" fill="#2ee6c8"/><circle cx="31" cy="25" r="2.8" fill="#2ee6c8"/><path d="M18 33h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>С ботами</button>
           <button type="button" class="mode-card" data-mode="hotseat"><span class="mi" style="color:#38bdf8"><svg viewBox="0 0 48 48"><rect x="14" y="5" width="20" height="38" rx="4" fill="rgba(56,189,248,.14)" stroke="currentColor" stroke-width="3"/><rect x="18" y="11" width="12" height="20" rx="2" fill="currentColor" opacity=".65"/><circle cx="24" cy="37" r="2.4" fill="currentColor"/></svg></span>На одном телефоне</button>
           <button type="button" class="mode-card" data-mode="online"><span class="mi" style="color:#38bdf8"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="rgba(56,189,248,.12)" stroke="currentColor" stroke-width="3"/><ellipse cx="24" cy="24" rx="8" ry="17" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 18h32M8 30h32" stroke="currentColor" stroke-width="2.4" fill="none"/></svg></span>Онлайн</button>
-          <button type="button" class="mode-card" data-mode="team"><span class="mbadge">НОВИНКА</span><span class="mi"><svg viewBox="0 0 48 48"><circle cx="15" cy="17" r="6" fill="#38bdf8"/><path d="M4 40c1-8 5.5-12 11-12s10 4 11 12z" fill="#38bdf8"/><circle cx="34" cy="17" r="6" fill="#f472b6"/><path d="M23 40c1-8 5.5-12 11-12s10 4 11 12z" fill="#f472b6"/></svg></span>2 на 2</button>
+          <button type="button" class="mode-card" data-mode="team" disabled><span class="mbadge">НОВИНКА</span><span class="mi"><svg viewBox="0 0 48 48"><circle cx="15" cy="17" r="6" fill="#38bdf8"/><path d="M4 40c1-8 5.5-12 11-12s10 4 11 12z" fill="#38bdf8"/><circle cx="34" cy="17" r="6" fill="#f472b6"/><path d="M23 40c1-8 5.5-12 11-12s10 4 11 12z" fill="#f472b6"/></svg></span>2 на 2</button>
         </div>
         <label class="menu-label">Количество игроков</label>
         <div class="seg" id="lbCount">
@@ -468,7 +471,7 @@
     <label class="menu-label">Режим игры</label>
     <div class="seg" id="crMode">
       <button type="button" data-m="online" class="sel">Обычный</button>
-      <button type="button" data-m="team">2 на 2</button>
+      <button type="button" data-m="team" disabled>2 на 2</button>
       <button type="button" data-m="bots">С ботами</button>
     </div>
     <label class="menu-label">Количество игроков</label>
@@ -2295,6 +2298,7 @@ function refreshLbNames(){
 }
 function setLbCount(n){ lbCount=n; document.querySelectorAll('#lbCount button').forEach(x=>x.classList.toggle('sel',+x.dataset.n===n)); }
 document.querySelectorAll('#lbMode button').forEach(b=>b.addEventListener('click',()=>{
+  if(b.dataset.mode==='team') return;
   document.querySelectorAll('#lbMode button').forEach(x=>x.classList.remove('sel'));
   b.classList.add('sel'); lbMode=b.dataset.mode;
   $('lbNames').style.display=lbMode==='hotseat'?'block':'none';
