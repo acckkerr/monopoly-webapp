@@ -15,6 +15,7 @@
   .topbar .logo{font-weight:900;letter-spacing:2px;text-transform:uppercase;font-size:15px}
   .topbar .logo b{background:linear-gradient(135deg,#ff512f,#dd2476);-webkit-background-clip:text;background-clip:text;color:transparent}
   .pot{background:#3a2b00;color:var(--gold);border:1px solid #8a6d1d;border-radius:20px;padding:4px 12px;font-weight:700;font-size:13px}
+  .pot.overtime{color:#fda4af;border-color:#e53935;background:#3a0d12}
   .round{color:#9db4bd;font-size:13px}
   .topbar .sp{flex:1}
   .tbtn{background:#37474f;color:#fff;border:1px solid #546e7a;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600}
@@ -31,7 +32,7 @@
   .pcard .pmoney{color:#b0bec5;font-size:18px;margin-top:3px;white-space:nowrap}
   .pcard .pmoney b{color:#fff}
   .ptexts{flex:1;min-width:0;text-align:left}
-  .turnbadge{position:absolute;left:10px;top:10px;width:30px;height:30px;border-radius:50%;background:var(--pc,#888);color:#fff;font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center}
+  .turnbadge{position:absolute;left:60px;top:6px;width:30px;height:30px;border-radius:50%;background:var(--pc,#888);color:#fff;font-size:11px;font-weight:800;display:none;align-items:center;justify-content:center;z-index:5;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45)}
   .pcard.active .turnbadge{display:flex}
   /* ------- доска ------- */
   .board-wrap{width:min(calc(100dvw - 244px),max(300px,calc(100dvh - 80px)));min-width:0}
@@ -323,6 +324,7 @@
     .dice-logo{width:48px;height:48px}
   }
   @media (max-width:560px){
+    .match-timer{display:none}
     .mode-grid{grid-template-columns:repeat(2,1fr)}
     .menu-bottom{grid-template-columns:1fr;gap:12px}
     .feat+.feat{border-left:none;border-top:1px solid rgba(255,255,255,.1);padding-top:12px}
@@ -528,6 +530,7 @@
   <div class="logo">🎲 <b>Монополия</b></div>
   <div class="pot" id="potBox" title="Джекпот">🎰 1,000k</div>
   <div class="pot" id="timerBox" title="Таймер хода">⏱ 1:00</div>
+  <div class="pot match-timer" id="matchTimerBox" title="Время партии (выплаты за круг отключатся после 20 минут)">🏁 0:00</div>
   <div class="sp"></div>
   <button class="tbtn" id="giveUpBtn" title="Сдаться">🏳️ Сдаться</button>
   <button class="tbtn" id="helpBtn" title="Правила">❓</button>
@@ -1734,32 +1737,34 @@ function canBuildOn(p,idx){
   if(!ownsAllGroup(p,t.group)) return null;
   return GROUPS[t.group];
 }
-/* За ход (включая дубль-ходы) — не больше одного филиала/отеля, и только на одной улице */
-function buildRecOf(p){ if(!state.buildRec) state.buildRec={}; return state.buildRec[p.id]||(state.buildRec[p.id]={count:0,idx:-1,group:null}); }
-function buildAllowedFor(p,idx){ const rec=buildRecOf(p); if(rec.count>=1) return false; if(rec.idx>=0&&idx!=null&&rec.idx!==idx) return false; return true; }
+/* За ход (включая дубль-ходы) — не больше одного филиала/отеля на улицу;
+   на разных улицах в одном ходу строить можно: по одному филиалу на каждую */
+function buildRecOf(p){
+  if(!state.buildRec) state.buildRec={};
+  let rec=state.buildRec[p.id];
+  if(!rec||!Array.isArray(rec.built)) rec=state.buildRec[p.id]={built:(rec&&rec.idx>=0)?[rec.idx]:[]};
+  return rec;
+}
+function buildAllowedFor(p,idx){ return !buildRecOf(p).built.includes(idx); }
 function noteBuilt(p,idx,group){
-  const rec=buildRecOf(p); rec.count++; rec.idx=idx; rec.group=group;
+  const rec=buildRecOf(p); if(!rec.built.includes(idx)) rec.built.push(idx);
+  rec.count=rec.built.length; rec.idx=idx; rec.group=group;
   if(p.id===state.current){ state.builtThisTurn=true; state.builtStreetIdx=idx; state.builtGroup=group; }
 }
 async function botBuild(p){
-  const rec=buildRecOf(p);
-  if(rec.count<1){
-    for(const g of Object.keys(GROUPS)){
-      if(GROUPS[g].noBuild) continue; // авто/авиакомпании/игры — без филиалов
-      if(!ownsAllGroup(p,g)) continue;
-      const b=GROUPS[g].build;
-      let acted=false;
-      for(const i of groupTiles(g)){
-        const t=BOARD[i];
-        if(t.mortgaged) continue;
-        if(t.buildings<4&&p.balance>b+1500){ t.buildings++; p.balance-=b; noteBuilt(p,i,g); addLog('строит филиал компании '+t.name+'. Аренда возрастает 🏠',p); haptic('light'); acted=true; break; }
-      }
-      if(acted) break;
-      // отель, когда везде по 4 филиала
-      if(groupTiles(g).every(i=>BOARD[i].buildings>=4)&&p.balance>b+2500){
-        const i=groupTiles(g)[0]; BOARD[i].buildings=5; p.balance-=b; noteBuilt(p,i,g);
-        addLog('строит ОТЕЛЬ у компании '+BOARD[i].name+'! 🏨',p); break;
-      }
+  for(const g of Object.keys(GROUPS)){
+    if(GROUPS[g].noBuild) continue; // авто/авиакомпании/игры — без филиалов
+    if(!ownsAllGroup(p,g)) continue;
+    const b=GROUPS[g].build;
+    for(const i of groupTiles(g)){
+      const t=BOARD[i];
+      if(t.mortgaged) continue;
+      if(t.buildings<4&&p.balance>b+1500&&buildAllowedFor(p,i)){ t.buildings++; p.balance-=b; noteBuilt(p,i,g); addLog('строит филиал компании '+t.name+'. Аренда возрастает 🏠',p); haptic('light'); }
+    }
+    for(const i of groupTiles(g)){
+      const t=BOARD[i];
+      if(t.mortgaged) continue;
+      if(t.buildings===4&&p.balance>b+2500&&buildAllowedFor(p,i)){ t.buildings=5; p.balance-=b; noteBuilt(p,i,g); addLog('строит ОТЕЛЬ у компании '+t.name+'! 🏨',p); }
     }
   }
   renderAllTiles(); renderPlayers();
@@ -1799,7 +1804,8 @@ function openAssets(p){
       box.classList.add('med');
       renderPlayers();
       let html='<h2>'+escapeHtml(p.name)+' — поля</h2><div class="psub">Баланс: <b>'+money(p.balance)+'</b>'+(p.jailCards?' • 🃏 карт выхода: '+p.jailCards:'')+'</div>';
-      if(buildRecOf(p).count>=1&&buildRecOf(p).idx>=0) html+='<div class="psub">🏠 В этом ходу филиал уже куплен (на улице «'+escapeHtml(BOARD[buildRecOf(p).idx].name)+'»). Следующий филиал — со следующего хода.</div>';
+      const _br=buildRecOf(p);
+      if(_br.built.length) html+='<div class="psub">🏠 В этом ходу уже построено на улицах: '+_br.built.map(i=>escapeHtml(BOARD[i].name)).join(', ')+' — по одному филиалу на улицу за ход.</div>';
       const list=ownedBy(p);
       if(!list.length) html+='<p style="color:#607d8b">Полей пока нет. Покупайте бренды на доске!</p>';
       list.forEach(i=>{
@@ -1883,7 +1889,7 @@ function onTileClick(i){
       if(t.mortgaged) html+='<button class="cbtn" data-tact="unmort" style="margin-top:10px">Выкупить из залога за '+fmt(Math.ceil(t.price/2*1.1))+'</button>';
       else{
         if(!g.noBuild){
-          if(buildRecOf(owner).count>=1) hint='Филиал в этом ходу уже куплен (на «'+escapeHtml(BOARD[buildRecOf(owner).idx].name)+'»). Ещё один — со следующего хода.';
+          if(!buildAllowedFor(owner,i)) hint='На этой улице в этом ходу филиал уже построен. Следующий — со следующего хода.';
           else if(!full) hint='Сначала соберите всю группу «'+g.label+'».';
           if(t.buildings<4) html+='<button class="cbtn" data-tact="build" style="margin-top:10px" '+((full&&owner.balance>=g.build&&buildAllowedFor(owner,i))?'':'disabled')+'>🏠 Купить филиал — '+fmt(g.build)+'</button>';
           else if(t.buildings===4) html+='<button class="cbtn" data-tact="hotel" style="margin-top:10px" '+((full&&owner.balance>=g.build&&buildAllowedFor(owner,i))?'':'disabled')+'>🏨 Купить отель — '+fmt(g.build)+'</button>';
@@ -2104,7 +2110,7 @@ async function doTurn(){
      дубль-ходы внутри doTurn его не сбрасывают */
   state.builtThisTurn=false; state.builtStreetIdx=-1; state.builtGroup=null;
   if(!state.buildRec) state.buildRec={};
-  state.buildRec[p.id]={count:0,idx:-1,group:null};
+  state.buildRec[p.id]={built:[]};
   state.turnDeadline=Date.now()+60000; state.turnDeadlineSeat=p.id;
   if(p.isBot) await botBuild(p);
   if(p.isBot&&!state.over) await botProposeTrade(p);
@@ -2195,6 +2201,15 @@ function timerSetPaused(delta){
 }
 function tickTurnTimer(){
   const el=$('timerBox');
+  const mt=$('matchTimerBox');
+  if(mt){
+    if(state.startedAt){
+      const es=Math.floor((Date.now()-state.startedAt)/1000); const over=es>=GAME_TIME_LIMIT_MS/1000;
+      const ft=es>=3600?(Math.floor(es/3600)+':'+String(Math.floor(es%3600/60)).padStart(2,'0')+':'+String(es%60).padStart(2,'0')):(Math.floor(es/60)+':'+String(es%60).padStart(2,'0'));
+      mt.textContent='🏁 '+ft; mt.classList.toggle('overtime',over);
+      mt.title=over?'Выплаты за круг отключены (партия идёт больше 20 минут)':'Время партии (выплаты за круг отключатся после 20 минут)';
+    } else { mt.textContent='🏁 0:00'; mt.classList.remove('overtime'); }
+  }
   let left=null;
   if(NET.mode==='guest'&&NET.turnLeftAt) left=NET.turnLeftAt.frozen?NET.turnLeftAt.val:Math.max(0,NET.turnLeftAt.val-Math.floor((Date.now()-NET.turnLeftAt.at)/1000));
   else if(state.turnDeadline&&state.started&&!state.over) left=Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000));
@@ -2401,7 +2416,7 @@ try{ const _tu=tgUserObj(); if(_tu&&_tu.id&&_tu.photo_url&&!loadAvatarChoice()){
 $('helpBtn').addEventListener('click',async()=>{
   await showInfo('❓ Правила',
     'Бросайте кубики и ходите по кругу из 40 полей. Проход через СТАРТ: +'+fmt(PASS_START)+' (но если партия идёт дольше 20 минут, выплата за круг не начисляется).<br>'+
-    'За один ход (включая ходы по дублю) можно купить не больше одного филиала или отеля — и ставить его можно только на одну улицу: выбрали улицу, на другие в этом ходу строить нельзя.<br>'+
+    'За один ход (включая ходы по дублю) на каждую улицу можно купить не больше одного филиала или отеля: на разных улицах в одном ходу строить можно — по одному филиалу на улицу.<br>'+
     'Покупайте бренды, собирайте цветовые группы — аренда ×2, а затем стройте филиалы 🏠 и отели 🏨.<br>'+
     'Авто 🚗 и игры 🎮 — спецполя: филиалов на них нет, аренда растёт с числом таких полей у владельца.<br>'+
     'Шанс ❓ и Казна 💰 — случайные карты. Налоги копятся в джекпот 🎰.<br>'+
