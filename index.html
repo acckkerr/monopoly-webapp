@@ -1840,7 +1840,7 @@ function openAssets(p){
       });
       /* trader определён выше */
       const canTradeWith=trader&&trader.alive&&!trader.isBot&&trader.id!==p.id&&p.alive;
-      if(canTradeWith) html+='<button class="cbtn" id="assetsTradeOther" style="margin-top:12px;background:#7e57c2">🤝 Обменять с '+escapeHtml(p.name)+'</button>';
+      if(canTradeWith) html+='<button class="cbtn" id="assetsTradeOther" style="margin-top:12px;background:#7e57c2"'+(trader.id===state.current?'':' disabled')+'>🤝 Обменять с '+escapeHtml(p.name)+'</button>'+(trader.id===state.current?'':'<div class="psub" style="margin-top:6px">Обмен доступен только в ваш ход.</div>');
       html+='<button class="cbtn grey" id="popupClose" style="margin-top:8px">Закрыть</button>';
       box.innerHTML=html;
       popup.classList.add('show');
@@ -1848,6 +1848,7 @@ function openAssets(p){
       /* общей кнопки «Предложить обмен» нет — только прямой обмен с этим игроком */
       const otherBtn=box.querySelector('#assetsTradeOther');
       if(otherBtn) otherBtn.addEventListener('click',async()=>{
+        if(trader.id!==state.current) return;
         parkChoice();
         const terms=await new Promise(res=>{ renderTradeForm(box,trader,p,{onPropose:t=>res(t),onCancel:()=>res(null)}); });
         popup.classList.remove('show');
@@ -1895,7 +1896,7 @@ function onTileClick(i){
       (t.mortgaged?' • 🔒 заложено':t.buildings>=5?' • 🏨 отель':t.buildings>0?' • ⭐ филиалов: '+t.buildings:'')+'</div>';
     const viewer=NET.mode==='guest'?players[NET.seat]:(NET.mode==='host'?players[0]:(state.mode==='hotseat'?players[state.current]:players.find(x=>!x.isBot)));
     const canAct=!!(owner&&viewer&&owner.id===viewer.id&&(owner.id===state.current||state._payingPlayerId===owner.id));
-    if(owner&&viewer&&owner.id!==viewer.id&&owner.alive) html+='<button class="cbtn" id="tileTrade" style="background:#7e57c2;margin-top:10px">🤝 Обменять с '+escapeHtml(owner.name)+'</button>';
+    if(owner&&viewer&&owner.id!==viewer.id&&owner.alive) html+='<button class="cbtn" id="tileTrade" style="background:#7e57c2;margin-top:10px"'+(viewer.id===state.current?'':' disabled')+'>🤝 Обменять с '+escapeHtml(owner.name)+'</button>'+(viewer.id===state.current?'':'<div class="psub" style="margin-top:6px">Обмен доступен только в ваш ход.</div>');
     if(canAct){
       const full=ownsAllGroup(owner,t.group);
       let hint='';
@@ -1936,7 +1937,7 @@ function onTileClick(i){
   const tb=box.querySelector('#tileTrade');
   if(tb) tb.addEventListener('click',async()=>{
     const viewer2=NET.mode==='guest'?players[NET.seat]:(NET.mode==='host'?players[0]:(state.mode==='hotseat'?players[state.current]:players.find(x=>!x.isBot)));
-    if(!viewer2||!owner) return;
+    if(!viewer2||!owner||viewer2.id!==state.current) return;
     parkChoice();
     const terms=await new Promise(res=>{ renderTradeForm(box,viewer2,owner,{onPropose:t=>res(t),onCancel:()=>res(null)}); });
     $('popup').classList.remove('show');
@@ -2108,6 +2109,31 @@ async function botProposeTrade(bot){
   }
 }
 /* ================= Ход игры ================= */
+function hasBuildableNow(p){
+  for(const g of Object.keys(GROUPS)){
+    if(GROUPS[g].noBuild) continue;
+    if(!ownsAllGroup(p,g)) continue;
+    if(groupMortgageBlocked(g)) continue;
+    if(buildRecOf(p).groups.includes(g)) continue;
+    if(p.balance<GROUPS[g].build) continue;
+    if(groupTiles(g).some(i=>{ const t=BOARD[i]; return !t.mortgaged&&t.buildings<=4; })) return true;
+  }
+  return false;
+}
+/* Дубль: сначала право построить филиал (если есть деньги и группа ещё не
+   использована в этом ходу), и только потом фишка идёт на выпавшие клетки */
+async function offerBuildBeforeMove(p){
+  if(p.isBot||!hasBuildableNow(p)) return;
+  addLog('🎲 Дубль! Перед ходом можно построить филиал 🏠',p);
+  let v='';
+  do{
+    v=await showChoice('🎲 Дубль!','Выпал дубль. Перед ходом можно построить филиал, если хватает денег.',[
+      {label:'🏠 Построить филиал',value:'build',localAction:'assets'},
+      {label:'🎲 Идти дальше',value:'go',cls:'grey'}
+    ],{seat:p.id});
+    if(v==='build'&&(NET.mode!=='host'||p.id===0)) await openAssets(p);
+  }while(v==='build');
+}
 async function waitHumanRoll(p){
   const v=await showChoice('Ваш ход!',p.name+', ваш ход! Мы болеем за вас! 🎉',[
     {label:'🎲 Бросить кубики',value:'roll'}
@@ -2140,7 +2166,8 @@ async function doTurn(){
         if(p.isBot) await sleep(750); else await waitHumanRoll(p);
         if(!state.over&&p.alive){
           const [a,b]=await rollDiceAnim();
-          addLog('выбрасывает '+a+':'+b,p);
+          addLog('выбрасывает '+a+':'+b+(a===b?' — дубль!':''),p);
+          if(a===b){ if(p.isBot) await botBuild(p); else await offerBuildBeforeMove(p); }
           await moveSteps(p,a+b);
           await resolveLanding(p);
         }
@@ -2163,6 +2190,7 @@ async function doTurn(){
       }
       addLog('получает ещё один ход, так как выпал дубль',p);
       again=true;
+      if(p.isBot) await botBuild(p); else await offerBuildBeforeMove(p);
     }
     await moveSteps(p,a+b);
     await resolveLanding(p);
