@@ -2109,31 +2109,6 @@ async function botProposeTrade(bot){
   }
 }
 /* ================= Ход игры ================= */
-function hasBuildableNow(p){
-  for(const g of Object.keys(GROUPS)){
-    if(GROUPS[g].noBuild) continue;
-    if(!ownsAllGroup(p,g)) continue;
-    if(groupMortgageBlocked(g)) continue;
-    if(buildRecOf(p).groups.includes(g)) continue;
-    if(p.balance<GROUPS[g].build) continue;
-    if(groupTiles(g).some(i=>{ const t=BOARD[i]; return !t.mortgaged&&t.buildings<=4; })) return true;
-  }
-  return false;
-}
-/* Дубль: сначала право построить филиал (если есть деньги и группа ещё не
-   использована в этом ходу), и только потом фишка идёт на выпавшие клетки */
-async function offerBuildBeforeMove(p){
-  if(p.isBot||!hasBuildableNow(p)) return;
-  addLog('🎲 Дубль! Перед ходом можно построить филиал 🏠',p);
-  let v='';
-  do{
-    v=await showChoice('🎲 Дубль!','Выпал дубль. Перед ходом можно построить филиал, если хватает денег.',[
-      {label:'🏠 Построить филиал',value:'build',localAction:'assets'},
-      {label:'🎲 Идти дальше',value:'go',cls:'grey'}
-    ],{seat:p.id});
-    if(v==='build'&&(NET.mode!=='host'||p.id===0)) await openAssets(p);
-  }while(v==='build');
-}
 async function waitHumanRoll(p){
   const v=await showChoice('Ваш ход!',p.name+', ваш ход! Мы болеем за вас! 🎉',[
     {label:'🎲 Бросить кубики',value:'roll'}
@@ -2167,7 +2142,7 @@ async function doTurn(){
         if(!state.over&&p.alive){
           const [a,b]=await rollDiceAnim();
           addLog('выбрасывает '+a+':'+b+(a===b?' — дубль!':''),p);
-          if(a===b){ if(p.isBot) await botBuild(p); else await offerBuildBeforeMove(p); }
+          if(a===b){ if(p.isBot) await botBuild(p); }
           await moveSteps(p,a+b);
           await resolveLanding(p);
         }
@@ -2190,7 +2165,7 @@ async function doTurn(){
       }
       addLog('получает ещё один ход, так как выпал дубль',p);
       again=true;
-      if(p.isBot) await botBuild(p); else await offerBuildBeforeMove(p);
+      if(p.isBot) await botBuild(p);
     }
     await moveSteps(p,a+b);
     await resolveLanding(p);
