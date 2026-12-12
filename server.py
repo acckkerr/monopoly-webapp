@@ -318,6 +318,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             return self.send_json({"error": "not_found"}, 404)
 
+        if path == "/api/ping":
+            return self.send_json({"ok": True})
+
         if path == "/api/lobbies":
             with rooms_lock:
                 all_rooms = list(rooms.values())
@@ -470,8 +473,8 @@ class Handler(BaseHTTPRequestHandler):
             state = data.get("state")
             if not isinstance(state, dict):
                 return self.send_json({"error": "bad_state"}, 400)
-            # не даём клиенту форсировать фазу мимо hostStart
-            state["phase"] = state.get("phase") or room.phase
+            # фазу диктует сервер: снапшот до старта не может прикинуться playing
+            state["phase"] = room.phase
             ver = room.touch_state(state)
             return self.send_json({"ok": True, "version": ver})
 
