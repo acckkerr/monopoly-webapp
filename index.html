@@ -51,6 +51,8 @@
   .tile.corner .ticon svg{width:64%;max-width:48px;max-height:40px}
   /* на клетках владельца логотипы тоже с чёрной обводкой 1px */
   .tile.owned .ticon svg,.tile.owned .blogo{filter:drop-shadow(0 0 1.5px rgba(0,0,0,.9))}
+  /* спецполя (Авто и Игры): обводка логотипов ровно 1px */
+  .tile[data-idx="5"] .blogo,.tile[data-idx="5"] .ticon svg,.tile[data-idx="5"] .emoji-icon,.tile[data-idx="12"] .blogo,.tile[data-idx="12"] .ticon svg,.tile[data-idx="12"] .emoji-icon,.tile[data-idx="15"] .blogo,.tile[data-idx="15"] .ticon svg,.tile[data-idx="15"] .emoji-icon,.tile[data-idx="25"] .blogo,.tile[data-idx="25"] .ticon svg,.tile[data-idx="25"] .emoji-icon,.tile[data-idx="28"] .blogo,.tile[data-idx="28"] .ticon svg,.tile[data-idx="28"] .emoji-icon,.tile[data-idx="35"] .blogo,.tile[data-idx="35"] .ticon svg,.tile[data-idx="35"] .emoji-icon{filter:drop-shadow(0 0 1px rgba(0,0,0,.9))}
   .picon{display:inline-block;width:30px;vertical-align:-7px;margin-right:4px}
   .picon svg{width:100%;height:auto;display:block}
   .tile .tname{font-weight:800;font-size:clamp(7px,.95vw,12px);line-height:1.1;max-width:100%;overflow-wrap:break-word;color:#263238}
