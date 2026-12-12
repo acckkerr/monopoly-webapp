@@ -345,6 +345,7 @@
   .trade-moneyfull{display:flex;flex-direction:column;gap:7px;margin-top:10px}
   .trade-moneyfull .trade-money2{margin-top:0}
   .trade-moneyfull .trade-money2 b{min-width:62px;text-align:right}
+  .tp-moneylabel{flex:0 0 88px;white-space:nowrap;font-weight:700;font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
   .trade-msg:empty{display:none}
   .trade-msg{min-height:16px;color:#fda4af;font-size:12px;margin-top:6px}
   .trade-panel .trprev{color:#cfe3dd;background:rgba(255,255,255,.06);border-radius:10px;margin-top:6px;padding:7px 10px;font-size:12.5px}
@@ -2154,8 +2155,8 @@ function startBoardTrade(me,other,cb){
     '<div class="trade-side"><h4>Вы отдаёте</h4><div class="trade-chips" id="tpGiveChips"></div></div>'+
     '<div class="trade-side"><h4>'+escapeHtml(other.name)+' отдаёт</h4><div class="trade-chips" id="tpGetChips"></div></div>'+
     '</div><div class="trade-moneyfull">'+
-    '<div class="trade-money2"><span style="white-space:nowrap;font-weight:700;font-size:12.5px">Вы 💰</span><input type="range" id="tpGiveMoney" min="0" max="'+Math.max(0,Math.floor(me.balance/100)*100)+'" step="100" value="0"><b id="tpGiveVal">0k</b></div>'+
-    '<div class="trade-money2"><span style="white-space:nowrap;font-weight:700;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;max-width:120px">'+escapeHtml(other.name)+' 💰</span><input type="range" id="tpGetMoney" min="0" max="'+Math.max(0,Math.floor(other.balance/100)*100)+'" step="100" value="0"><b id="tpGetVal">0k</b></div>'+
+    '<div class="trade-money2"><span class="tp-moneylabel">Отдаёте 💰</span><input type="range" id="tpGiveMoney" min="0" max="'+Math.max(0,Math.floor(me.balance/100)*100)+'" step="100" value="0"><b id="tpGiveVal">0k</b></div>'+
+    '<div class="trade-money2"><span class="tp-moneylabel">Получаете 💰</span><input type="range" id="tpGetMoney" min="0" max="'+Math.max(0,Math.floor(other.balance/100)*100)+'" step="100" value="0"><b id="tpGetVal">0k</b></div>'+
     '</div><div class="trade-msg" id="tpMsg"></div><div class="trprev" id="tpPreview"></div>'+
     '<div class="trade-btns"><button class="cbtn grey" id="tpCancel">Отмена</button><button class="cbtn" id="tpGo" disabled>🤝 Предложить обмен</button></div>';
   $('board').appendChild(panel);
