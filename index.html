@@ -2022,11 +2022,10 @@ function onTileClick(i){
         for(let k=1;k<=n;k++) rows+='<tr><td>У владельца '+k+' из '+n+' полей группы</td><td>'+fmt(base*Math.pow(2,k-1))+'</td></tr>';
         html+='<div class="psub">🚫 Филиалы и отели на этом типе полей строить нельзя: это спецполе, аренда растёт от количества таких полей у одного владельца.</div>';
       }
-      html+='<table class="renttable">'+rows+'<tr><td>Стоимость поля</td><td>'+fmt(t.price)+'</td></tr><tr><td>Залог поля</td><td>'+fmt(Math.round(t.price/2))+'</td></tr><tr><td>Выкуп поля</td><td>'+fmt(unmortCost(t))+'</td></tr></table>';
+      html+='<table class="renttable">'+rows+'<tr><td>Залог поля</td><td>'+fmt(Math.round(t.price/2))+'</td></tr><tr><td>Выкуп поля</td><td>'+fmt(unmortCost(t))+'</td></tr></table>';
     } else {
       html+='<table class="renttable">'+
         '<tr><td>Аренда обычная</td><td>'+fmt(base)+'</td></tr>'+
-        '<tr><td>Вся группа у владельца ×2</td><td>'+fmt(base*2)+'</td></tr>'+
         '<tr'+(t.buildings===1?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>1 филиал 🏠</td><td>'+fmt(base*8)+'</td></tr>'+
         '<tr'+(t.buildings===2?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>2 филиала 🏠🏠</td><td>'+fmt(base*16)+'</td></tr>'+
         '<tr'+(t.buildings===3?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>3 филиала 🏠🏠🏠</td><td>'+fmt(base*26)+'</td></tr>'+
