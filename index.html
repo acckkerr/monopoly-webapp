@@ -276,6 +276,7 @@
   .seg button.sel{background:linear-gradient(135deg,#2ee6c8,#10b981);color:#03302a;border-color:transparent;box-shadow:0 0 16px rgba(45,212,191,.4)}
   .seg button:disabled{opacity:.38;cursor:not-allowed}
   .seg.locked{opacity:.5;pointer-events:none}
+  .test-tag{display:inline-block;margin-left:5px;padding:1px 7px;border-radius:999px;background:#f59e0b;color:#fff;font-size:10px;font-weight:900;vertical-align:middle}
   #lbNames input{margin-bottom:4px;padding-right:14px}
   #lbNames label{margin-top:10px}
   .find-btn{width:100%;margin-top:20px;background:linear-gradient(135deg,#2ee6c8,#10b981);color:#03302a;border:none;border-radius:14px;padding:16px;font-size:19px;font-weight:900;letter-spacing:1.5px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 10px 30px rgba(16,185,129,.35);cursor:pointer;font-family:inherit;text-transform:uppercase}
@@ -687,7 +688,7 @@
     <label class="menu-label">Тема оформления</label>
     <div class="seg" id="setTheme">
       <button type="button" data-th="dark">🌙 Тёмная</button>
-      <button type="button" data-th="light">☀️ Светлая</button>
+      <button type="button" data-th="light">☀️ Светлая <span class="test-tag">тест</span></button>
     </div>
     <label class="menu-label" for="setApi">Адрес сервера</label>
     <input class="menu-input" type="text" id="setApi" placeholder="Оставьте пустым, если игра загружена с сервера" style="padding-right:14px">
