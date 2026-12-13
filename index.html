@@ -347,11 +347,11 @@
   .trade-moneyfull .trade-money2 b{min-width:62px;text-align:right}
   .tp-moneylabel{flex:0 0 88px;white-space:nowrap;font-weight:700;font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
   .trade-msg:empty{display:none}
-  .trade-heads{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:8px 0 4px}
-  .trade-head{display:flex;align-items:center;gap:9px;min-width:0}
+  .trade-heads2{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:5px 0 1px}
+  .trade-head2{display:inline-flex;align-items:center;gap:7px;min-width:0;font-size:13px}
   .trade-ava{width:40px;height:40px;border-radius:50%;border:2px solid;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto}
+  .trade-ava.sm{width:26px;height:26px;font-size:14px;border-width:1.5px}
   .trade-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .trade-headname{font-weight:800;font-size:15px;white-space:nowrap}
   .trade-headsub{color:#8fa3ad;font-size:12px}
   .trade-entry{display:flex;align-items:center;gap:10px;padding:5px 0;min-width:0}
   .trade-cashico{width:42px;height:28px;border-radius:7px;border:1.5px solid #4ade80;background:rgba(74,222,128,.14);color:#4ade80;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:15px;flex:0 0 auto}
@@ -2166,9 +2166,9 @@ function startBoardTrade(me,other,cb){
   panel.id='tradePanel'; panel.className='trade-panel glass';
   const avHtml=p=>escapeHtml(p.avatar||'🦊')+(p.avatarUrl?'<img src="'+escapeHtml(p.avatarUrl)+'"'+(p.avatarFbUrl?' data-fb="'+escapeHtml(p.avatarFbUrl)+'"':'')+' alt="" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'');
   panel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3>🤝 Обмен с '+escapeHtml(other.name)+'</h3><button class="tbtn" id="tpCollapse" type="button" style="padding:4px 10px;flex:0 0 auto">Свернуть</button></div>'+
-    '<div class="trade-heads">'+
-    '<div class="trade-head"><span class="trade-ava" style="background:'+me.color+';border-color:'+me.color+'">'+avHtml(me)+'</span><span><span class="trade-headname" style="color:#38bdf8">Вы</span><br><span class="trade-headsub">предлагаете</span></span></div>'+
-    '<div class="trade-head"><span class="trade-ava" style="background:'+other.color+';border-color:'+other.color+'">'+avHtml(other)+'</span><span><span class="trade-headname" style="color:'+other.color+'">'+escapeHtml(other.name)+'</span><br><span class="trade-headsub">отдаёт</span></span></div>'+
+    '<div class="trade-heads2">'+
+    '<span class="trade-head2"><span class="trade-ava sm" style="background:'+me.color+';border-color:'+me.color+'">'+avHtml(me)+'</span><span><b style="color:#38bdf8">Вы</b> <span class="trade-headsub">предлагаете</span></span></span>'+
+    '<span class="trade-head2"><span class="trade-ava sm" style="background:'+other.color+';border-color:'+other.color+'">'+avHtml(other)+'</span><span><b style="color:'+other.color+'">'+escapeHtml(other.name)+'</b> <span class="trade-headsub">отдаёт</span></span></span>'+
     '</div>'+
     '<div class="trade-hint">Тыкайте поля на доске: свои — в «Вы отдаёте», соперника — в «Вы получаете».</div>'+
     '<div class="trade-cols2">'+
