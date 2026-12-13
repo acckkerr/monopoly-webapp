@@ -1621,7 +1621,7 @@ async function payModalHuman(payer,amount,creditor,reason){
       const btns=[{label:'💵 Заплатить '+fmt(amount),value:'paid',disabled:payer.balance<amount}];
       if(totalBudget(payer)<amount*0.75) btns.push({label:'🏳️ Сдаться',value:'surrender',cls:'red'});
       const v=await showChoice('💸 Не хватает денег',
-        escapeHtml(payer.name)+', нужно заплатить <b>'+fmt(amount)+'</b> — '+escapeHtml(toName)+(reason?' ('+escapeHtml(reason)+')':'')+'.<br>Баланс: <b>'+money(payer.balance)+'</b>. Продайте филиалы через свою карточку — кнопка оплаты разблокируется, когда хватит денег.',
+        escapeHtml(payer.name)+', нужно заплатить <b>'+fmt(amount)+'</b> — '+escapeHtml(toName)+(reason?' ('+escapeHtml(reason)+')':'')+'.<br>Баланс: <b>'+money(payer.balance)+'</b>.',
         btns,{seat:payer.id,tag:'pay',amount:amount});
       if(v==='paid') return 'paid';
       if(v==='surrender') return 'surrender';
