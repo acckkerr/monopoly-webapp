@@ -1809,7 +1809,7 @@ async function tryBuy(p,idx){
   if(p.balance>=t.price){
     if(p.isBot){ buy = p.balance > t.price + 700; }
     else {
-      const v=await showChoice(t.name+' — '+fmt(t.price),GROUPS[t.group].label+' • группа: '+groupTiles(t.group).map(i=>BOARD[i].name).join(', ')+'.'+(GROUPS[t.group].noBuild?'<br>Спецполе: филиалы не строятся, аренда растёт с числом таких полей у одного владельца.':'<br>Соберёте всю группу — аренда ×2 и доступ к филиалам.')+'<br>Баланс: '+money(p.balance),[
+      const v=await showChoice(t.name+' — '+fmt(t.price),'',[
         {label:'Купить за '+fmt(t.price),value:'buy'},
         {label:'Отклонить',value:'skip',cls:'grey'}
       ],{seat:p.id});
