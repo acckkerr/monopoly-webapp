@@ -355,9 +355,7 @@
   .trade-headsub{color:#8fa3ad;font-size:12px}
   .trade-entry{display:flex;align-items:center;gap:10px;padding:5px 0;min-width:0}
   .trade-cashico{width:42px;height:28px;border-radius:7px;border:1.5px solid #4ade80;background:rgba(74,222,128,.14);color:#4ade80;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:15px;flex:0 0 auto}
-  .trade-tileico{width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:24px;flex:0 0 auto;background:rgba(255,255,255,.92);border-radius:9px}
-  .trade-tileico svg{width:34px;height:34px}
-  .trade-tileico img{max-width:36px;max-height:36px;object-fit:contain}
+  /* поля в обмене показываются чипами (точка группы + название) — логотипы в узких колонках телефона ломались */
   .trade-entry-main{display:flex;flex-direction:column;min-width:0}
   .trade-entry-amt,.trade-entry-name{font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .trade-entry-sub{color:#8fa3ad;font-size:12px}
@@ -2128,12 +2126,11 @@ function tradePanelMoney(){
 function updateTradePanel(){
   const ts=state.tradeSelecting; if(!ts) return;
   const me=players[ts.meId], other=players[ts.otherId];
-  const icoHtml=i=>TILE_IMGS[i]?'<img class="trade-tileico" src="'+escapeHtml(TILE_IMGS[i])+'" alt="" onerror="this.remove()">':'<span class="trade-tileico">'+(ICONS[TILE_ICONS[i]]||escapeHtml(BOARD[i].icon||''))+'</span>';
   const cashEntry=amt=>'<div class="trade-entry"><span class="trade-cashico">$</span><span class="trade-entry-main"><span class="trade-entry-amt">'+fmt(amt)+' <span class="tp-pencil">✎</span></span><span class="trade-entry-sub">Наличные</span></span></div>';
-  const fieldEntry=i=>'<div class="trade-entry">'+icoHtml(i)+'<span class="trade-entry-main"><span class="trade-entry-name">'+escapeHtml(BOARD[i].name)+(BOARD[i].mortgaged?' 🔒':'')+'</span><span class="trade-entry-sub">'+fmt(BOARD[i].price)+'</span></span></div>';
+  const chip=i=>'<span class="tchip"><span class="cdot" style="background:'+GROUPS[BOARD[i].group].color+'"></span>'+escapeHtml(BOARD[i].name)+(BOARD[i].mortgaged?' 🔒':'')+'</span>';
   const m=tradePanelMoney();
-  $('tpGiveChips').innerHTML=cashEntry(m.gm)+ts.give.map(fieldEntry).join('');
-  $('tpGetChips').innerHTML=cashEntry(m.tm)+ts.get.map(fieldEntry).join('');
+  $('tpGiveChips').innerHTML=cashEntry(m.gm)+'<div class="trade-chips">'+(ts.give.length?ts.give.map(chip).join(''):'<span class="tempty">—</span>')+'</div>';
+  $('tpGetChips').innerHTML=cashEntry(m.tm)+'<div class="trade-chips">'+(ts.get.length?ts.get.map(chip).join(''):'<span class="tempty">—</span>')+'</div>';
   $('tpGiveVal').textContent=fmt(m.gm); $('tpGetVal').textContent=fmt(m.tm);
   const gt=m.gm+ts.give.reduce((s,i)=>s+BOARD[i].price,0), tt=m.tm+ts.get.reduce((s,i)=>s+BOARD[i].price,0);
   $('tpPreview').innerHTML='<span style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:16px">'+fmt(gt)+'</b><span style="color:#8fa3ad">Общая сумма</span><b style="font-size:16px">'+fmt(tt)+'</b></span>';
