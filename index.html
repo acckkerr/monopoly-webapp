@@ -1197,12 +1197,13 @@ const TILE_IMGS={
 };
 function groupTiles(g){ const out=[]; BOARD.forEach((t,i)=>{ if(t.group===g) out.push(i); }); return out; }
 function ownsAllGroup(p,g){ return groupTiles(g).every(i=>BOARD[i].owner===p.id); }
-function diceRent(i){
+function diceRent(i,diceSum){
   const t=BOARD[i]; if(t.type!=='street'||t.mortgaged||t.owner===null) return 0;
   const base=Math.round(t.price*0.08); const owner=players[t.owner];
   if(GROUPS[t.group].noBuild){
-    // Спецполя (авто/авиакомпании/игры): филиалов нет, аренда зависит от числа полей группы у владельца
     const n=groupTiles(t.group).filter(x=>BOARD[x].owner===t.owner).length;
+    if(t.group==='red') return [0,250,500,1000,2000][Math.min(4,n)]||0;
+    if(t.group==='games'){ const ds=diceSum||state.lastRollSum||0; return ds*(n>=2?250:100); }
     return base*Math.pow(2,Math.max(0,n-1));
   }
   if(t.buildings>=5) return base*45;
@@ -1210,6 +1211,7 @@ function diceRent(i){
   if(owner && ownsAllGroup(owner,t.group)) return base*2;
   return base;
 }
+function unmortCost(t){ return (t.group==='red'||t.group==='games') ? Math.round(t.price*0.6) : unmortCost(t); }
 
 /* ================= Игроки ================= */
 const PLAYER_COLORS=['#b32828','#0c56a3','#39883c','#d57700'];
@@ -1489,6 +1491,7 @@ async function rollDiceAnim(preset){
   if(NET.mode!=='guest') timerSetPaused(1);
   const ov=$('diceOverlay'), c1=$('cube1'), c2=$('cube2'), w1=$('toss1'), w2=$('toss2');
   const a=preset?preset.a:1+Math.floor(Math.random()*6), b=preset?preset.b:1+Math.floor(Math.random()*6);
+  state.lastRollSum=a+b;
   if(!preset&&NET.mode==='host'){ NET.lastDice={a:a,b:b,seq:(NET.diceSeq=(NET.diceSeq||0)+1),ts:Date.now()}; scheduleBroadcast(true); }
   const fin1=[FACE_ROT[a][0]+720, FACE_ROT[a][1]+720];
   const fin2=[FACE_ROT[b][0]+1080, FACE_ROT[b][1]+720];
@@ -1921,7 +1924,7 @@ function applyAssetAction(p,act,i){
   else if(act==='build'){ if(!buildAllowedFor(p,i)||p.balance<g.build||t.buildings>=4) return false; p.balance-=g.build; t.buildings++; noteBuilt(p,i,t.group); addLog('строит филиал компании '+t.name+' 🏠',p); }
   else if(act==='hotel'){ if(!buildAllowedFor(p,i)||p.balance<g.build||t.buildings!==4) return false; p.balance-=g.build; t.buildings=5; noteBuilt(p,i,t.group); addLog('строит ОТЕЛЬ у '+t.name+' 🏨',p); }
   else if(act==='mort'){ if(t.mortgaged||t.buildings>0) return false; t.mortgaged=true; t.mortRound=state.round; const v=Math.round(t.price/2); p.balance+=v; addLog('закладывает '+t.name+' за '+fmt(v),p); }
-  else if(act==='unmort'){ const v=Math.ceil(t.price/2*1.1); if(p.balance<v||!t.mortgaged) return false; p.balance-=v; t.mortgaged=false; t.mortRound=null; addLog('выкупает '+t.name+' за '+fmt(v),p); }
+  else if(act==='unmort'){ const v=unmortCost(t); if(p.balance<v||!t.mortgaged) return false; p.balance-=v; t.mortgaged=false; t.mortRound=null; addLog('выкупает '+t.name+' за '+fmt(v),p); }
   else return false;
   refreshPayModalButtons();
   return true;
@@ -1958,7 +1961,7 @@ function openAssets(p){
           _st+
           ' • '+(t.mortgaged?('залог '+fmt(Math.round(t.price/2))):('аренда сейчас '+fmt(diceRent(i))))+'</small></span>';
         if(mine&&!p.isBot){
-          if(t.mortgaged) html+='<button class="mini" data-act="unmort" data-idx="'+i+'">Выкупить '+fmt(Math.ceil(t.price/2*1.1))+'</button>';
+          if(t.mortgaged) html+='<button class="mini" data-act="unmort" data-idx="'+i+'">Выкупить '+fmt(unmortCost(t))+'</button>';
           else{
             if(full&&!g.noBuild&&t.buildings<4) html+='<button class="mini" data-act="build" data-idx="'+i+'" '+(p.balance>=g.build&&buildAllowedFor(p,i)?'':'disabled')+'>🏠 '+fmt(g.build)+'</button>';
             else if(full&&!g.noBuild&&t.buildings===4) html+='<button class="mini" data-act="hotel" data-idx="'+i+'" '+(p.balance>=g.build&&buildAllowedFor(p,i)?'':'disabled')+'>🏨 '+fmt(g.build)+'</button>';
@@ -2008,9 +2011,18 @@ function onTileClick(i){
     html+='<div class="psub"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+g.color+';vertical-align:-1px"></span> Группа «'+g.label+'» • '+(owner?('Текущая аренда: <b>'+fmt(diceRent(i))+'</b>'):('Цена: <b>'+fmt(t.price)+'</b>'))+'</div>';
     if(g.noBuild){
       const n=groupTiles(t.group).length; let rows='';
-      for(let k=1;k<=n;k++) rows+='<tr><td>У владельца '+k+' из '+n+' полей группы</td><td>'+fmt(base*Math.pow(2,k-1))+'</td></tr>';
-      html+='<table class="renttable">'+rows+'<tr><td>Залог</td><td>'+fmt(Math.round(t.price/2))+'</td></tr></table>';
-      html+='<div class="psub">🚫 Филиалы и отели на этом типе полей строить нельзя: это спецполе, аренда растёт от количества таких полей у одного владельца.</div>';
+      if(t.group==='red'){
+        const rr=[250,500,1000,2000];
+        for(let k=1;k<=n;k++) rows+='<tr><td>'+k+' поле</td><td>'+fmt(rr[k-1])+'</td></tr>';
+        html+='<div class="psub">Рента зависит от количества автомобилей, которыми вы владеете.</div>';
+      } else if(t.group==='games'){
+        rows='<tr><td>1 поле</td><td>сумма кубиков ×100</td></tr>'+(n>=2?'<tr><td>2 поля</td><td>сумма кубиков ×250</td></tr>':'');
+        html+='<div class="psub">Рента зависит от суммы чисел на кубиках и количества разработчиков игр, которыми вы владеете.</div>';
+      } else {
+        for(let k=1;k<=n;k++) rows+='<tr><td>У владельца '+k+' из '+n+' полей группы</td><td>'+fmt(base*Math.pow(2,k-1))+'</td></tr>';
+        html+='<div class="psub">🚫 Филиалы и отели на этом типе полей строить нельзя: это спецполе, аренда растёт от количества таких полей у одного владельца.</div>';
+      }
+      html+='<table class="renttable">'+rows+'<tr><td>Стоимость поля</td><td>'+fmt(t.price)+'</td></tr><tr><td>Залог поля</td><td>'+fmt(Math.round(t.price/2))+'</td></tr><tr><td>Выкуп поля</td><td>'+fmt(unmortCost(t))+'</td></tr></table>';
     } else {
       html+='<table class="renttable">'+
         '<tr><td>Аренда обычная</td><td>'+fmt(base)+'</td></tr>'+
@@ -2031,7 +2043,7 @@ function onTileClick(i){
     if(canAct){
       const full=ownsAllGroup(owner,t.group);
       let hint='';
-      if(t.mortgaged) html+='<button class="cbtn" data-tact="unmort" style="margin-top:10px">Выкупить из залога за '+fmt(Math.ceil(t.price/2*1.1))+'</button>';
+      if(t.mortgaged) html+='<button class="cbtn" data-tact="unmort" style="margin-top:10px">Выкупить из залога за '+fmt(unmortCost(t))+'</button>';
       else{
         if(!g.noBuild){
           const _orec=buildRecOf(owner);
