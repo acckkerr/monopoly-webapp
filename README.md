@@ -145,6 +145,9 @@ ngrok http 8090             # публичный HTTPS для Telegram
      updated_at timestamptz not null default now()
    );
    alter table public.mono_kv enable row level security;
+   grant usage on schema public to service_role;
+   grant select, insert, update, delete on public.mono_kv to service_role;
+   notify pgrst, 'reload schema';
    ```
    Сервер ходит под `service_role`, который обходит RLS; клиенту ключи не отдаются.
 3. В Render → сервис → Environment добавьте:
