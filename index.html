@@ -1195,6 +1195,7 @@ const TILE_IMGS={
 function groupTiles(g){ const out=[]; BOARD.forEach((t,i)=>{ if(t.group===g) out.push(i); }); return out; }
 function ownsAllGroup(p,g){ return groupTiles(g).every(i=>BOARD[i].owner===p.id); }
 function round50(n){ return Math.round(n/50)*50; }
+const CUSTOM_RENT={1:{base:20,br:[100,300,900,1600],hotel:2500},3:{base:40,br:[200,600,1800,3200],hotel:4500}};
 function diceRent(i,diceSum){
   const t=BOARD[i]; if(t.type!=='street'||t.mortgaged||t.owner===null) return 0;
   const base=Math.round(t.price*0.08); const owner=players[t.owner];
@@ -1204,12 +1205,19 @@ function diceRent(i,diceSum){
     if(t.group==='games'){ const ds=diceSum||state.lastRollSum||0; return ds*(n>=2?250:100); }
     return base*Math.pow(2,Math.max(0,n-1));
   }
+  const _cr=CUSTOM_RENT[i];
+  if(_cr){
+    if(t.buildings>=5) return _cr.hotel;
+    if(t.buildings>0) return _cr.br[t.buildings-1];
+    if(owner && ownsAllGroup(owner,t.group)) return _cr.base*2;
+    return _cr.base;
+  }
   if(t.buildings>=5) return round50(base*57);
   if(t.buildings>0) return round50(base*[0,7.6,15.2,24.7,38][t.buildings]);
   if(owner && ownsAllGroup(owner,t.group)) return t.price*0.20;
   return t.price*0.10;
 }
-function unmortCost(t){ return (t.group==='red'||t.group==='games') ? Math.round(t.price*0.6) : unmortCost(t); }
+function unmortCost(t){ return (t.group==='red'||t.group==='games'||t.group==='pink') ? Math.round(t.price*0.6) : Math.round(t.price*0.55); }
 
 /* ================= Игроки ================= */
 const PLAYER_COLORS=['#b32828','#0c56a3','#39883c','#d57700'];
@@ -2023,13 +2031,22 @@ function onTileClick(i){
       }
       html+='<table class="renttable">'+rows+'<tr><td>Залог поля</td><td>'+fmt(Math.round(t.price/2))+'</td></tr><tr><td>Выкуп поля</td><td>'+fmt(unmortCost(t))+'</td></tr></table>';
     } else {
+      const _cr=CUSTOM_RENT[i]; const _hl=b=>' style="background:rgba(45,212,191,.18);font-weight:700"';
       html+='<table class="renttable">'+
+        (_cr ?
+        '<tr><td>Базовая рента</td><td>'+fmt(_cr.base)+'</td></tr>'+
+        '<tr'+(t.buildings===1?_hl():'')+'><td>★</td><td>'+fmt(_cr.br[0])+'</td></tr>'+
+        '<tr'+(t.buildings===2?_hl():'')+'><td>★★</td><td>'+fmt(_cr.br[1])+'</td></tr>'+
+        '<tr'+(t.buildings===3?_hl():'')+'><td>★★★</td><td>'+fmt(_cr.br[2])+'</td></tr>'+
+        '<tr'+(t.buildings===4?_hl():'')+'><td>★★★★</td><td>'+fmt(_cr.br[3])+'</td></tr>'+
+        '<tr'+(t.buildings>=5?_hl():'')+'><td>Отель 🏨</td><td>'+fmt(_cr.hotel)+'</td></tr>'
+        :
         '<tr><td>Аренда обычная</td><td>'+fmt(t.price*0.10)+'</td></tr>'+
         '<tr'+(t.buildings===1?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>1 филиал 🏠</td><td>'+fmt(round50(base*7.6))+'</td></tr>'+
         '<tr'+(t.buildings===2?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>2 филиала 🏠🏠</td><td>'+fmt(round50(base*15.2))+'</td></tr>'+
         '<tr'+(t.buildings===3?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>3 филиала 🏠🏠🏠</td><td>'+fmt(round50(base*24.7))+'</td></tr>'+
         '<tr'+(t.buildings===4?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>4 филиала 🏠🏠🏠🏠</td><td>'+fmt(round50(base*38))+'</td></tr>'+
-        '<tr'+(t.buildings>=5?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>Отель 🏨</td><td>'+fmt(round50(base*57))+'</td></tr>'+
+        '<tr'+(t.buildings>=5?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>Отель 🏨</td><td>'+fmt(round50(base*57))+'</td></tr>')+
         '<tr><td>Филиал стоит</td><td>'+fmt(g.build)+'</td></tr>'+
         '<tr><td>Залог</td><td>'+fmt(Math.round(t.price/2))+'</td></tr></table>';
     }
