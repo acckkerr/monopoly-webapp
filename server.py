@@ -113,6 +113,47 @@ def save_avatars():
 
 load_avatars()
 
+# --- профили игроков: имя, привязанное к Telegram ID (или устройству), и статистика игр ---
+PROFILES_FILE = os.path.join(BASE_DIR, "profiles.json")
+profiles = {}
+profiles_lock = threading.Lock()
+
+
+def load_profiles():
+    global profiles
+    try:
+        with open(PROFILES_FILE, encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            profiles = {str(k): v for k, v in data.items() if isinstance(v, dict)}
+    except Exception:
+        profiles = {}
+
+
+def save_profiles():
+    try:
+        tmp = PROFILES_FILE + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(profiles, f, ensure_ascii=False)
+        os.replace(tmp, PROFILES_FILE)
+    except Exception:
+        pass
+
+
+load_profiles()
+
+
+def sanitize_profile_key(v):
+    s = str(v or "")[:64]
+    if ":" not in s:
+        return ""
+    kind, rest = s.split(":", 1)
+    if kind == "tg":
+        return s if rest.isdigit() and 1 <= len(rest) <= 20 else ""
+    if kind == "anon":
+        return s if rest and len(rest) <= 40 and all(c.isalnum() or c in "-_" for c in rest) else ""
+    return ""
+
 
 def sanitize_tg_id(v):
     s = str(v or "")
@@ -494,6 +535,35 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": True, "avatar": store_photo_binding(tg_id, photo)})
             stored = binding_to_desc(avatars.get(tg_id), tg_id) or {"kind": "emoji", "emoji": ALLOWED_EMOJIS[0]}
             return self.send_json({"ok": True, "avatar": stored})
+
+        if path == "/api/profile":
+            key = sanitize_profile_key(data.get("key"))
+            if not key:
+                return self.send_json({"error": "bad_key"}, 400)
+            action = str(data.get("action") or "get")
+            with profiles_lock:
+                prof = profiles.get(key) or {"name": "", "played": 0, "wins": 0, "played_games": [], "win_games": []}
+                if action == "name":
+                    name = str(data.get("name") or "").strip()[:24]
+                    if name:
+                        prof["name"] = name
+                elif action == "result":
+                    gid = str(data.get("gameId") or "")[:64]
+                    if gid:
+                        pg = prof.get("played_games") or []
+                        if gid not in pg:
+                            prof["played"] = int(prof.get("played") or 0) + 1
+                            pg.append(gid)
+                            prof["played_games"] = pg[-300:]
+                        if data.get("won"):
+                            wg = prof.get("win_games") or []
+                            if gid not in wg:
+                                prof["wins"] = int(prof.get("wins") or 0) + 1
+                                wg.append(gid)
+                                prof["win_games"] = wg[-300:]
+                profiles[key] = prof
+                save_profiles()
+                return self.send_json({"ok": True, "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0)})
 
         if path == "/api/hostStart":
             room = self.get_room(data.get("code") or "")
