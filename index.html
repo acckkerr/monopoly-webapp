@@ -224,7 +224,7 @@
   .lobby-box{width:min(450px,calc(100vw - 32px));max-width:100%;min-width:0;background:linear-gradient(180deg,#1e272c,#141b1f);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px 20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
   .logo-dice{text-align:center;font-size:42px;line-height:1;animation:dicetoss 2.2s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
   /* ------- экран начальной загрузки ------- */
-  #loader{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(950px 520px at 50% -60px,rgba(20,184,166,.30),transparent 62%),radial-gradient(760px 520px at 88% 96%,rgba(16,185,129,.16),transparent 62%),linear-gradient(180deg,#0c1823,#060f16 72%);transition:opacity .45s ease;animation:loaderAutoHide .5s ease 4.5s forwards}
+  #loader{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(950px 520px at 50% -60px,rgba(20,184,166,.30),transparent 62%),radial-gradient(760px 520px at 88% 96%,rgba(16,185,129,.16),transparent 62%),linear-gradient(180deg,#0c1823,#060f16 72%);transition:opacity .45s ease;animation:loaderAutoHide .5s ease 9s forwards}
   #loader.done{opacity:0;pointer-events:none}
   @keyframes loaderAutoHide{to{opacity:0;visibility:hidden}}
   #loader .load-dice{width:84px;height:84px;animation:dicetoss 1.6s ease-in-out infinite;filter:drop-shadow(0 10px 22px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(45,212,191,.35))}
@@ -593,6 +593,8 @@
 </style>
 </head>
 <body>
+
+<video id="introVideo" autoplay muted playsinline preload="auto" src="zagruska.mp4" style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:400;background:#000"></video>
 
 <div id="loader">
   <div class="load-dice"><svg viewBox="0 0 64 64" width="100%" height="100%"><g transform="rotate(-8 32 32)"><rect x="10" y="10" width="44" height="44" rx="11" fill="#f2f6f7"/><rect x="10" y="10" width="44" height="44" rx="11" fill="none" stroke="#b9cdd4" stroke-width="2"/><circle cx="32" cy="20" r="4.6" fill="#e53935"/><circle cx="21" cy="31" r="4.6" fill="#263238"/><circle cx="43" cy="31" r="4.6" fill="#263238"/><circle cx="21" cy="44" r="4.6" fill="#263238"/><circle cx="43" cy="44" r="4.6" fill="#263238"/></g></svg></div>
@@ -2834,12 +2836,28 @@ try{
     if(players[0]) players[0].isBot=true;
   }
 }catch(e){}
-/* Экран начальной загрузки: держим минимум 1 секунду, потом плавно убираем */
+/* Сначала заставное видео, затем экран загрузки: держим его минимум 1 секунду, потом плавно убираем */
 try{
   const _stages=['Подключаемся к Telegram…','Строим игровое поле…','Загружаем логотипы брендов…','Почти готово…'];
-  let _si=0; const _sel=$('loaderStatus');
-  const _iv=setInterval(()=>{ if(_sel){ _si=(_si+1)%_stages.length; _sel.textContent=_stages[_si]; } },550);
-  setTimeout(()=>{ clearInterval(_iv); const l=$('loader'); if(l){ l.classList.add('done'); setTimeout(()=>l.remove(),500); } },1000);
+  let _si=0; const _sel=$('loaderStatus'); let _loaderStarted=false;
+  function startLoader(){
+    if(_loaderStarted) return; _loaderStarted=true;
+    const _iv=setInterval(()=>{ if(_sel){ _si=(_si+1)%_stages.length; _sel.textContent=_stages[_si]; } },550);
+    setTimeout(()=>{ clearInterval(_iv); const l=$('loader'); if(l){ l.classList.add('done'); setTimeout(()=>l.remove(),500); } },1000);
+  }
+  const _vid=$('introVideo'); let _vidGone=false;
+  function dismissVideo(){
+    if(_vidGone) return; _vidGone=true;
+    if(_vid){ _vid.style.transition='opacity .35s ease'; _vid.style.opacity='0'; setTimeout(()=>_vid.remove(),380); }
+    startLoader();
+  }
+  if(_vid){
+    _vid.addEventListener('ended',dismissVideo);
+    _vid.addEventListener('error',dismissVideo,true);
+    _vid.addEventListener('click',dismissVideo);
+    setTimeout(dismissVideo,8000);
+    try{ const _vp=_vid.play&&_vid.play(); if(_vp&&_vp.catch) _vp.catch(()=>{}); }catch(e){}
+  } else startLoader();
 }catch(e){}
 </script>
 </body>
