@@ -223,11 +223,12 @@
   #lobby{position:fixed;inset:0;z-index:100;background:radial-gradient(1200px 820px at 50% 28%,#31414a,#161d20 72%);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
   .lobby-box{width:min(450px,calc(100vw - 32px));max-width:100%;min-width:0;background:linear-gradient(180deg,#1e272c,#141b1f);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:16px 20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
   .logo-dice{text-align:center;font-size:42px;line-height:1;animation:dicetoss 2.2s ease-in-out infinite;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+  .logo-pic{filter:drop-shadow(0 0 16px rgba(255,255,255,.32)) drop-shadow(0 6px 14px rgba(0,0,0,.55))}
   /* ------- экран начальной загрузки ------- */
   #loader{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(950px 520px at 50% -60px,rgba(20,184,166,.30),transparent 62%),radial-gradient(760px 520px at 88% 96%,rgba(16,185,129,.16),transparent 62%),linear-gradient(180deg,#0c1823,#060f16 72%);transition:opacity .45s ease;animation:loaderAutoHide .5s ease 9s forwards}
   #loader.done{opacity:0;pointer-events:none}
   @keyframes loaderAutoHide{to{opacity:0;visibility:hidden}}
-  #loader .load-dice{width:84px;height:84px;animation:dicetoss 1.6s ease-in-out infinite;filter:drop-shadow(0 10px 22px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(45,212,191,.35))}
+  #loader .load-dice{width:112px;height:112px;animation:dicetoss 1.6s ease-in-out infinite;filter:drop-shadow(0 10px 22px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(45,212,191,.35))}
   #loader h1{font-size:30px;font-weight:900;letter-spacing:5px;color:#eef7f5;text-shadow:0 0 24px rgba(45,212,191,.35);text-transform:uppercase}
   #loaderStatus{color:#9fd8cb;font-size:13.5px;min-height:18px}
   .load-bar{width:220px;height:6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}
@@ -236,7 +237,7 @@
   /* ------- экран загрузки перед началом игры ------- */
   #gameLoading{position:fixed;inset:0;z-index:250;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(950px 520px at 50% -60px,rgba(20,184,166,.30),transparent 62%),radial-gradient(760px 520px at 88% 96%,rgba(16,185,129,.16),transparent 62%),linear-gradient(180deg,#0c1823,#060f16 72%);transition:opacity .45s ease}
   #gameLoading.show{display:flex}
-  #gameLoading .load-dice{width:72px;height:72px;animation:dicetoss 1.6s ease-in-out infinite;filter:drop-shadow(0 10px 22px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(45,212,191,.35))}
+  #gameLoading .load-dice{width:96px;height:96px;animation:dicetoss 1.6s ease-in-out infinite;filter:drop-shadow(0 10px 22px rgba(0,0,0,.55)) drop-shadow(0 0 22px rgba(45,212,191,.35))}
   #gameLoading h1{font-size:26px;font-weight:900;letter-spacing:5px;color:#eef7f5;text-shadow:0 0 24px rgba(45,212,191,.35);text-transform:uppercase}
   #gameLoading .load-status{color:#9fd8cb;font-size:13.5px}
   @keyframes dicetoss{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-8px) rotate(8deg)}}
@@ -268,7 +269,7 @@
   .user-sub{display:flex;align-items:center;gap:6px;font-size:11.5px;color:#8fa3ad;margin-top:1px}
   .dot-on{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 8px rgba(52,211,153,.9);display:inline-block}
   .menu-title{text-align:center;min-width:0}
-  .dice-logo{width:62px;height:62px;margin:0 auto 2px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(45,212,191,.35));animation:dicetoss 3.2s ease-in-out infinite}
+  .dice-logo{width:84px;height:84px;margin:0 auto 2px;filter:drop-shadow(0 8px 18px rgba(0,0,0,.55)) drop-shadow(0 0 18px rgba(45,212,191,.35));animation:dicetoss 3.2s ease-in-out infinite}
   .menu-title h1{font-size:clamp(30px,4.6vw,52px);font-weight:900;letter-spacing:6px;color:#eef7f5;text-shadow:0 0 26px rgba(45,212,191,.35),0 4px 16px rgba(0,0,0,.65);text-transform:uppercase;line-height:1.05}
   .menu-title .tag{color:#9fd8cf;font-size:12.5px;letter-spacing:2.5px;margin-top:5px;text-transform:uppercase}
   .gear-btn{justify-self:end;width:50px;height:50px;border-radius:50%;color:#cfe8e2;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -396,7 +397,7 @@
   @media (max-width:900px){
     .menu-panels{grid-template-columns:1fr}
     .menu-title h1{font-size:clamp(24px,6vw,36px);letter-spacing:3px}
-    .dice-logo{width:48px;height:48px}
+    .dice-logo{width:64px;height:64px}
   }
   @media (max-width:560px){
     .trade-panel{width:78%}
@@ -603,14 +604,14 @@
 <video id="introVideo" autoplay muted playsinline preload="auto" style="position:fixed;inset:0;width:100%;height:100%;object-fit:contain;z-index:400;background:#000"><source media="(max-width:820px)" src="zagruskatelephone.mp4" type="video/mp4"><source src="zagruska.mp4" type="video/mp4"></video>
 
 <div id="loader">
-  <div class="load-dice"><svg viewBox="0 0 64 64" width="100%" height="100%"><g transform="rotate(-8 32 32)"><rect x="10" y="10" width="44" height="44" rx="11" fill="#f2f6f7"/><rect x="10" y="10" width="44" height="44" rx="11" fill="none" stroke="#b9cdd4" stroke-width="2"/><circle cx="32" cy="20" r="4.6" fill="#e53935"/><circle cx="21" cy="31" r="4.6" fill="#263238"/><circle cx="43" cy="31" r="4.6" fill="#263238"/><circle cx="21" cy="44" r="4.6" fill="#263238"/><circle cx="43" cy="44" r="4.6" fill="#263238"/></g></svg></div>
+  <div class="load-dice"><img class="logo-pic" src="logo.png" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain;display:block"></div>
   <h1>Монополия</h1>
   <div class="load-bar"><div class="load-fill"></div></div>
   <div id="loaderStatus">Подключаемся к Telegram…</div>
 </div>
 
 <div id="gameLoading">
-  <div class="load-dice"><svg viewBox="0 0 64 64" width="100%" height="100%"><g transform="rotate(-8 32 32)"><rect x="10" y="10" width="44" height="44" rx="11" fill="#f2f6f7"/><rect x="10" y="10" width="44" height="44" rx="11" fill="none" stroke="#b9cdd4" stroke-width="2"/><circle cx="32" cy="20" r="4.6" fill="#e53935"/><circle cx="21" cy="31" r="4.6" fill="#263238"/><circle cx="43" cy="31" r="4.6" fill="#263238"/><circle cx="21" cy="44" r="4.6" fill="#263238"/><circle cx="43" cy="44" r="4.6" fill="#263238"/></g></svg></div>
+  <div class="load-dice"><img class="logo-pic" src="logo.png" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain;display:block"></div>
   <h1>Монополия</h1>
   <div class="load-bar"><div class="load-fill"></div></div>
   <div class="load-status">Начинаем игру…</div>
@@ -624,7 +625,7 @@
         <span><span class="user-name" id="topUserName">Игрок</span><span class="user-sub"><span class="dot-on"></span>Готов к игре</span></span>
       </button>
       <div class="menu-title">
-        <div class="dice-logo"><svg viewBox="0 0 64 64" width="100%" height="100%"><g transform="rotate(-8 32 32)"><rect x="10" y="10" width="44" height="44" rx="11" fill="#f2f6f7"/><rect x="10" y="10" width="44" height="44" rx="11" fill="none" stroke="#b9cdd4" stroke-width="2"/><circle cx="32" cy="20" r="4.6" fill="#e53935"/><circle cx="21" cy="31" r="4.6" fill="#263238"/><circle cx="43" cy="31" r="4.6" fill="#263238"/><circle cx="21" cy="44" r="4.6" fill="#263238"/><circle cx="43" cy="44" r="4.6" fill="#263238"/></g></svg></div>
+        <div class="dice-logo"><img class="logo-pic" src="logo.png" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain;display:block"></div>
         <h1>Монополия</h1>
         <div class="tag">Играйте • Общайтесь • Побеждайте</div>
       </div>
@@ -742,7 +743,7 @@
 
 <div id="waiting" style="display:none;position:fixed;inset:0;z-index:90;background:radial-gradient(950px 520px at 50% -60px,rgba(20,184,166,.28),transparent 62%),radial-gradient(760px 520px at 88% 96%,rgba(16,185,129,.16),transparent 62%),linear-gradient(180deg,#0c1823,#060f16 72%);align-items:center;justify-content:center;padding:16px;overflow-y:auto">
   <div class="lobby-box" style="width:min(440px,calc(100vw - 32px))">
-    <div style="display:flex;justify-content:center;margin-bottom:2px"><svg viewBox="0 0 64 64" width="46" height="46"><g transform="rotate(-8 32 32)"><rect x="10" y="10" width="44" height="44" rx="11" fill="#f2f6f7"/><rect x="10" y="10" width="44" height="44" rx="11" fill="none" stroke="#b9cdd4" stroke-width="2"/><circle cx="32" cy="20" r="4.6" fill="#e53935"/><circle cx="21" cy="31" r="4.6" fill="#263238"/><circle cx="43" cy="31" r="4.6" fill="#263238"/><circle cx="21" cy="44" r="4.6" fill="#263238"/><circle cx="43" cy="44" r="4.6" fill="#263238"/></g></svg></div>
+    <div style="display:flex;justify-content:center;margin-bottom:2px"><img class="logo-pic" src="logo.png" alt="" width="60" height="60" draggable="false" style="object-fit:contain;display:block"></div>
     <h1 style="font-size:24px;letter-spacing:2px">Комната <span id="waitCode">------</span></h1>
     <div class="lsub" id="waitRoomTitle">Онлайн-партия</div>
     <div id="waitList"></div>
@@ -762,7 +763,7 @@
 </div>
 
 <div class="topbar">
-  <div class="logo">🎲 <b>Монополия</b></div>
+  <div class="logo"><img class="logo-pic" src="logo.png" alt="" draggable="false" style="height:26px;width:26px;object-fit:contain;vertical-align:-8px;margin-right:5px"><b>Монополия</b></div>
   <div class="pot" id="potBox" title="Джекпот">🎰 1,000k</div>
   <div class="pot match-timer" id="matchTimerBox" title="Время партии (выплаты за круг отключатся после 20 минут)">🏁 0:00</div>
   <div class="sp"></div>
