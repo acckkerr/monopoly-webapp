@@ -844,12 +844,21 @@ function saveAvatarChoice(emoji){ try{ const k='mono_avatar_'+myUserKey(); if(em
 let myProfile={name:'',played:0,wins:0};
 function profileKey(){ try{ return myUserKey(); }catch(e){ return 'anon:local'; } }
 async function fetchMyProfile(){
-  try{ const r=await apiPost('/api/profile',{key:profileKey()}); if(r&&r.ok) myProfile={name:r.name||'',played:r.played||0,wins:r.wins||0}; }catch(e){}
+  let _local=''; try{ _local=localStorage.getItem('mono_name_'+profileKey())||''; }catch(e){}
+  try{
+    const r=await apiPost('/api/profile',{key:profileKey()});
+    if(r&&r.ok){
+      myProfile={name:r.name||_local,played:r.played||0,wins:r.wins||0};
+      if(r.name){ try{ localStorage.setItem('mono_name_'+profileKey(),r.name); }catch(e){} }
+      else if(_local){ saveMyName(_local); }
+    } else if(_local){ myProfile.name=_local; }
+  }catch(e){ if(_local) myProfile.name=_local; }
   return myProfile;
 }
 async function saveMyName(name){
   name=String(name||'').trim().slice(0,24); if(!name) return;
   myProfile.name=name;
+  try{ localStorage.setItem('mono_name_'+profileKey(),name); }catch(e){}
   try{ const r=await apiPost('/api/profile',{key:profileKey(),action:'name',name:name}); if(r&&r.ok) myProfile={name:r.name||name,played:r.played||0,wins:r.wins||0}; }catch(e){}
 }
 function saveCurrentNameFromInput(){ try{ const n=($('lbName').value||'').trim(); if(n) saveMyName(n); }catch(e){} }
