@@ -92,15 +92,27 @@ rooms_lock = threading.Lock()
 def _supabase_request(method, path, body=None, extra_headers=None):
     url = SUPABASE_URL + path
     data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
-    headers = {"apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Accept": "application/json"}
+    headers = {"apikey": SUPABASE_KEY, "Accept": "application/json"}
+    # Новые ключи Supabase (sb_...) принимаются только по заголовку apikey;
+    # Authorization: Bearer для них даёт 403. Legacy JWT (eyJ...) нужен и Bearer.
+    if not SUPABASE_KEY.startswith("sb_"):
+        headers["Authorization"] = "Bearer " + SUPABASE_KEY
     if data is not None:
         headers["Content-Type"] = "application/json"
     if extra_headers:
         headers.update(extra_headers)
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
-    with urllib.request.urlopen(req, timeout=6) as resp:
-        text = resp.read().decode("utf-8")
-        return json.loads(text) if text.strip() else None
+    try:
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            text = resp.read().decode("utf-8")
+            return json.loads(text) if text.strip() else None
+    except urllib.error.HTTPError as e:
+        body = ""
+        try:
+            body = e.read().decode("utf-8", "ignore")[:300]
+        except Exception:
+            pass
+        raise RuntimeError(f"HTTP {e.code} {body}") from e
 
 
 def _load_remote_doc(doc_id):
