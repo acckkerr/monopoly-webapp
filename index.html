@@ -379,7 +379,8 @@
   .mort-count{font-size:9px;font-weight:900;color:#fff;background:#b91c1c;border-radius:999px;padding:0 4px;line-height:14px;box-shadow:0 0 7px rgba(255,255,255,.55),0 1px 3px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.5)}
   .surrender-btn{margin-top:4px;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(69,10,10,.88);border:1px solid rgba(254,202,202,.65);color:#fecaca;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}
   .prof-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
-  .prof-ava{width:52px;height:52px;border-radius:50%;background:rgba(45,212,191,.16);border:2px solid rgba(45,212,191,.5);display:flex;align-items:center;justify-content:center;font-size:27px;flex:0 0 auto}
+  .prof-ava{width:52px;height:52px;border-radius:50%;background:rgba(45,212,191,.16);border:2px solid rgba(45,212,191,.5);display:flex;align-items:center;justify-content:center;font-size:27px;flex:0 0 auto;position:relative;overflow:hidden}
+  .prof-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
   .prof-stats{display:flex;gap:10px;margin:14px 0}
   .prof-stats>div{flex:1;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 4px}
   .prof-stats b{display:block;font-size:21px;line-height:1.1}
@@ -2787,9 +2788,14 @@ function updProfStats(){
   $('profPlayed').textContent=pl; $('profWins').textContent=wn;
   $('profWinrate').textContent=pl?Math.round(wn/pl*100)+'%':'—';
 }
+function setProfAvatar(desc){
+  const el=$('profAva'); if(!el||!desc) return;
+  if(desc.kind==='photo') el.innerHTML=avatarInnerHtml(desc);
+  else el.textContent=desc.emoji||'🦊';
+}
 function openProfile(){
   haptic('medium');
-  try{ const av=currentAvatarDesc(); $('profAva').textContent=loadAvatarChoice()||av.emoji||'🦊'; }catch(e){}
+  try{ setProfAvatar(currentAvatarDesc()); }catch(e){}
   $('profName').value=myProfile.name||$('lbName').value||'';
   $('profBind').textContent=profileKey().indexOf('tg:')===0?'Привязано к вашему Telegram-аккаунту':'Профиль хранится на этом устройстве';
   updProfStats();
@@ -2826,12 +2832,14 @@ function chooseAvatarEmoji(em){
   bindAvatarToServer({avatar_kind:'emoji',emoji:em});
 }
 $('topAva').addEventListener('click',e=>{ e.stopPropagation(); openProfile(); });
-$('profUsePhoto').addEventListener('click',()=>{
+$('profUsePhoto').addEventListener('click',async()=>{
   saveAvatarChoice(''); const d=currentAvatarDesc(); applyTopAvatar(d);
   try{ if(players&&players[0]){ applyPlayerAvatar(players[0],d); renderPlayers(); } }catch(e){}
-  try{ $('profAva').textContent=d.emoji||'🦊'; }catch(e){}
+  try{ setProfAvatar(d); }catch(e){}
   renderAvatarGrid(); haptic('medium');
-  const u=tgUserObj(); bindAvatarToServer({avatar_kind:'photo',photo_url:(u&&u.photo_url)||''});
+  const u=tgUserObj();
+  const av=await bindAvatarToServer(u&&u.photo_url?{avatar_kind:'photo',photo_url:u.photo_url}:{preserve_existing:true});
+  if(av){ syncTopFromServerAvatar(av); try{ setProfAvatar(av); }catch(e){} }
 });
 
 function showGameLoading(){
