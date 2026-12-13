@@ -1207,7 +1207,7 @@ function diceRent(i,diceSum){
   if(t.buildings>=5) return round50(base*57);
   if(t.buildings>0) return round50(base*[0,7.6,15.2,24.7,38][t.buildings]);
   if(owner && ownsAllGroup(owner,t.group)) return round50(base*2);
-  return round50(base);
+  return round50(t.price*0.10);
 }
 function unmortCost(t){ return (t.group==='red'||t.group==='games') ? Math.round(t.price*0.6) : unmortCost(t); }
 
@@ -2024,7 +2024,7 @@ function onTileClick(i){
       html+='<table class="renttable">'+rows+'<tr><td>Залог поля</td><td>'+fmt(Math.round(t.price/2))+'</td></tr><tr><td>Выкуп поля</td><td>'+fmt(unmortCost(t))+'</td></tr></table>';
     } else {
       html+='<table class="renttable">'+
-        '<tr><td>Аренда обычная</td><td>'+fmt(round50(base))+'</td></tr>'+
+        '<tr><td>Аренда обычная</td><td>'+fmt(round50(t.price*0.10))+'</td></tr>'+
         '<tr'+(t.buildings===1?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>1 филиал 🏠</td><td>'+fmt(round50(base*7.6))+'</td></tr>'+
         '<tr'+(t.buildings===2?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>2 филиала 🏠🏠</td><td>'+fmt(round50(base*15.2))+'</td></tr>'+
         '<tr'+(t.buildings===3?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>3 филиала 🏠🏠🏠</td><td>'+fmt(round50(base*24.7))+'</td></tr>'+
