@@ -347,6 +347,21 @@
   .trade-moneyfull .trade-money2 b{min-width:62px;text-align:right}
   .tp-moneylabel{flex:0 0 88px;white-space:nowrap;font-weight:700;font-size:12.5px;overflow:hidden;text-overflow:ellipsis}
   .trade-msg:empty{display:none}
+  .trade-heads{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:8px 0 4px}
+  .trade-head{display:flex;align-items:center;gap:9px;min-width:0}
+  .trade-ava{width:40px;height:40px;border-radius:50%;border:2px solid;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:22px;flex:0 0 auto}
+  .trade-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .trade-headname{font-weight:800;font-size:15px;white-space:nowrap}
+  .trade-headsub{color:#8fa3ad;font-size:12px}
+  .trade-entry{display:flex;align-items:center;gap:10px;padding:5px 0;min-width:0}
+  .trade-cashico{width:42px;height:28px;border-radius:7px;border:1.5px solid #4ade80;background:rgba(74,222,128,.14);color:#4ade80;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:15px;flex:0 0 auto}
+  .trade-tileico{width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:24px;flex:0 0 auto;background:rgba(255,255,255,.92);border-radius:9px}
+  .trade-tileico svg{width:34px;height:34px}
+  .trade-tileico img{max-width:36px;max-height:36px;object-fit:contain}
+  .trade-entry-main{display:flex;flex-direction:column;min-width:0}
+  .trade-entry-amt,.trade-entry-name{font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trade-entry-sub{color:#8fa3ad;font-size:12px}
+  .tp-pencil{color:#8fa3ad;font-size:12px}
   .trade-msg{min-height:16px;color:#fda4af;font-size:12px;margin-top:6px}
   .trade-panel .trprev{color:#cfe3dd;background:rgba(255,255,255,.06);border-radius:10px;margin-top:6px;padding:7px 10px;font-size:12.5px}
   .trade-btns{display:flex;gap:10px;margin-top:9px}
@@ -2113,12 +2128,15 @@ function tradePanelMoney(){
 function updateTradePanel(){
   const ts=state.tradeSelecting; if(!ts) return;
   const me=players[ts.meId], other=players[ts.otherId];
-  const chip=i=>'<span class="tchip"><span class="cdot" style="background:'+GROUPS[BOARD[i].group].color+'"></span>'+escapeHtml(BOARD[i].name)+(BOARD[i].mortgaged?' 🔒':'')+'</span>';
-  $('tpGiveChips').innerHTML=ts.give.length?ts.give.map(chip).join(''):'<span class="tempty">—</span>';
-  $('tpGetChips').innerHTML=ts.get.length?ts.get.map(chip).join(''):'<span class="tempty">—</span>';
+  const icoHtml=i=>TILE_IMGS[i]?'<img class="trade-tileico" src="'+escapeHtml(TILE_IMGS[i])+'" alt="" onerror="this.remove()">':'<span class="trade-tileico">'+(ICONS[TILE_ICONS[i]]||escapeHtml(BOARD[i].icon||''))+'</span>';
+  const cashEntry=amt=>'<div class="trade-entry"><span class="trade-cashico">$</span><span class="trade-entry-main"><span class="trade-entry-amt">'+fmt(amt)+' <span class="tp-pencil">✎</span></span><span class="trade-entry-sub">Наличные</span></span></div>';
+  const fieldEntry=i=>'<div class="trade-entry">'+icoHtml(i)+'<span class="trade-entry-main"><span class="trade-entry-name">'+escapeHtml(BOARD[i].name)+(BOARD[i].mortgaged?' 🔒':'')+'</span><span class="trade-entry-sub">'+fmt(BOARD[i].price)+'</span></span></div>';
   const m=tradePanelMoney();
+  $('tpGiveChips').innerHTML=cashEntry(m.gm)+ts.give.map(fieldEntry).join('');
+  $('tpGetChips').innerHTML=cashEntry(m.tm)+ts.get.map(fieldEntry).join('');
   $('tpGiveVal').textContent=fmt(m.gm); $('tpGetVal').textContent=fmt(m.tm);
-  $('tpPreview').innerHTML='После обмена: вы <b>'+money(me.balance-m.gm+m.tm)+'</b> • '+escapeHtml(other.name)+' <b>'+money(other.balance-m.tm+m.gm)+'</b>';
+  const gt=m.gm+ts.give.reduce((s,i)=>s+BOARD[i].price,0), tt=m.tm+ts.get.reduce((s,i)=>s+BOARD[i].price,0);
+  $('tpPreview').innerHTML='<span style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:16px">'+fmt(gt)+'</b><span style="color:#8fa3ad">Общая сумма</span><b style="font-size:16px">'+fmt(tt)+'</b></span>';
   $('tpGo').disabled=!(m.gm||m.tm||ts.give.length||ts.get.length);
 }
 function toggleTradeTile(i){
@@ -2149,11 +2167,16 @@ function startBoardTrade(me,other,cb){
   state.tradeSelecting={meId:me.id,otherId:other.id,give:[],get:[],cb:cb};
   const panel=document.createElement('div');
   panel.id='tradePanel'; panel.className='trade-panel glass';
+  const avHtml=p=>escapeHtml(p.avatar||'🦊')+(p.avatarUrl?'<img src="'+escapeHtml(p.avatarUrl)+'"'+(p.avatarFbUrl?' data-fb="'+escapeHtml(p.avatarFbUrl)+'"':'')+' alt="" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'');
   panel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3>🤝 Обмен с '+escapeHtml(other.name)+'</h3><button class="tbtn" id="tpCollapse" type="button" style="padding:4px 10px;flex:0 0 auto">Свернуть</button></div>'+
+    '<div class="trade-heads">'+
+    '<div class="trade-head"><span class="trade-ava" style="background:'+me.color+';border-color:'+me.color+'">'+avHtml(me)+'</span><span><span class="trade-headname" style="color:#38bdf8">Вы</span><br><span class="trade-headsub">предлагаете</span></span></div>'+
+    '<div class="trade-head"><span class="trade-ava" style="background:'+other.color+';border-color:'+other.color+'">'+avHtml(other)+'</span><span><span class="trade-headname" style="color:'+other.color+'">'+escapeHtml(other.name)+'</span><br><span class="trade-headsub">отдаёт</span></span></div>'+
+    '</div>'+
     '<div class="trade-hint">Тыкайте поля на доске: свои — в «Вы отдаёте», соперника — в «Вы получаете».</div>'+
     '<div class="trade-cols2">'+
-    '<div class="trade-side"><h4>Вы отдаёте</h4><div class="trade-chips" id="tpGiveChips"></div></div>'+
-    '<div class="trade-side"><h4>'+escapeHtml(other.name)+' отдаёт</h4><div class="trade-chips" id="tpGetChips"></div></div>'+
+    '<div class="trade-side"><div id="tpGiveChips"></div></div>'+
+    '<div class="trade-side"><div id="tpGetChips"></div></div>'+
     '</div><div class="trade-moneyfull">'+
     '<div class="trade-money2"><span class="tp-moneylabel">Отдаёте 💰</span><input type="range" id="tpGiveMoney" min="0" max="'+Math.max(0,Math.floor(me.balance/100)*100)+'" step="100" value="0"><b id="tpGiveVal">0k</b></div>'+
     '<div class="trade-money2"><span class="tp-moneylabel">Получаете 💰</span><input type="range" id="tpGetMoney" min="0" max="'+Math.max(0,Math.floor(other.balance/100)*100)+'" step="100" value="0"><b id="tpGetVal">0k</b></div>'+
