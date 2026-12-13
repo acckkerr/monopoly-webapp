@@ -2374,6 +2374,8 @@ function releaseExpiredMortgages(){
       renderTile(i); changed=true;
     }
   });
+  /* бейджи с обратным отсчётом на заложенных клетках обновляются сразу при смене раунда */
+  BOARD.forEach((t,i)=>{ if(t.mortgaged) renderTile(i); });
   if(changed){ renderPlayers(); scheduleBroadcast(true); }
 }
 function checkMortgageWarnings(){
