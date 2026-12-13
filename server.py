@@ -369,6 +369,21 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
 
+        if path == "/logo.png":
+            fpath = os.path.join(BASE_DIR, "logo.png")
+            if not os.path.exists(fpath):
+                return self.send_json({"error": "not_found"}, 404)
+            with open(fpath, "rb") as f:
+                body = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         if path in ("/", "/index.html"):
             fpath = os.path.join(BASE_DIR, "index.html")
             try:
