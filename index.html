@@ -1054,61 +1054,61 @@ async function findGame(){
 
 /* ================= Данные доски (40 полей) ================= */
 const GROUPS = {
-  pink:     {label:'Роскошь',      color:'#c93668', build:500},
-  orange:   {label:'Спорт',        color:'#fb8c00', build:700},
+  pink:     {label:'Роскошь',      color:'#c93668', build:600},
+  orange:   {label:'Спорт',        color:'#fb8c00', build:800},
   games:    {label:'Игры',         color:'#8d6e63', build:600, noBuild:true},
-  lightblue:{label:'Соцсети',      color:'#29b6f6', build:900},
+  lightblue:{label:'Соцсети',      color:'#29b6f6', build:1100},
   red:      {label:'Авто',         color:'#e53935', build:1000, noBuild:true},
-  blue:     {label:'Напитки',      color:'#1e88e5', build:1100},
-  green:    {label:'Авиакомпании', color:'#43a047', build:1200},
-  yellow:   {label:'Фастфуд',      color:'#fdd835', build:1300},
-  purple:   {label:'Отели',        color:'#8e24aa', build:1500},
-  premium:  {label:'Премиум',      color:'#546e7a', build:2000}
+  blue:     {label:'Напитки',      color:'#1e88e5', build:1300},
+  green:    {label:'Авиакомпании', color:'#43a047', build:1400},
+  yellow:   {label:'Фастфуд',      color:'#fdd835', build:1500},
+  purple:   {label:'Отели',        color:'#8e24aa', build:1800},
+  premium:  {label:'Премиум',      color:'#546e7a', build:2400}
 };
 function S(name,icon,price,group){ return {type:'street',name,icon,price,group,owner:null,buildings:0,mortgaged:false}; }
 function T(type,name,icon,extra){ return Object.assign({type,name,icon,owner:null,buildings:0,mortgaged:false},extra||{}); }
 
 const BOARD = [
   T('start','СТАРТ','🚀',{sub:'+2 000k'}),                                    // 0
-  S('CHANEL','♛',600,'pink'),                                                // 1
+  S('CHANEL','♛',800,'pink'),                                                // 1
   T('chance','ШАНС','❓'),                                                   // 2
-  S('BOSS','👔',600,'pink'),                                                 // 3
-  T('tax','НАЛОГ','💵',{amount:1500}),                                       // 4
-  S('Mercedes','☆',2000,'red'),                                             // 5
-  S('adidas','≡',1000,'orange'),                                             // 6
+  S('BOSS','👔',800,'pink'),                                                 // 3
+  T('tax','НАЛОГ','💵',{amount:2000}),                                       // 4
+  S('Mercedes','☆',2200,'red'),                                             // 5
+  S('adidas','≡',1200,'orange'),                                             // 6
   T('chance','ШАНС','❓'),                                                   // 7
-  S('PUMA','🐆',1000,'orange'),                                              // 8
-  S('LACOSTE','🐊',1200,'orange'),                                           // 9
+  S('PUMA','🐆',1200,'orange'),                                              // 8
+  S('LACOSTE','🐊',1400,'orange'),                                           // 9
   T('jail','ТЮРЬМА','🍩',{sub:'just visiting'}),                              // 10
-  S('Telegram','✈',1400,'lightblue'),                                        // 11
-  S('Rockstar','R★',1500,'games'),                                           // 12
-  S('YouTube','▶',1400,'lightblue'),                                       // 13
-  S('Twitter','𝕏',1600,'lightblue'),                                         // 14
-  S('AUDI','○○○○',2000,'red'),                                               // 15
-  S('Coca-Cola','🥤',1800,'blue'),                                           // 16
+  S('Telegram','✈',1600,'lightblue'),                                        // 11
+  S('Rockstar','R★',1800,'games'),                                           // 12
+  S('YouTube','▶',1600,'lightblue'),                                       // 13
+  S('Twitter','𝕏',1800,'lightblue'),                                         // 14
+  S('AUDI','○○○○',2200,'red'),                                               // 15
+  S('Coca-Cola','🥤',2000,'blue'),                                           // 16
   T('chest','КАЗНА','💰'),                                                   // 17
-  S('pepsi','🔵',1800,'blue'),                                               // 18
-  S('Fanta','🍊',2000,'blue'),                                               // 19
+  S('pepsi','🔵',2000,'blue'),                                               // 18
+  S('Fanta','🍊',2200,'blue'),                                               // 19
   T('jackpot','ДЖЕКПОТ','🎰'),                                               // 20
-  S('American Air','✈',2200,'green'),                                        // 21
+  S('American Air','✈',2400,'green'),                                        // 21
   T('chance','ШАНС','❓'),                                                   // 22
-  S('Lufthansa','🦅',2200,'green'),                                          // 23
-  S('British Air','🛫',2400,'green'),                                        // 24
-  S('Ford','🚗',2000,'red'),                                                 // 25
-  S('MAX Burger','🍔',2600,'yellow'),                                        // 26
-  S('Burger King','👑',2600,'yellow'),                                       // 27
-  S('ROVIO','🐤',1500,'games'),                                              // 28
-  S('KFC','🍗',2800,'yellow'),                                               // 29
+  S('Lufthansa','🦅',2400,'green'),                                          // 23
+  S('British Air','🛫',2600,'green'),                                        // 24
+  S('Ford','🚗',2200,'red'),                                                 // 25
+  S('MAX Burger','🍔',2800,'yellow'),                                        // 26
+  S('Burger King','👑',2800,'yellow'),                                       // 27
+  S('ROVIO','🐤',1800,'games'),                                              // 28
+  S('KFC','🍗',3000,'yellow'),                                               // 29
   T('gotojail','В тюрьму!','👮'),                                             // 30
-  S('Holiday Inn','H',3000,'purple'),                                        // 31
-  S('Radisson','ℛ',3000,'purple'),                                           // 32
+  S('Holiday Inn','H',3200,'purple'),                                        // 31
+  S('Radisson','ℛ',3200,'purple'),                                           // 32
   T('chest','КАЗНА','💰'),                                                   // 33
-  S('NOVOTEL','N',3200,'purple'),                                            // 34
-  S('LAND ROVER','🏔',2000,'red'),                                           // 35
-  T('luxury','РОСКОШЬ','💎',{amount:1000}),                                  // 36
-  S('Apple','🍎',3500,'premium'),                                            // 37
+  S('NOVOTEL','N',3400,'purple'),                                            // 34
+  S('LAND ROVER','🏔',2400,'red'),                                           // 35
+  T('luxury','РОСКОШЬ','💎',{amount:1500}),                                  // 36
+  S('Apple','🍎',4200,'premium'),                                            // 37
   T('chest','КАЗНА','💰'),                                                   // 38
-  S('NOKIA','📱',4000,'premium')                                             // 39
+  S('NOKIA','📱',4800,'premium')                                             // 39
 ];
 /* ================= SVG-иконки полей (viewBox 48x48) ================= */
 const ic=inner=>'<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+inner+'</svg>';
@@ -1199,14 +1199,14 @@ function groupTiles(g){ const out=[]; BOARD.forEach((t,i)=>{ if(t.group===g) out
 function ownsAllGroup(p,g){ return groupTiles(g).every(i=>BOARD[i].owner===p.id); }
 function diceRent(i){
   const t=BOARD[i]; if(t.type!=='street'||t.mortgaged||t.owner===null) return 0;
-  const base=Math.round(t.price*0.10); const owner=players[t.owner];
+  const base=Math.round(t.price*0.08); const owner=players[t.owner];
   if(GROUPS[t.group].noBuild){
     // Спецполя (авто/авиакомпании/игры): филиалов нет, аренда зависит от числа полей группы у владельца
     const n=groupTiles(t.group).filter(x=>BOARD[x].owner===t.owner).length;
     return base*Math.pow(2,Math.max(0,n-1));
   }
-  if(t.buildings>=5) return base*16;
-  if(t.buildings>0) return base*[1,3,5,7,9][t.buildings];
+  if(t.buildings>=5) return base*45;
+  if(t.buildings>0) return base*[0,6,12,20,30][t.buildings];
   if(owner && ownsAllGroup(owner,t.group)) return base*2;
   return base;
 }
@@ -1224,7 +1224,7 @@ function ownedBy(p){ const out=[]; BOARD.forEach((t,i)=>{ if(t.type==='street'&&
 
 /* ================= Состояние ================= */
 const state={current:0,round:1,pot:1000,over:false,started:false,mode:'bots',startedAt:null,builtThisTurn:false,builtStreetIdx:-1,builtGroup:null,buildRec:{}};
-const START_BALANCE=15000, PASS_START=2000, START_STOP_BONUS=1000, GAME_TIME_LIMIT_MS=20*60*1000, JAIL_FEE=500;
+const START_BALANCE=15000, PASS_START=2000, START_STOP_BONUS=1000, GAME_TIME_LIMIT_MS=20*60*1000, JAIL_FEE=750;
 function lapPayoutActive(){ return !state.startedAt || (Date.now()-state.startedAt)<GAME_TIME_LIMIT_MS; }
 
 /* ================= Утилиты ================= */
@@ -1682,7 +1682,7 @@ async function sendToJail(p){
   p.pos=10; p.inJail=true; p.jailAttempts=0;
   renderTokens(); renderPlayers();
   addLog('👮 попадает в тюрьму!',p);
-  if(!p.isBot) await showInfo('👮 В тюрьму!','Отправляйтесь прямо в тюрьму, не получая зарплату за круг. Выйти можно по дублю, за 500k или картой «Выход из тюрьмы».','Понятно');
+  if(!p.isBot) await showInfo('👮 В тюрьму!','Отправляйтесь прямо в тюрьму, не получая зарплату за круг. Выйти можно по дублю, за 750k или картой «Выход из тюрьмы».','Понятно');
 }
 /* returns: 'jailed'(ход окончен) | 'moved'(вышел и походил) */
 async function jailTurn(p){
@@ -1690,13 +1690,13 @@ async function jailTurn(p){
   if(p.jailCards>0){
     let use=false;
     if(p.isBot){ use=true; }
-    else { const v=await showChoice('⛓ Вы в тюрьме','Использовать карту «Выход из тюрьмы» ('+p.jailCards+' шт.)?',[{label:'🃏 Использовать карту',value:'card'},{label:'🎲 Бросить на дубль',value:'roll'},{label:'💵 Заплатить 500k',value:'pay',disabled:p.balance<JAIL_FEE}]); use=(v==='card'); if(v==='pay'){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; addLog('платит за выход из тюрьмы '+fmt(JAIL_FEE),p); renderPlayers(); return 'pay'; } if(v==='roll') return rollOutOfJail(p); }
+    else { const v=await showChoice('⛓ Вы в тюрьме','Использовать карту «Выход из тюрьмы» ('+p.jailCards+' шт.)?',[{label:'🃏 Использовать карту',value:'card'},{label:'🎲 Бросить на дубль',value:'roll'},{label:'💵 Заплатить '+fmt(JAIL_FEE),value:'pay',disabled:p.balance<JAIL_FEE}]); use=(v==='card'); if(v==='pay'){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=375; addLog('платит за выход из тюрьмы '+fmt(JAIL_FEE),p); renderPlayers(); return 'pay'; } if(v==='roll') return rollOutOfJail(p); }
     if(use){ p.jailCards--; p.inJail=false; p.jailAttempts=0; addLog('выходит из тюрьмы по карте 🃏',p); renderPlayers(); return 'card'; }
   }
-  if(p.isBot && p.balance>3000){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; addLog('платит '+fmt(JAIL_FEE)+' и выходит из тюрьмы',p); renderPlayers(); return 'pay'; }
+  if(p.isBot && p.balance>3000){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=375; addLog('платит '+fmt(JAIL_FEE)+' и выходит из тюрьмы',p); renderPlayers(); return 'pay'; }
   if(!p.isBot){
-    const v=await showChoice('⛓ Вы в тюрьме','Попытка №'+(p.jailAttempts+1)+'. Бросьте дубль, чтобы выйти ('+fmt(JAIL_FEE)+' — если не выйдет с 3-й попытки) или заплатите сразу.',[{label:'🎲 Бросить на дубль',value:'roll'},{label:'💵 Заплатить 500k',value:'pay',disabled:p.balance<JAIL_FEE}]);
-    if(v==='pay'){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; addLog('платит за выход из тюрьмы '+fmt(JAIL_FEE),p); renderPlayers(); return 'pay'; }
+    const v=await showChoice('⛓ Вы в тюрьме','Попытка №'+(p.jailAttempts+1)+'. Бросьте дубль, чтобы выйти ('+fmt(JAIL_FEE)+' — если не выйдет с 3-й попытки) или заплатите сразу.',[{label:'🎲 Бросить на дубль',value:'roll'},{label:'💵 Заплатить '+fmt(JAIL_FEE),value:'pay',disabled:p.balance<JAIL_FEE}]);
+    if(v==='pay'){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=375; addLog('платит за выход из тюрьмы '+fmt(JAIL_FEE),p); renderPlayers(); return 'pay'; }
   }
   return rollOutOfJail(p);
 }
@@ -1717,26 +1717,26 @@ async function rollOutOfJail(p){
 
 /* ================= Шанс и Казна ================= */
 const CHANCE_CARDS=[
-  {text:'Продлите страховку. Заплатите Банку 1,500k.',btn:'Заплатить 1,500k',fn:async p=>{ await payAmount(p,1500,null,'страховка'); }},
-  {text:'Возврат налога! Получите 500k.',btn:'Получить 500k',fn:async p=>{ addMoney(p,500); addLog('получает возврат налога 500k',p); }},
-  {text:'День рождения! Все игроки платят вам по 500k.',btn:'Собрать подарки 🎁',fn:async p=>{ for(const o of players){ if(o!==p&&o.alive) await payAmount(o,500,p,'день рождения'); if(state.over)break; } }},
-  {text:'Штраф за превышение скорости. Заплатите 200k.',btn:'Заплатить 200k',fn:async p=>{ await payAmount(p,200,null,'штраф'); }},
-  {text:'Вы выиграли в лотерею! Наследство: +1,000k.',btn:'Забрать 1,000k',fn:async p=>{ addMoney(p,1000); addLog('получает наследство 1,000k',p); }},
-  {text:'Ремонт: 300k за каждый филиал, 600k за отель.',btn:'Оплатить ремонт',fn:async p=>{ let sum=0; ownedBy(p).forEach(i=>{ const b=BOARD[i].buildings; sum+= b>=5?600:b*300; }); if(sum>0) await payAmount(p,sum,null,'ремонт'); else addLog('филиалов нет — ремонт бесплатный',p); }},
+  {text:'Продлите страховку. Заплатите Банку 2,000k.',btn:'Заплатить 2,000k',fn:async p=>{ await payAmount(p,2000,null,'страховка'); }},
+  {text:'Возврат налога! Получите 750k.',btn:'Получить 750k',fn:async p=>{ addMoney(p,750); addLog('получает возврат налога 750k',p); }},
+  {text:'День рождения! Все игроки платят вам по 750k.',btn:'Собрать подарки 🎁',fn:async p=>{ for(const o of players){ if(o!==p&&o.alive) await payAmount(o,750,p,'день рождения'); if(state.over)break; } }},
+  {text:'Штраф за превышение скорости. Заплатите 300k.',btn:'Заплатить 300k',fn:async p=>{ await payAmount(p,300,null,'штраф'); }},
+  {text:'Вы выиграли в лотерею! Наследство: +1,500k.',btn:'Забрать 1,500k',fn:async p=>{ addMoney(p,1500); addLog('получает наследство 1,500k',p); }},
+  {text:'Ремонт: половина стоимости каждого филиала, полная — за отель.',btn:'Оплатить ремонт',fn:async p=>{ let sum=0; ownedBy(p).forEach(i=>{ const b=BOARD[i].buildings; const bc=GROUPS[BOARD[i].group].build; sum+= b>=5?bc:(b>0?Math.round(bc/2)*b:0); }); if(sum>0) await payAmount(p,sum,null,'ремонт'); else addLog('филиалов нет — ремонт бесплатный',p); }},
   {text:'Идите в тюрьму. Не проходите через СТАРТ.',btn:'В тюрьму 👮',fn:async p=>{ await sendToJail(p); }},
   {text:'Карта «Выход из тюрьмы». Сохраните — пригодится!',btn:'Взять карту 🃏',fn:async p=>{ p.jailCards++; addLog('получает карту «Выход из тюрьмы» 🃏',p); renderPlayers(); }},
   {text:'Назад на 3 клетки.',btn:'Идём назад ↩',fn:async p=>{ await moveSteps(p,-3); }},
   {text:'Вперёд до ближайшей авиакомпании. Если поле чужое — двойная аренда авиакомпании.',btn:'Лететь ✈',fn:async p=>{ const targets=[21,23,24]; let to=targets.find(i=>i>p.pos); if(to===undefined){ to=targets[0]; } p._doubleRentOnce=true; await moveTo(p,to); }}
 ];
 const CHEST_CARDS=[
-  {text:'Банк выплачивает вам дивиденды: +1,000k.',btn:'Получить 1,000k',fn:async p=>{ addMoney(p,1000); addLog('получает дивиденды 1,000k',p); }},
-  {text:'Оплата врача: заплатите 500k.',btn:'Заплатить 500k',fn:async p=>{ await payAmount(p,500,null,'врач'); }},
-  {text:'Налог на роскошь: заплатите 1,000k.',btn:'Заплатить 1,000k',fn:async p=>{ await payAmount(p,1000,null,'налог'); }},
-  {text:'Продажа акций принесла +800k.',btn:'Забрать 800k',fn:async p=>{ addMoney(p,800); addLog('продаёт акции +800k',p); }},
-  {text:'Школьный фонд: каждый игрок платит вам по 300k.',btn:'Собрать взносы',fn:async p=>{ for(const o of players){ if(o!==p&&o.alive) await payAmount(o,300,p,'школьный фонд'); if(state.over)break; } }},
-  {text:'Ошибка банка в вашу пользу: +1,500k.',btn:'Забрать 1,500k',fn:async p=>{ addMoney(p,1500); addLog('банк ошибся в вашу пользу +1,500k',p); }},
+  {text:'Банк выплачивает вам дивиденды: +1,500k.',btn:'Получить 1,500k',fn:async p=>{ addMoney(p,1500); addLog('получает дивиденды 1,500k',p); }},
+  {text:'Оплата врача: заплатите 750k.',btn:'Заплатить 750k',fn:async p=>{ await payAmount(p,750,null,'врач'); }},
+  {text:'Налог на роскошь: заплатите 1,500k.',btn:'Заплатить 1,500k',fn:async p=>{ await payAmount(p,1500,null,'налог'); }},
+  {text:'Продажа акций принесла +1,200k.',btn:'Забрать 1,200k',fn:async p=>{ addMoney(p,1200); addLog('продаёт акции +1,200k',p); }},
+  {text:'Школьный фонд: каждый игрок платит вам по 450k.',btn:'Собрать взносы',fn:async p=>{ for(const o of players){ if(o!==p&&o.alive) await payAmount(o,450,p,'школьный фонд'); if(state.over)break; } }},
+  {text:'Ошибка банка в вашу пользу: +2,000k.',btn:'Забрать 2,000k',fn:async p=>{ addMoney(p,2000); addLog('банк ошибся в вашу пользу +2,000k',p); }},
   {text:'Карта «Выход из тюрьмы».',btn:'Взять карту 🃏',fn:async p=>{ p.jailCards++; addLog('получает карту «Выход из тюрьмы» 🃏',p); renderPlayers(); }},
-  {text:'Юбилей компании: +1,200k от акционеров.',btn:'Получить 1,200k',fn:async p=>{ addMoney(p,1200); addLog('получает юбилейные выплаты 1,200k',p); }}
+  {text:'Юбилей компании: +1,800k от акционеров.',btn:'Получить 1,800k',fn:async p=>{ addMoney(p,1800); addLog('получает юбилейные выплаты 1,800k',p); }}
 ];
 async function drawCard(p,kind){
   const deck=kind==='chance'?CHANCE_CARDS:CHEST_CARDS;
@@ -2004,7 +2004,7 @@ function onTileClick(i){
   let html='<h2><span class="picon">'+(TILE_IMGS[i]?'<img src="'+TILE_IMGS[i]+'" alt="" style="width:100%;height:auto;display:block" onerror="if(!this.dataset.r){this.dataset.r=1;setTimeout(function(el){el.src=el.src;},1500,this);}else{this.remove();}">':(ICONS[TILE_ICONS[i]]||t.icon))+'</span> '+escapeHtml(t.name)+'</h2>';
   if(t.type==='street'){
     const g=GROUPS[t.group], owner=t.owner!==null?players[t.owner]:null;
-    const base=Math.round(t.price*0.10);
+    const base=Math.round(t.price*0.08);
     html+='<div class="psub"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+g.color+';vertical-align:-1px"></span> Группа «'+g.label+'» • '+(owner?('Текущая аренда: <b>'+fmt(diceRent(i))+'</b>'):('Цена: <b>'+fmt(t.price)+'</b>'))+'</div>';
     if(g.noBuild){
       const n=groupTiles(t.group).length; let rows='';
@@ -2015,11 +2015,11 @@ function onTileClick(i){
       html+='<table class="renttable">'+
         '<tr><td>Аренда обычная</td><td>'+fmt(base)+'</td></tr>'+
         '<tr><td>Вся группа у владельца ×2</td><td>'+fmt(base*2)+'</td></tr>'+
-        '<tr'+(t.buildings===1?' style="background:#e8f5f3;font-weight:700"':'')+'><td>1 филиал 🏠</td><td>'+fmt(base*3)+'</td></tr>'+
-        '<tr'+(t.buildings===2?' style="background:#e8f5f3;font-weight:700"':'')+'><td>2 филиала 🏠🏠</td><td>'+fmt(base*5)+'</td></tr>'+
-        '<tr'+(t.buildings===3?' style="background:#e8f5f3;font-weight:700"':'')+'><td>3 филиала 🏠🏠🏠</td><td>'+fmt(base*7)+'</td></tr>'+
-        '<tr'+(t.buildings===4?' style="background:#e8f5f3;font-weight:700"':'')+'><td>4 филиала 🏠🏠🏠🏠</td><td>'+fmt(base*9)+'</td></tr>'+
-        '<tr'+(t.buildings>=5?' style="background:#e8f5f3;font-weight:700"':'')+'><td>Отель 🏨</td><td>'+fmt(base*16)+'</td></tr>'+
+        '<tr'+(t.buildings===1?' style="background:#e8f5f3;font-weight:700"':'')+'><td>1 филиал 🏠</td><td>'+fmt(base*6)+'</td></tr>'+
+        '<tr'+(t.buildings===2?' style="background:#e8f5f3;font-weight:700"':'')+'><td>2 филиала 🏠🏠</td><td>'+fmt(base*12)+'</td></tr>'+
+        '<tr'+(t.buildings===3?' style="background:#e8f5f3;font-weight:700"':'')+'><td>3 филиала 🏠🏠🏠</td><td>'+fmt(base*20)+'</td></tr>'+
+        '<tr'+(t.buildings===4?' style="background:#e8f5f3;font-weight:700"':'')+'><td>4 филиала 🏠🏠🏠🏠</td><td>'+fmt(base*30)+'</td></tr>'+
+        '<tr'+(t.buildings>=5?' style="background:#e8f5f3;font-weight:700"':'')+'><td>Отель 🏨</td><td>'+fmt(base*45)+'</td></tr>'+
         '<tr><td>Филиал стоит</td><td>'+fmt(g.build)+'</td></tr>'+
         '<tr><td>Залог</td><td>'+fmt(Math.round(t.price/2))+'</td></tr></table>';
     }
@@ -2603,7 +2603,7 @@ $('helpBtn').addEventListener('click',async()=>{
     'Покупайте бренды, собирайте цветовые группы — аренда ×2, а затем стройте филиалы 🏠 и отели 🏨.<br>'+
     'Авто 🚗 и игры 🎮 — спецполя: филиалов на них нет, аренда растёт с числом таких полей у владельца.<br>'+
     'Шанс ❓ и Казна 💰 — случайные карты. Налоги копятся в джекпот 🎰.<br>'+
-    'Дубль — ещё ход, три дубля — тюрьма ⛓. Из тюрьмы: дубль, 500k или карта.<br>'+
+    'Дубль — ещё ход, три дубля — тюрьма ⛓. Из тюрьмы: дубль, 750k или карта.<br>'+
     'Поле можно заложить за половину цены. Нет денег — распродавайте имущество, иначе банкротство 💸.<br>'+
     '🤝 В свой ход можно предложить другому игроку обмен: деньги и поля (поля с филиалами обменять нельзя; заложенные можно — после обмена они остаются заложенными 🔒). Боты оценивают сделку по ценности полей и групп.<br>'+
     'Побеждает последний оставшийся игрок.',
