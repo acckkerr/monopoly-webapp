@@ -16,7 +16,6 @@
   .topbar .logo b{background:linear-gradient(135deg,#ff512f,#dd2476);-webkit-background-clip:text;background-clip:text;color:transparent}
   .pot{background:#3a2b00;color:var(--gold);border:1px solid #8a6d1d;border-radius:20px;padding:4px 12px;font-weight:700;font-size:13px}
   .pot.overtime{color:#fda4af;border-color:#e53935;background:#3a0d12}
-  .roundchip{background:rgba(20,184,166,.14);color:#9fd8cb;border:1px solid rgba(94,234,212,.3);border-radius:20px;padding:4px 12px;font-weight:700;font-size:13px;white-space:nowrap}
   .round{color:#9db4bd;font-size:13px}
   .topbar .sp{flex:1}
   .tbtn{background:#37474f;color:#fff;border:1px solid #546e7a;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600}
@@ -625,7 +624,6 @@
   <div class="logo">🎲 <b>Монополия</b></div>
   <div class="pot" id="potBox" title="Джекпот">🎰 1,000k</div>
   <div class="pot match-timer" id="matchTimerBox" title="Время партии (выплаты за круг отключатся после 20 минут)">🏁 0:00</div>
-  <div class="roundchip" id="roundBox" title="Раунд">Раунд 1</div>
   <div class="sp"></div>
   <button class="tbtn" id="giveUpBtn" title="Сдаться">🏳️ Сдаться</button>
   <button class="tbtn" id="helpBtn" title="Правила">❓</button>
@@ -1222,7 +1220,7 @@ function diceRent(i,diceSum){
   if(owner && ownsAllGroup(owner,t.group)) return t.price*0.20;
   return t.price*0.10;
 }
-function unmortCost(t){ return (t.group==='red'||t.group==='games'||t.group==='pink') ? Math.round(t.price*0.6) : Math.round(t.price*0.55); }
+function unmortCost(t){ return Math.round(t.price*0.6); }
 
 /* ================= Игроки ================= */
 const PLAYER_COLORS=['#b32828','#0c56a3','#39883c','#d57700'];
@@ -2378,11 +2376,23 @@ function releaseExpiredMortgages(){
   });
   if(changed){ renderPlayers(); scheduleBroadcast(true); }
 }
+function checkMortgageWarnings(){
+  BOARD.forEach(t=>{
+    if(!t.mortgaged||t.owner===null||t.mortRound==null) return;
+    const left=15-(state.round-t.mortRound);
+    if(left===10||left===5){
+      const o=players[t.owner];
+      addLog('⏳ '+(o?escapeHtml(o.name):'Игрок')+': поле «'+escapeHtml(t.name)+'» заложено — осталось раундов на выкуп: '+left);
+    }
+  });
+}
 function advanceTurn(){
   if(state.over) return;
+  const prevRound=state.round;
   let n=state.current;
   do{ n=(n+1)%players.length; if(n===0) state.round++; }while(!players[n].alive);
   state.current=n;
+  if(state.round!==prevRound) checkMortgageWarnings();
   releaseExpiredMortgages();
   renderPlayers();
   setTimeout(()=>{ doTurn(); }, players[n].isBot?650:60);
@@ -2431,7 +2441,6 @@ function tickTurnTimer(){
       mt.title=over?'Выплаты за круг отключены (партия идёт больше 20 минут)':'Время партии (выплаты за круг отключатся после 20 минут)';
     } else { mt.textContent='🏁 0:00'; mt.classList.remove('overtime'); }
   }
-  const rb=$('roundBox'); if(rb) rb.textContent='Раунд '+state.round;
   let left=null;
   if(NET.mode==='guest'&&NET.turnLeftAt) left=NET.turnLeftAt.frozen?NET.turnLeftAt.val:Math.max(0,NET.turnLeftAt.val-Math.floor((Date.now()-NET.turnLeftAt.at)/1000));
   else if(state.turnDeadline&&state.started&&!state.over) left=Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000));
