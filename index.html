@@ -429,9 +429,7 @@
     .layout{flex-direction:column;align-items:center;padding:6px}
     .board-wrap{width:var(--board-w)}
     aside.players{width:var(--board-w);flex:none;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px;padding-bottom:2px}
-    .pcard{flex:0 0 auto;width:min(96px,max(72px,calc((var(--board-w) - 18px)/4)));height:124px;flex-direction:column;padding:7px 4px;min-width:0;text-align:center}
-    .pcard .ptexts{line-height:1.15}
-    .surrender-btn{font-size:9.5px;padding:2px 7px;margin-top:3px}
+    .pcard{flex:0 0 auto;width:min(96px,max(72px,calc((var(--board-w) - 18px)/4)));height:92px;flex-direction:column;padding:7px 4px;min-width:0;text-align:center}
     .pcard .avatar{width:30px;height:30px;font-size:15px;margin:0 auto 4px}
     .ptexts{text-align:center;flex:none;max-width:100%}
     .pcard .pname{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1506,12 +1504,6 @@ function renderPlayers(){
       '<div class="avatar">'+(p.alive?((p.avatar||'🦊')+(p.avatarUrl?'<img src="'+escapeHtml(p.avatarUrl)+'"'+(p.avatarFbUrl?' data-fb="'+escapeHtml(p.avatarFbUrl)+'"':'')+' alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'')):'💀')+'</div>'+
       '<div class="ptexts"><div class="pname">'+escapeHtml(p.name)+(p.isBot?'':' 👤')+'</div>'+
       '<div class="pmoney"><b>'+money(p.balance)+'</b></div></div>';
-    const _surrenderSeat=NET.mode==='guest'?NET.seat:(state.mode==='hotseat'?state.current:((players.find(x=>!x.isBot)||{}).id));
-    if(state.started&&!state.over&&p.alive&&p.id===_surrenderSeat){
-      const _sb=document.createElement('button'); _sb.type='button'; _sb.className='surrender-btn'; _sb.textContent='🏳️ Сдаться';
-      _sb.addEventListener('click',ev=>{ ev.stopPropagation(); giveUpClick(); });
-      d.appendChild(_sb);
-    }
     d.addEventListener('click',()=>openAssets(p));
     box.appendChild(d);
   });
@@ -2160,10 +2152,13 @@ function openAssets(p){
       /* trader определён выше */
       const canTradeWith=trader&&trader.alive&&!trader.isBot&&trader.id!==p.id&&p.alive;
       if(canTradeWith) html+='<button class="cbtn" id="assetsTradeOther" style="margin-top:12px;background:#7e57c2"'+(trader.id===state.current?'':' disabled')+'>🤝 Обменять с '+escapeHtml(p.name)+'</button>'+(trader.id===state.current?'':'<div class="psub" style="margin-top:6px">Обмен доступен только в ваш ход.</div>');
+      if(trader&&p.alive&&!p.isBot&&p.id===trader.id&&state.started&&!state.over) html+='<button class="cbtn red" id="assetsSurrender" style="margin-top:12px">🏳️ Сдаться</button>';
       html+='<button class="cbtn grey" id="popupClose" style="margin-top:8px">Закрыть</button>';
       box.innerHTML=html;
       popup.classList.add('show');
       box.querySelector('#popupClose').addEventListener('click',()=>{ popup.classList.remove('show'); resolve(); });
+      const surrBtn=box.querySelector('#assetsSurrender');
+      if(surrBtn) surrBtn.addEventListener('click',async()=>{ popup.classList.remove('show'); resolve(); await giveUpClick(); });
       /* общей кнопки «Предложить обмен» нет — только прямой обмен с этим игроком */
       const otherBtn=box.querySelector('#assetsTradeOther');
       if(otherBtn) otherBtn.addEventListener('click',async()=>{
