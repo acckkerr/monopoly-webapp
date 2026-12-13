@@ -30,10 +30,15 @@ import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, quote
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT", "8090"))
+# Внешняя база (Supabase, бесплатный тариф) вместо локальных JSON — переживает передеплои на Render.
+# Если env не заданы, сервер работает как раньше на локальных avatars.json/profiles.json.
+SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
+SUPABASE_KEY = (os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SUPABASE_KEY") or os.environ.get("SUPABASE_ANON_KEY") or "").strip()
+SUPABASE_ENABLED = bool(SUPABASE_URL and SUPABASE_KEY)
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LEN = 6
 
@@ -83,6 +88,53 @@ class Room:
 rooms = {}
 rooms_lock = threading.Lock()
 
+
+def _supabase_request(method, path, body=None, extra_headers=None):
+    url = SUPABASE_URL + path
+    data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
+    headers = {"apikey": SUPABASE_KEY, "Authorization": "Bearer " + SUPABASE_KEY, "Accept": "application/json"}
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    if extra_headers:
+        headers.update(extra_headers)
+    req = urllib.request.Request(url, data=data, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=6) as resp:
+        text = resp.read().decode("utf-8")
+        return json.loads(text) if text.strip() else None
+
+
+def _load_remote_doc(doc_id):
+    rows = _supabase_request("GET", "/rest/v1/mono_kv?select=data&id=eq." + quote(doc_id, safe=""))
+    if isinstance(rows, list) and rows and isinstance(rows[0].get("data"), dict):
+        return rows[0]["data"]
+    return {}
+
+
+def _save_remote_doc(doc_id, data):
+    _supabase_request("POST", "/rest/v1/mono_kv?on_conflict=id", [{"id": doc_id, "data": data}],
+                      {"Prefer": "resolution=merge-duplicates,return=minimal"})
+
+
+def _load_json_file(path):
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            return {str(k): v for k, v in data.items() if isinstance(v, dict)}
+    except Exception:
+        pass
+    return {}
+
+
+def _save_json_file(path, data):
+    try:
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False)
+        os.replace(tmp, path)
+    except Exception:
+        pass
+
 # --- аватары, привязанные к Telegram ID (сохраняются на диске) ---
 ALLOWED_EMOJIS = ["🦊", "🐼", "🦉", "🐸", "🐱", "🐶", "🦁", "🐵"]
 AVATARS_FILE = os.path.join(BASE_DIR, "avatars.json")
@@ -92,23 +144,25 @@ avatars = {}
 
 def load_avatars():
     global avatars
-    try:
-        with open(AVATARS_FILE, encoding="utf-8") as f:
-            data = json.load(f)
-        if isinstance(data, dict):
-            avatars = {str(k): v for k, v in data.items() if isinstance(v, dict)}
-    except Exception:
-        avatars = {}
+    if SUPABASE_ENABLED:
+        try:
+            avatars = {str(k): v for k, v in _load_remote_doc("avatars").items() if isinstance(v, dict)}
+            if not avatars:
+                avatars = _load_json_file(AVATARS_FILE)  # мягкая миграция старого локального файла
+            return
+        except Exception as e:
+            print(f"[storage] Supabase load avatars failed, fallback to file: {e}", flush=True)
+    avatars = _load_json_file(AVATARS_FILE)
 
 
 def save_avatars():
-    try:
-        tmp = AVATARS_FILE + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(avatars, f, ensure_ascii=False)
-        os.replace(tmp, AVATARS_FILE)
-    except Exception:
-        pass
+    if SUPABASE_ENABLED:
+        try:
+            _save_remote_doc("avatars", avatars)
+            return
+        except Exception as e:
+            print(f"[storage] Supabase save avatars failed, fallback to file: {e}", flush=True)
+    _save_json_file(AVATARS_FILE, avatars)
 
 
 load_avatars()
@@ -121,23 +175,25 @@ profiles_lock = threading.Lock()
 
 def load_profiles():
     global profiles
-    try:
-        with open(PROFILES_FILE, encoding="utf-8") as f:
-            data = json.load(f)
-        if isinstance(data, dict):
-            profiles = {str(k): v for k, v in data.items() if isinstance(v, dict)}
-    except Exception:
-        profiles = {}
+    if SUPABASE_ENABLED:
+        try:
+            profiles = {str(k): v for k, v in _load_remote_doc("profiles").items() if isinstance(v, dict)}
+            if not profiles:
+                profiles = _load_json_file(PROFILES_FILE)  # мягкая миграция старого локального файла
+            return
+        except Exception as e:
+            print(f"[storage] Supabase load profiles failed, fallback to file: {e}", flush=True)
+    profiles = _load_json_file(PROFILES_FILE)
 
 
 def save_profiles():
-    try:
-        tmp = PROFILES_FILE + ".tmp"
-        with open(tmp, "w", encoding="utf-8") as f:
-            json.dump(profiles, f, ensure_ascii=False)
-        os.replace(tmp, PROFILES_FILE)
-    except Exception:
-        pass
+    if SUPABASE_ENABLED:
+        try:
+            _save_remote_doc("profiles", profiles)
+            return
+        except Exception as e:
+            print(f"[storage] Supabase save profiles failed, fallback to file: {e}", flush=True)
+    _save_json_file(PROFILES_FILE, profiles)
 
 
 load_profiles()
