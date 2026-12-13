@@ -359,7 +359,6 @@
   .trade-entry-main{display:flex;flex-direction:column;min-width:0}
   .trade-entry-amt,.trade-entry-name{font-weight:800;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .trade-entry-sub{color:#8fa3ad;font-size:12px}
-  .tp-pencil{color:#8fa3ad;font-size:12px}
   .trade-msg{min-height:16px;color:#fda4af;font-size:12px;margin-top:6px}
   .trade-panel .trprev{color:#cfe3dd;background:rgba(255,255,255,.06);border-radius:10px;margin-top:6px;padding:7px 10px;font-size:12.5px}
   .trade-btns{display:flex;gap:10px;margin-top:9px}
@@ -2126,7 +2125,7 @@ function tradePanelMoney(){
 function updateTradePanel(){
   const ts=state.tradeSelecting; if(!ts) return;
   const me=players[ts.meId], other=players[ts.otherId];
-  const cashEntry=amt=>'<div class="trade-entry"><span class="trade-cashico">$</span><span class="trade-entry-main"><span class="trade-entry-amt">'+fmt(amt)+' <span class="tp-pencil">✎</span></span><span class="trade-entry-sub">Наличные</span></span></div>';
+  const cashEntry=amt=>'<div class="trade-entry"><span class="trade-cashico">$</span><span class="trade-entry-main"><span class="trade-entry-amt">'+fmt(amt)+'</span><span class="trade-entry-sub">Наличные</span></span></div>';
   const chip=i=>'<span class="tchip"><span class="cdot" style="background:'+GROUPS[BOARD[i].group].color+'"></span>'+escapeHtml(BOARD[i].name)+(BOARD[i].mortgaged?' 🔒':'')+' <span style="opacity:.72">'+fmt(BOARD[i].mortgaged?Math.round(BOARD[i].price/2):BOARD[i].price)+'</span></span>';
   const m=tradePanelMoney();
   $('tpGiveChips').innerHTML=cashEntry(m.gm)+'<div class="trade-chips">'+(ts.give.length?ts.give.map(chip).join(''):'<span class="tempty">—</span>')+'</div>';
