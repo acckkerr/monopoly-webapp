@@ -1809,7 +1809,7 @@ async function tryBuy(p,idx){
   if(p.balance>=t.price){
     if(p.isBot){ buy = p.balance > t.price + 700; }
     else {
-      const v=await showChoice(t.name+' — '+fmt(t.price),'',[
+      const v=await showChoice(t.name+' — покупаем?','Если вы откажетесь, то поле будет выставлено на аукцион.',[
         {label:'Купить за '+fmt(t.price),value:'buy'},
         {label:'Отклонить',value:'skip',cls:'grey'}
       ],{seat:p.id});
