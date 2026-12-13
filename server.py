@@ -338,6 +338,37 @@ class Handler(BaseHTTPRequestHandler):
             lobbies.sort(key=lambda r: r["created"], reverse=True)
             return self.send_json({"lobbies": lobbies})
 
+        if path == "/zagruska.mp4":
+            fpath = os.path.join(BASE_DIR, "zagruska.mp4")
+            if not os.path.exists(fpath):
+                return self.send_json({"error": "not_found"}, 404)
+            size = os.path.getsize(fpath)
+            range_hdr = self.headers.get("Range") or ""
+            start, end, status = 0, size - 1, 200
+            if range_hdr.startswith("bytes="):
+                try:
+                    lo, hi = range_hdr[6:].split("-", 1)
+                    start = int(lo) if lo else 0
+                    end = int(hi) if hi else size - 1
+                    status = 206
+                except Exception:
+                    start, end, status = 0, size - 1, 200
+            end = min(end, size - 1)
+            with open(fpath, "rb") as f:
+                f.seek(start)
+                body = f.read(end - start + 1)
+            self.send_response(status)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Accept-Ranges", "bytes")
+            if status == 206:
+                self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, size))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         if path in ("/", "/index.html"):
             fpath = os.path.join(BASE_DIR, "index.html")
             try:
