@@ -128,3 +128,30 @@ ngrok http 8090             # публичный HTTPS для Telegram
 (кнопка «Играть») или в BotFather кнопкой меню (`/setmenubutton`).
 
 Файлы онлайна: `server.py` (API + статика, порт по умолчанию 8090).
+
+## 💾 Постоянное хранение без платного диска (Supabase)
+
+Файлы `avatars.json` / `profiles.json` на бесплатном Render стираются при передеплое.
+Чтобы имена, статистика и привязки аватарков переживали передеплои, сервер умеет
+хранить их во внешней базе Supabase (бесплатный тариф), ходить туда по REST из
+стандартной библиотеки — зависимости по-прежнему не нужны:
+
+1. Создайте бесплатный проект на supabase.com.
+2. В SQL Editor выполните:
+   ```sql
+   create table if not exists public.mono_kv (
+     id text primary key,
+     data jsonb not null default '{}'::jsonb,
+     updated_at timestamptz not null default now()
+   );
+   alter table public.mono_kv enable row level security;
+   ```
+   Сервер ходит под `service_role`, который обходит RLS; клиенту ключи не отдаются.
+3. В Render → сервис → Environment добавьте:
+   - `SUPABASE_URL=https://<project-ref>.supabase.co`
+   - `SUPABASE_SERVICE_ROLE_KEY=<service role secret из Settings → API>`
+4. Сделайте редеплой. Если env не заданы, сервер работает по-старому на локальных
+   `avatars.json` / `profiles.json` (удобно для локальной разработки); при пустой
+   внешней базе старый локальный файл мягко подхватится и уведёт данные в базу при
+   следующем сохранении. Фото из Telegram кэшируются на диск лишь временно:
+   в базе хранится ссылка, сервер отдаёт её редиректом после передеплоя.
