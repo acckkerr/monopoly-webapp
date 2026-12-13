@@ -2127,12 +2127,13 @@ function updateTradePanel(){
   const ts=state.tradeSelecting; if(!ts) return;
   const me=players[ts.meId], other=players[ts.otherId];
   const cashEntry=amt=>'<div class="trade-entry"><span class="trade-cashico">$</span><span class="trade-entry-main"><span class="trade-entry-amt">'+fmt(amt)+' <span class="tp-pencil">✎</span></span><span class="trade-entry-sub">Наличные</span></span></div>';
-  const chip=i=>'<span class="tchip"><span class="cdot" style="background:'+GROUPS[BOARD[i].group].color+'"></span>'+escapeHtml(BOARD[i].name)+(BOARD[i].mortgaged?' 🔒':'')+'</span>';
+  const chip=i=>'<span class="tchip"><span class="cdot" style="background:'+GROUPS[BOARD[i].group].color+'"></span>'+escapeHtml(BOARD[i].name)+(BOARD[i].mortgaged?' 🔒':'')+' <span style="opacity:.72">'+fmt(BOARD[i].mortgaged?Math.round(BOARD[i].price/2):BOARD[i].price)+'</span></span>';
   const m=tradePanelMoney();
   $('tpGiveChips').innerHTML=cashEntry(m.gm)+'<div class="trade-chips">'+(ts.give.length?ts.give.map(chip).join(''):'<span class="tempty">—</span>')+'</div>';
   $('tpGetChips').innerHTML=cashEntry(m.tm)+'<div class="trade-chips">'+(ts.get.length?ts.get.map(chip).join(''):'<span class="tempty">—</span>')+'</div>';
   $('tpGiveVal').textContent=fmt(m.gm); $('tpGetVal').textContent=fmt(m.tm);
-  const gt=m.gm+ts.give.reduce((s,i)=>s+BOARD[i].price,0), tt=m.tm+ts.get.reduce((s,i)=>s+BOARD[i].price,0);
+  const effPrice=i=>BOARD[i].mortgaged?Math.round(BOARD[i].price/2):BOARD[i].price;
+  const gt=m.gm+ts.give.reduce((s,i)=>s+effPrice(i),0), tt=m.tm+ts.get.reduce((s,i)=>s+effPrice(i),0);
   $('tpPreview').innerHTML='<span style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:16px">'+fmt(gt)+'</b><span style="color:#8fa3ad">Общая сумма</span><b style="font-size:16px">'+fmt(tt)+'</b></span>';
   $('tpGo').disabled=!(m.gm||m.tm||ts.give.length||ts.get.length);
 }
