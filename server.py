@@ -338,8 +338,8 @@ class Handler(BaseHTTPRequestHandler):
             lobbies.sort(key=lambda r: r["created"], reverse=True)
             return self.send_json({"lobbies": lobbies})
 
-        if path == "/zagruska.mp4":
-            fpath = os.path.join(BASE_DIR, "zagruska.mp4")
+        if path in ("/zagruska.mp4", "/zagruskatelephone.mp4"):
+            fpath = os.path.join(BASE_DIR, path.lstrip("/"))
             if not os.path.exists(fpath):
                 return self.send_json({"error": "not_found"}, 404)
             size = os.path.getsize(fpath)
