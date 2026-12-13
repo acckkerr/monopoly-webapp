@@ -378,6 +378,13 @@
   .trade-panel.collapsed .trade-hint,.trade-panel.collapsed .trade-cols2,.trade-panel.collapsed .trprev{display:none}
   .mort-count{font-size:9px;font-weight:900;color:#fff;background:#b91c1c;border-radius:999px;padding:0 4px;line-height:14px;box-shadow:0 0 7px rgba(255,255,255,.55),0 1px 3px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.5)}
   .surrender-btn{margin-top:4px;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(69,10,10,.88);border:1px solid rgba(254,202,202,.65);color:#fecaca;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+  .prof-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .prof-ava{width:52px;height:52px;border-radius:50%;background:rgba(45,212,191,.16);border:2px solid rgba(45,212,191,.5);display:flex;align-items:center;justify-content:center;font-size:27px;flex:0 0 auto}
+  .prof-stats{display:flex;gap:10px;margin:14px 0}
+  .prof-stats>div{flex:1;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 4px}
+  .prof-stats b{display:block;font-size:21px;line-height:1.1}
+  .prof-stats span{font-size:11.5px;color:#9fd8cb}
+  body.lt .prof-stats>div{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.10)}
   @media (min-width:821px){
     .trade-panel .trade-money2 input[type=range]{flex:1;width:auto;min-width:0}
   }
@@ -740,6 +747,21 @@
   </div>
 </div>
 
+<div class="modal-ov" id="profileModal">
+  <div class="modal-box glass">
+    <div class="prof-head"><span class="prof-ava" id="profAva">🦊</span><div><h2 style="margin-top:0">Профиль</h2><div class="psub" id="profBind" style="margin-top:2px">Профиль игрока</div></div></div>
+    <label class="menu-label" for="profName">Имя</label>
+    <input class="menu-input" type="text" id="profName" maxlength="24" placeholder="Игрок" style="padding-right:14px">
+    <div class="prof-stats">
+      <div><b id="profPlayed">0</b><span>игр сыграно</span></div>
+      <div><b id="profWins">0</b><span>побед</span></div>
+      <div><b id="profWinrate">—</b><span>процент побед</span></div>
+    </div>
+    <button class="find-btn" id="profSave" type="button" style="text-transform:none;letter-spacing:.3px">Сохранить имя</button>
+    <div style="text-align:center;margin-top:8px"><button class="ghost-link" id="profClose" type="button">Закрыть</button></div>
+  </div>
+</div>
+
 <div class="modal-ov" id="avatarModal">
   <div class="modal-box glass">
     <h2>Аватар</h2>
@@ -829,6 +851,29 @@ function myUserKey(){
 }
 function loadAvatarChoice(){ try{ const v=localStorage.getItem('mono_avatar_'+myUserKey()); return AVATAR_OPTIONS.includes(v)?v:''; }catch(e){ return ''; } }
 function saveAvatarChoice(emoji){ try{ const k='mono_avatar_'+myUserKey(); if(emoji) localStorage.setItem(k,emoji); else localStorage.removeItem(k); }catch(e){} }
+/* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
+let myProfile={name:'',played:0,wins:0};
+function profileKey(){ try{ return myUserKey(); }catch(e){ return 'anon:local'; } }
+async function fetchMyProfile(){
+  try{ const r=await apiPost('/api/profile',{key:profileKey()}); if(r&&r.ok) myProfile={name:r.name||'',played:r.played||0,wins:r.wins||0}; }catch(e){}
+  return myProfile;
+}
+async function saveMyName(name){
+  name=String(name||'').trim().slice(0,24); if(!name) return;
+  myProfile.name=name;
+  try{ const r=await apiPost('/api/profile',{key:profileKey(),action:'name',name:name}); if(r&&r.ok) myProfile={name:r.name||name,played:r.played||0,wins:r.wins||0}; }catch(e){}
+}
+function saveCurrentNameFromInput(){ try{ const n=($('lbName').value||'').trim(); if(n) saveMyName(n); }catch(e){} }
+function recordProfilePlayed(gameId){
+  if(!gameId) return; const g='played:'+gameId;
+  if(NET._profPlayedGame===g) return; NET._profPlayedGame=g;
+  apiPost('/api/profile',{key:profileKey(),action:'result',gameId:String(gameId)}).then(r=>{ if(r&&r.ok) myProfile={name:r.name||myProfile.name,played:r.played||0,wins:r.wins||0}; }).catch(()=>{});
+}
+function recordProfileWin(gameId,won){
+  if(!won||!gameId) return; const g='win:'+gameId;
+  if(NET._profWinGame===g) return; NET._profWinGame=g;
+  apiPost('/api/profile',{key:profileKey(),action:'result',gameId:String(gameId),won:true}).then(r=>{ if(r&&r.ok) myProfile={name:r.name||myProfile.name,played:r.played||0,wins:r.wins||0}; }).catch(()=>{});
+}
 function currentAvatarDesc(){
   const u=tgUserObj(); const choice=loadAvatarChoice();
   if(choice) return {kind:'emoji',emoji:choice,tg_id:u&&u.id?String(u.id):''};
@@ -1100,7 +1145,7 @@ function applySnapshot(st){
   if(st.phase==='waiting'||(st.phase==='playing'&&!st.players)){ applyWaiting(st); return; }
   NET._inWaiting=false;
   $('waiting').style.display='none'; $('lobby').style.display='none';
-  if(!NET._gameShown){ NET._gameShown=true; showGameLoading(); }
+  if(!NET._gameShown){ NET._gameShown=true; showGameLoading(); recordProfilePlayed(st.startedAt); }
   state.mode='online'; state.started=true;
   players=st.players.map(m=>{
     const ex=players.find(x=>x.id===m.id); const np=ex||{};
@@ -1128,6 +1173,7 @@ function applySnapshot(st){
   }
   if(st.over&&!NET._overShown){
     NET._overShown=true;
+    recordProfileWin(st.startedAt,!!(players[NET.seat]&&st.winnerName&&players[NET.seat].name===st.winnerName));
     showInfo('🏆 Игра окончена','Победитель — <b>'+escapeHtml(st.winnerName||'')+'</b>!','Новая игра').then(()=>location.reload());
   }
 }
@@ -1145,6 +1191,7 @@ function startOnlineHostGame(seats,totalCount,roomMode){
   BOARD.forEach(t=>{ t.owner=null; t.buildings=0; t.mortgaged=false; });
   state.current=0; state.round=1; state.pot=1000; state.over=false; state.started=true;
   state.startedAt=Date.now(); state.buildRec={}; state.builtThisTurn=false; state.builtStreetIdx=-1; state.builtGroup=null;
+  recordProfilePlayed(state.startedAt);
   NET._inWaiting=false;
   $('waiting').style.display='none'; $('lobby').style.display='none';
   $('log').innerHTML=''; NET.hostLog=[];
@@ -1158,6 +1205,7 @@ function startOnlineHostGame(seats,totalCount,roomMode){
 async function onlineCreate(opts){
   opts=opts||{};
   const name=($('lbName').value||'').trim()||tgUserName()||'Игрок';
+  saveCurrentNameFromInput();
   const stEl=$('lbStatus'); if(stEl) stEl.textContent='Создаём комнату…';
   try{
     const res=await apiPost('/api/create',{name:name,count:opts.count||lbCount,title:opts.title||'',mode:opts.mode||'online',public:opts.public!==false,...myAvatarPayload()});
@@ -1173,6 +1221,7 @@ async function onlineCreate(opts){
 }
 async function onlineJoinCode(code){
   const name=($('lbName').value||'').trim()||tgUserName()||'Игрок';
+  saveCurrentNameFromInput();
   const stEl=$('lbStatus');
   if(!code||code.length!==6){ if(stEl) stEl.textContent='Введите код из 6 символов.'; return false; }
   if(stEl) stEl.textContent='Подключаемся…';
@@ -1848,6 +1897,7 @@ async function winGame(winner){
   if(state.over) return; state.over=true;
   const isHuman=winner&&!winner.isBot;
   NET.winnerName=winner?winner.name:null; scheduleBroadcast(true);
+  recordProfileWin(state.startedAt,!!(winner&&winner.id===0&&!winner.isBot));
   sendResultToBot({game:'monopoly',result:winner?('win:'+winner.name):'draw',round:state.round});
   await showInfo('🏆 Игра окончена',
     winner?('Победитель — <b>'+escapeHtml(winner.name)+'</b>!'+(isHuman?' 🎉 Поздравляем!':'')):'Ничья.',
@@ -2678,7 +2728,8 @@ document.querySelectorAll('#lbCount button').forEach(b=>b.addEventListener('clic
 }));
 $('lbNames').style.display='none';
 $('lbName').addEventListener('input',e=>{ $('topUserName').textContent=e.target.value.trim()||'Игрок'; });
-$('userChip').addEventListener('click',()=>{ $('lbName').focus(); $('lbName').select(); });
+$('lbName').addEventListener('change',e=>{ const n=e.target.value.trim(); if(n) saveMyName(n); });
+$('userChip').addEventListener('click',()=>openProfile());
 $('codeToggle').addEventListener('click',()=>{ const r=$('codeRow'); const show=r.style.display==='none'; r.style.display=show?'flex':'none'; if(show) $('lbCode').focus(); });
 /* --- публичные лобби --- */
 let pubRooms=[], pubFilter='all', pubShown=6, pubError=false;
@@ -2743,6 +2794,27 @@ $('crCreate').addEventListener('click',async()=>{ $('createModal').classList.rem
 $('gearBtn').addEventListener('click',()=>{ haptic('medium'); try{ document.querySelectorAll('#setTheme button').forEach(b=>b.classList.toggle('sel',b.dataset.th===(localStorage.getItem('mono_theme')||'dark'))); $('setApi').value=localStorage.getItem('mono_api')||''; }catch(e){} $('settingsModal').classList.add('show'); });
 $('setClose').addEventListener('click',()=>$('settingsModal').classList.remove('show'));
 $('settingsModal').addEventListener('click',e=>{ if(e.target.id==='settingsModal') $('settingsModal').classList.remove('show'); });
+function updProfStats(){
+  const pl=myProfile.played||0, wn=myProfile.wins||0;
+  $('profPlayed').textContent=pl; $('profWins').textContent=wn;
+  $('profWinrate').textContent=pl?Math.round(wn/pl*100)+'%':'—';
+}
+function openProfile(){
+  haptic('medium');
+  try{ const av=currentAvatarDesc(); $('profAva').textContent=loadAvatarChoice()||av.emoji||'🦊'; }catch(e){}
+  $('profName').value=myProfile.name||$('lbName').value||'';
+  $('profBind').textContent=profileKey().indexOf('tg:')===0?'Привязано к вашему Telegram-аккаунту':'Профиль хранится на этом устройстве';
+  updProfStats();
+  $('profileModal').classList.add('show');
+  fetchMyProfile().then(p=>{ if(p&&p.name) $('profName').value=p.name; updProfStats(); }).catch(()=>{});
+}
+$('profClose').addEventListener('click',()=>$('profileModal').classList.remove('show'));
+$('profileModal').addEventListener('click',e=>{ if(e.target.id==='profileModal') $('profileModal').classList.remove('show'); });
+$('profSave').addEventListener('click',async()=>{
+  const n=($('profName').value||'').trim();
+  if(n){ $('lbName').value=n; $('topUserName').textContent=n; await saveMyName(n); }
+  $('profileModal').classList.remove('show');
+});
 $('setSave').addEventListener('click',()=>{ try{ const api=($('setApi').value||'').trim(); if(api) localStorage.setItem('mono_api',api); else localStorage.removeItem('mono_api'); }catch(e){} $('settingsModal').classList.remove('show'); refreshLobbies(); });
 document.querySelectorAll('#setTheme button').forEach(b=>b.addEventListener('click',()=>{ document.querySelectorAll('#setTheme button').forEach(x=>x.classList.toggle('sel',x===b)); const t=b.dataset.th; try{ localStorage.setItem('mono_theme',t); }catch(e){} applyTheme(t); haptic('medium'); }));
 /* --- выбор аватарки --- */
@@ -2782,6 +2854,7 @@ function showGameLoading(){
 function startGame(){
   showGameLoading();
   const name1=($('lbName').value||'').trim()||tgUserName()||'Вы';
+  saveCurrentNameFromInput();
   players=[];
   if(lbMode==='bots'){
     players.push(makePlayer(0,name1,false));
@@ -2797,6 +2870,7 @@ function startGame(){
   applyPlayerAvatar(players[0],currentAvatarDesc());
   state.mode=lbMode; state.current=0; state.round=1; state.pot=1000; state.over=false; state.started=true;
   state.startedAt=Date.now(); state.buildRec={}; state.builtThisTurn=false; state.builtStreetIdx=-1; state.builtGroup=null;
+  recordProfilePlayed(state.startedAt);
   $('lobby').style.display='none';
   $('log').innerHTML='';
   renderAllTiles(); renderPlayers(); renderTokens();
@@ -2811,6 +2885,7 @@ $('waitStart').addEventListener('click',async()=>{ if($('waitStart').disabled) r
 $('waitLeave').addEventListener('click',()=>exitLobby());
 $('hostLeftOk').addEventListener('click',()=>location.reload());
 const tgName=tgUserName(); if(tgName){ $('lbName').value=tgName; $('topUserName').textContent=tgName; }
+fetchMyProfile().then(p=>{ if(p&&p.name){ $('lbName').value=p.name; $('topUserName').textContent=p.name; } }).catch(()=>{});
 applyTopAvatar();
 try{ const _tu=tgUserObj(); if(_tu&&_tu.id&&_tu.photo_url&&!loadAvatarChoice()){
   bindAvatarToServer({avatar_kind:'photo',photo_url:_tu.photo_url,preserve_existing:true}).then(av=>{ if(av) syncTopFromServerAvatar(av); else applyTopAvatar(); });
