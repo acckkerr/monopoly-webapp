@@ -1641,7 +1641,7 @@ async function playGuestDice(preset){
   if(diceAnimBusy){ diceQueued=preset; return; }
   diceAnimBusy=true;
   try{ await rollDiceAnim(preset); }
-  finally{ diceAnimBusy=false; if(diceQueued){ const q=diceQueued; diceQueued=null; playGuestDice(q); } }
+  finally{ diceAnimBusy=false; if(diceQueued){ const q=diceQueued; diceQueued=null; if(!q.ts||Date.now()-q.ts<4000) playGuestDice(q); } }
 }
 async function rollDiceAnim(preset){
   if(NET.mode!=='guest') timerSetPaused(1);
