@@ -513,6 +513,7 @@
           <button type="button" data-n="2">2</button>
           <button type="button" data-n="3">3</button>
           <button type="button" data-n="4" class="sel">4</button>
+          <button type="button" data-n="5">5</button>
         </div>
         <div id="lbNames" style="display:none"></div>
         <button class="find-btn" id="findBtn" type="button"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><circle cx="20" cy="20" r="11"/><line x1="28.5" y1="28.5" x2="41" y2="41"/></svg>Найти игру</button>
@@ -565,6 +566,7 @@
       <button type="button" data-n="2">2</button>
       <button type="button" data-n="3">3</button>
       <button type="button" data-n="4" class="sel">4</button>
+      <button type="button" data-n="5">5</button>
     </div>
     <label class="menu-label">Тип лобби</label>
     <div class="seg" id="crVis">
@@ -821,7 +823,7 @@ function applyWaiting(st){
   const wc=$('waitCode'); if(wc) wc.textContent=NET.code||'------';
   const wt=$('waitRoomTitle'); if(wt) wt.textContent=(st.title?st.title+' • ':'')+roomModeLabel(st.mode||NET.roomMode);
   const list=$('waitList');
-  if(list) list.innerHTML=st.seats.map(s=>'<div class="prow"><span class="waitava" style="background:'+PLAYER_COLORS[s.seat%4]+'">'+seatAvatarInner(s,PLAYER_AVATARS[s.seat%4])+'</span><span class="pn">'+escapeHtml(s.name)+(s.seat===0?' 👑':'')+(s.seat===NET.seat?' (вы)':'')+((st.mode||NET.roomMode)==='team'?(s.seat<2?' · команда 1':' · команда 2'):'')+'</span></div>').join('');
+  if(list) list.innerHTML=st.seats.map(s=>'<div class="prow"><span class="waitava" style="background:'+PLAYER_COLORS[s.seat%5]+'">'+seatAvatarInner(s,PLAYER_AVATARS[s.seat%5])+'</span><span class="pn">'+escapeHtml(s.name)+(s.seat===0?' 👑':'')+(s.seat===NET.seat?' (вы)':'')+((st.mode||NET.roomMode)==='team'?(s.seat<2?' · команда 1':' · команда 2'):'')+'</span></div>').join('');
   const full=st.seats.length>=(st.count||st.seats.length);
   const canStart=NET.mode==='host'&&(full||(st.mode||NET.roomMode)==='bots');
   const ws=$('waitStatus');
@@ -1226,12 +1228,12 @@ function diceRent(i,diceSum){
 function unmortCost(t){ return Math.round(t.price*0.6); }
 
 /* ================= Игроки ================= */
-const PLAYER_COLORS=['#b32828','#0c56a3','#39883c','#d57700'];
-const PLAYER_AVATARS=['🦊','🐼','🦉','🐸'];
+const PLAYER_COLORS=['#b32828','#0c56a3','#39883c','#d57700','#6a1fa2'];
+const PLAYER_AVATARS=['🦊','🐼','🦉','🐸','🐯'];
 const BOT_NAMES=['Lashyn','Матвей','Esteban','Johnson'];
 let players=[];
 function makePlayer(id,name,isBot){
-  return {id,name,color:PLAYER_COLORS[id%4],avatar:PLAYER_AVATARS[id%4],avatarUrl:'',avatarFbUrl:'',isBot,
+  return {id,name,color:PLAYER_COLORS[id%PLAYER_COLORS.length],avatar:PLAYER_AVATARS[id%PLAYER_AVATARS.length],avatarUrl:'',avatarFbUrl:'',isBot,
     balance:15000,pos:0,alive:true,inJail:false,jailAttempts:0,jailCards:0,props:0};
 }
 function ownedBy(p){ const out=[]; BOARD.forEach((t,i)=>{ if(t.type==='street'&&t.owner===p.id) out.push(i); }); return out; }
@@ -1599,11 +1601,11 @@ async function liquidate(p,need){
   return p.balance>=need;
 }
 function refreshPayModalButtons(){
-  if(state._payingPlayerId==null) return;
-  const payer=players[state._payingPlayerId]; if(!payer) return;
   const top=choiceStack[choiceStack.length-1];
-  if(!top||top.tag!=='pay') return;
-  document.querySelectorAll('#choiceBtns .cbtn').forEach(b=>{ if(b.textContent.includes('Заплатить')) b.disabled=payer.balance<(top.amount||0); });
+  if(!top||(top.tag!=='pay'&&top.tag!=='buy')) return;
+  const payer=top.tag==='pay'?players[state._payingPlayerId]:players[top.seat];
+  if(!payer) return;
+  document.querySelectorAll('#choiceBtns .cbtn').forEach(b=>{ if(b.textContent.includes('Заплатить')||b.textContent.includes('Купить за')) b.disabled=payer.balance<(top.amount||0); });
 }
 function totalBudget(p){
   let sum=p.balance;
@@ -1823,8 +1825,7 @@ async function tryBuy(p,idx){
     while(true){
       const v=await showChoice(t.name+' — покупаем?','Если вы откажетесь, то поле будет выставлено на аукцион.',[
         {label:'Купить за '+fmt(t.price),value:'buy',disabled:p.balance<t.price},
-        {label:'🏠 Продать филиал / поля',value:'sell',cls:'grey',localAction:'assets'},
-        {label:'Отклонить',value:'skip',cls:'grey'}
+        {label:'Аукцион',value:'skip',cls:'grey'}
       ],{seat:p.id,tag:'buy',amount:t.price});
       if(v==='buy'&&p.balance>=t.price){ buy=true; break; }
       if(v==='skip'){ buy=false; break; }
@@ -2543,7 +2544,7 @@ function renderPubLobbies(){
   const shown=rooms.slice(0,pubShown);
   list.innerHTML=shown.map(r=>{
     const full=r.seats.length>=r.count;
-    let avas=r.seats.map(s=>'<span class="pubava" style="background:'+PLAYER_COLORS[s.seat%4]+'" title="'+escapeHtml(s.name)+'">'+seatAvatarInner(s,PLAYER_AVATARS[s.seat%4])+'</span>').join('');
+    let avas=r.seats.map(s=>'<span class="pubava" style="background:'+PLAYER_COLORS[s.seat%5]+'" title="'+escapeHtml(s.name)+'">'+seatAvatarInner(s,PLAYER_AVATARS[s.seat%5])+'</span>').join('');
     for(let k=r.seats.length;k<r.count;k++) avas+='<span class="pubava ghost">'+ICO_PERSON+'</span>';
     const names=r.seats.map(s=>escapeHtml(s.name)).join(' • ');
     const mm=pubModeMeta(r.mode);
