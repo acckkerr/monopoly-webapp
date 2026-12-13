@@ -12,7 +12,7 @@
   body{font-family:'Segoe UI',system-ui,Arial,sans-serif;background:radial-gradient(1200px 820px at 50% 28%,#31414a,#161d20 72%);color:#fff;overflow-x:hidden}
   button{font-family:inherit;cursor:pointer}
   .topbar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#171e22;border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap}
-  .topbar .logo{font-weight:900;letter-spacing:2px;text-transform:uppercase;font-size:15px}
+  .topbar .logo{font-weight:900;letter-spacing:2px;text-transform:uppercase;font-size:15px;cursor:pointer}
   .topbar .logo b{background:linear-gradient(135deg,#ff512f,#dd2476);-webkit-background-clip:text;background-clip:text;color:transparent}
   .pot{background:#3a2b00;color:var(--gold);border:1px solid #8a6d1d;border-radius:20px;padding:4px 12px;font-weight:700;font-size:13px}
   .pot.overtime{color:#fda4af;border-color:#e53935;background:#3a0d12}
@@ -377,6 +377,7 @@
   .trade-btns{display:flex;gap:10px;margin-top:9px}
   .trade-panel.collapsed .trade-hint,.trade-panel.collapsed .trade-cols2,.trade-panel.collapsed .trprev{display:none}
   .mort-count{font-size:9px;font-weight:900;color:#fff;background:#b91c1c;border-radius:999px;padding:0 4px;line-height:14px;box-shadow:0 0 7px rgba(255,255,255,.55),0 1px 3px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.5)}
+  .surrender-btn{margin-top:4px;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(69,10,10,.88);border:1px solid rgba(254,202,202,.65);color:#fecaca;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}
   @media (min-width:821px){
     .trade-panel .trade-money2 input[type=range]{flex:1;width:auto;min-width:0}
   }
@@ -404,7 +405,6 @@
   }
   @media (max-width:560px){
     .trade-panel{width:78%}
-    .topbar .logo{display:none}
     .mode-grid{grid-template-columns:repeat(2,1fr)}
     .menu-bottom{grid-template-columns:1fr;gap:12px}
     .feat+.feat{border-left:none;border-top:1px solid rgba(255,255,255,.1);padding-top:12px}
@@ -429,7 +429,9 @@
     .layout{flex-direction:column;align-items:center;padding:6px}
     .board-wrap{width:var(--board-w)}
     aside.players{width:var(--board-w);flex:none;display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:6px;padding-bottom:2px}
-    .pcard{flex:0 0 auto;width:min(96px,max(72px,calc((var(--board-w) - 18px)/4)));height:92px;flex-direction:column;padding:7px 4px;min-width:0;text-align:center}
+    .pcard{flex:0 0 auto;width:min(96px,max(72px,calc((var(--board-w) - 18px)/4)));height:124px;flex-direction:column;padding:7px 4px;min-width:0;text-align:center}
+    .pcard .ptexts{line-height:1.15}
+    .surrender-btn{font-size:9.5px;padding:2px 7px;margin-top:3px}
     .pcard .avatar{width:30px;height:30px;font-size:15px;margin:0 auto 4px}
     .ptexts{text-align:center;flex:none;max-width:100%}
     .pcard .pname{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -653,7 +655,7 @@
           <button type="button" class="mode-card sel" data-mode="bots"><span class="mi" style="color:#c4b5fd"><svg viewBox="0 0 48 48"><line x1="24" y1="6" x2="24" y2="13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="5" r="2.6" fill="currentColor"/><rect x="7" y="13" width="34" height="27" rx="9" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="23" width="5" height="9" rx="2" fill="currentColor"/><rect x="39" y="23" width="5" height="9" rx="2" fill="currentColor"/><circle cx="17" cy="25" r="2.8" fill="#2ee6c8"/><circle cx="31" cy="25" r="2.8" fill="#2ee6c8"/><path d="M18 33h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>С ботами</button>
           <button type="button" class="mode-card" data-mode="hotseat"><span class="mi" style="color:#38bdf8"><svg viewBox="0 0 48 48"><rect x="14" y="5" width="20" height="38" rx="4" fill="rgba(56,189,248,.14)" stroke="currentColor" stroke-width="3"/><rect x="18" y="11" width="12" height="20" rx="2" fill="currentColor" opacity=".65"/><circle cx="24" cy="37" r="2.4" fill="currentColor"/></svg></span>На одном телефоне</button>
           <button type="button" class="mode-card" data-mode="online"><span class="mi" style="color:#38bdf8"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="rgba(56,189,248,.12)" stroke="currentColor" stroke-width="3"/><ellipse cx="24" cy="24" rx="8" ry="17" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 18h32M8 30h32" stroke="currentColor" stroke-width="2.4" fill="none"/></svg></span>Онлайн</button>
-          <button type="button" class="mode-card" data-mode="team" disabled><span class="mbadge">НОВИНКА</span><span class="mi"><svg viewBox="0 0 48 48"><circle cx="15" cy="17" r="6" fill="#38bdf8"/><path d="M4 40c1-8 5.5-12 11-12s10 4 11 12z" fill="#38bdf8"/><circle cx="34" cy="17" r="6" fill="#f472b6"/><path d="M23 40c1-8 5.5-12 11-12s10 4 11 12z" fill="#f472b6"/></svg></span>2 на 2</button>
+          <button type="button" class="mode-card" data-mode="team" disabled><span class="mbadge">В РАЗРАБОТКЕ</span><span class="mi"><svg viewBox="0 0 48 48"><circle cx="15" cy="17" r="6" fill="#38bdf8"/><path d="M4 40c1-8 5.5-12 11-12s10 4 11 12z" fill="#38bdf8"/><circle cx="34" cy="17" r="6" fill="#f472b6"/><path d="M23 40c1-8 5.5-12 11-12s10 4 11 12z" fill="#f472b6"/></svg></span>2 на 2</button>
         </div>
         <label class="menu-label">Количество игроков</label>
         <div class="seg" id="lbCount">
@@ -773,13 +775,11 @@
 </div>
 
 <div class="topbar">
-  <div class="logo"><img class="logo-pic" src="logo.png" alt="" draggable="false" style="height:26px;width:26px;object-fit:contain;vertical-align:-8px;margin-right:5px"><b>Монополия</b></div>
+  <div class="logo" title="В главное меню"><img class="logo-pic" src="logo.png" alt="" draggable="false" style="height:26px;width:26px;object-fit:contain;vertical-align:-8px;margin-right:5px"><b>Монополия</b></div>
   <div class="pot" id="potBox" title="Джекпот">🎰 1,000k</div>
   <div class="pot match-timer" id="matchTimerBox" title="Время партии (выплаты за круг отключатся после 20 минут)">🏁 0:00</div>
   <div class="sp"></div>
-  <button class="tbtn" id="giveUpBtn" title="Сдаться">🏳️ Сдаться</button>
   <button class="tbtn" id="helpBtn" title="Правила">❓</button>
-  <button class="tbtn" id="newBtn" title="Новая игра">↺</button>
 </div>
 
 <div class="layout">
@@ -992,6 +992,7 @@ function onHostLeft(st){
   haptic('medium');
 }
 function exitLobby(){
+  try{ sessionStorage.setItem('mono_skip_intro','1'); }catch(e){}
   NET._leftSent=true; NET._inWaiting=false;
   if((NET.mode==='host'||NET.mode==='guest')&&NET.code){
     apiPost('/api/leave',{code:NET.code,seat:NET.seat}).catch(()=>{}).finally(()=>location.reload());
@@ -1505,6 +1506,12 @@ function renderPlayers(){
       '<div class="avatar">'+(p.alive?((p.avatar||'🦊')+(p.avatarUrl?'<img src="'+escapeHtml(p.avatarUrl)+'"'+(p.avatarFbUrl?' data-fb="'+escapeHtml(p.avatarFbUrl)+'"':'')+' alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'')):'💀')+'</div>'+
       '<div class="ptexts"><div class="pname">'+escapeHtml(p.name)+(p.isBot?'':' 👤')+'</div>'+
       '<div class="pmoney"><b>'+money(p.balance)+'</b></div></div>';
+    const _surrenderSeat=NET.mode==='guest'?NET.seat:(state.mode==='hotseat'?state.current:((players.find(x=>!x.isBot)||{}).id));
+    if(state.started&&!state.over&&p.alive&&p.id===_surrenderSeat){
+      const _sb=document.createElement('button'); _sb.type='button'; _sb.className='surrender-btn'; _sb.textContent='🏳️ Сдаться';
+      _sb.addEventListener('click',ev=>{ ev.stopPropagation(); giveUpClick(); });
+      d.appendChild(_sb);
+    }
     d.addEventListener('click',()=>openAssets(p));
     box.appendChild(d);
   });
@@ -2829,12 +2836,10 @@ $('helpBtn').addEventListener('click',async()=>{
     'Побеждает последний оставшийся игрок.',
     'Понятно');
 });
-$('newBtn').addEventListener('click',async()=>{
-  const v=state.started&&!state.over?await showChoice('Новая игра?','Текущая партия будет сброшена.',[{label:'Да, заново',value:'yes'},{label:'Остаться',value:'no',cls:'grey'}]):'yes';
-  if(v==='yes') location.reload();
-});
-/* Обмен — по клику на карточку игрока; управление полями — там же и в попапе поля */
-$('giveUpBtn').addEventListener('click',async()=>{
+const _topLogo=document.querySelector('.topbar .logo');
+if(_topLogo) _topLogo.addEventListener('click',()=>exitLobby());
+/* Обмен и сдача — по клику в личную карточку игрока; управление полями — там же и в попапе поля */
+async function giveUpClick(){
   if(!state.started||state.over) return;
   if(NET.mode==='guest'){
     const v=await showChoice('🏳️ Сдаться?','Вы потеряете все поля и деньги, игра для вас закончится. Продолжить?',[
@@ -2847,7 +2852,7 @@ $('giveUpBtn').addEventListener('click',async()=>{
   const target=(state.mode==='hotseat')?players[state.current]:players.find(x=>!x.isBot);
   if(!target||!target.alive) return;
   await doSurrender(target);
-});
+}
 
 /* ================= Инициализация доски до старта ================= */
 buildBoard();
@@ -2870,6 +2875,12 @@ try{
 }catch(e){}
 /* Сначала заставное видео, затем экран загрузки: держим его минимум 1 секунду, потом плавно убираем */
 try{
+  if(sessionStorage.getItem('mono_skip_intro')==='1'){
+    sessionStorage.removeItem('mono_skip_intro');
+    const _v0=$('introVideo'); if(_v0)_v0.remove();
+    const _l0=$('loader'); if(_l0)_l0.remove();
+    throw 'skip-intro';
+  }
   const _stages=['Подключаемся к Telegram…','Строим игровое поле…','Загружаем логотипы брендов…','Почти готово…'];
   let _si=0; const _sel=$('loaderStatus'); let _loaderStarted=false;
   function startLoader(){
