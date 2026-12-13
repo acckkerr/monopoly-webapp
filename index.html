@@ -650,11 +650,7 @@
     </div>
     <div class="menu-panels">
       <section class="panel glass">
-        <label class="menu-label" for="lbName" style="margin-top:0">Ваше имя</label>
-        <div class="name-wrap">
-          <input class="menu-input" type="text" id="lbName" maxlength="24" placeholder="Игрок">
-          <svg class="pencil" viewBox="0 0 48 48" width="17" height="17"><path d="M33 7l8 8L18 38l-10 3 3-10z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M29 11l8 8" stroke="currentColor" stroke-width="3"/></svg>
-        </div>
+        <input type="hidden" id="lbName" maxlength="24">
         <label class="menu-label">Режимы игры</label>
         <div class="mode-grid" id="lbMode">
           <button type="button" class="mode-card sel" data-mode="bots"><span class="mi" style="color:#c4b5fd"><svg viewBox="0 0 48 48"><line x1="24" y1="6" x2="24" y2="13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="5" r="2.6" fill="currentColor"/><rect x="7" y="13" width="34" height="27" rx="9" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="23" width="5" height="9" rx="2" fill="currentColor"/><rect x="39" y="23" width="5" height="9" rx="2" fill="currentColor"/><circle cx="17" cy="25" r="2.8" fill="#2ee6c8"/><circle cx="31" cy="25" r="2.8" fill="#2ee6c8"/><path d="M18 33h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>С ботами</button>
@@ -752,6 +748,9 @@
     <div class="prof-head"><span class="prof-ava" id="profAva">🦊</span><div><h2 style="margin-top:0">Профиль</h2><div class="psub" id="profBind" style="margin-top:2px">Профиль игрока</div></div></div>
     <label class="menu-label" for="profName">Имя</label>
     <input class="menu-input" type="text" id="profName" maxlength="24" placeholder="Игрок" style="padding-right:14px">
+    <label class="menu-label">Аватар</label>
+    <div class="avatar-grid" id="profAvatarGrid"></div>
+    <button class="ghost-link" id="profUsePhoto" type="button" style="display:none;padding-left:0">Использовать фото из Telegram</button>
     <div class="prof-stats">
       <div><b id="profPlayed">0</b><span>игр сыграно</span></div>
       <div><b id="profWins">0</b><span>побед</span></div>
@@ -759,17 +758,6 @@
     </div>
     <button class="find-btn" id="profSave" type="button" style="text-transform:none;letter-spacing:.3px">Сохранить имя</button>
     <div style="text-align:center;margin-top:8px"><button class="ghost-link" id="profClose" type="button">Закрыть</button></div>
-  </div>
-</div>
-
-<div class="modal-ov" id="avatarModal">
-  <div class="modal-box glass">
-    <h2>Аватар</h2>
-    <div style="color:#8fa3ad;font-size:13px;line-height:1.55;margin-top:2px">Если вы вошли через Telegram, ваше фото привязывается к аккаунту и сохраняется на сервере.</div>
-    <button class="ghost-link" id="avatarUsePhoto" type="button" style="display:none;padding-left:0">Использовать фото из Telegram</button>
-    <label class="menu-label">Или выберите эмодзи</label>
-    <div class="avatar-grid" id="avatarGrid"></div>
-    <div style="text-align:center;margin-top:14px"><button class="ghost-link" id="avatarClose" type="button">Закрыть</button></div>
   </div>
 </div>
 
@@ -2806,6 +2794,7 @@ function openProfile(){
   $('profBind').textContent=profileKey().indexOf('tg:')===0?'Привязано к вашему Telegram-аккаунту':'Профиль хранится на этом устройстве';
   updProfStats();
   $('profileModal').classList.add('show');
+  renderAvatarGrid();
   fetchMyProfile().then(p=>{ if(p&&p.name) $('profName').value=p.name; updProfStats(); }).catch(()=>{});
 }
 $('profClose').addEventListener('click',()=>$('profileModal').classList.remove('show'));
@@ -2820,31 +2809,30 @@ document.querySelectorAll('#setTheme button').forEach(b=>b.addEventListener('cli
 /* --- выбор аватарки --- */
 function renderAvatarGrid(){
   const cur=currentAvatarDesc();
-  const g=$('avatarGrid'); g.innerHTML='';
+  const g=$('profAvatarGrid'); if(!g) return; g.innerHTML='';
   AVATAR_OPTIONS.forEach(em=>{
     const b=document.createElement('button'); b.type='button'; b.className='avatar-opt'+((cur.kind==='emoji'&&cur.emoji===em)?' sel':''); b.textContent=em;
     b.addEventListener('click',()=>chooseAvatarEmoji(em));
     g.appendChild(b);
   });
-  const u=tgUserObj(); $('avatarUsePhoto').style.display=(u&&u.photo_url)?'block':'none';
+  const u=tgUserObj(); $('profUsePhoto').style.display=(u&&u.photo_url)?'block':'none';
 }
 async function bindAvatarToServer(payload){ const u=tgUserObj(); if(!(u&&u.id)) return null; try{ const r=await apiPost('/api/avatar/set',Object.assign({tg_id:String(u.id)},payload)); return r&&r.avatar?r.avatar:null; }catch(e){ return null; } }
 function chooseAvatarEmoji(em){
   saveAvatarChoice(em); const d=currentAvatarDesc(); applyTopAvatar(d);
+  try{ $('profAva').textContent=em; }catch(e){}
   try{ if(players&&players[0]){ applyPlayerAvatar(players[0],d); renderPlayers(); } }catch(e){}
   renderAvatarGrid(); haptic('medium');
   bindAvatarToServer({avatar_kind:'emoji',emoji:em});
 }
-function openAvatarPicker(){ renderAvatarGrid(); $('avatarModal').classList.add('show'); }
-$('topAva').addEventListener('click',e=>{ e.stopPropagation(); haptic('medium'); openAvatarPicker(); });
-$('avatarUsePhoto').addEventListener('click',()=>{
+$('topAva').addEventListener('click',e=>{ e.stopPropagation(); openProfile(); });
+$('profUsePhoto').addEventListener('click',()=>{
   saveAvatarChoice(''); const d=currentAvatarDesc(); applyTopAvatar(d);
   try{ if(players&&players[0]){ applyPlayerAvatar(players[0],d); renderPlayers(); } }catch(e){}
+  try{ $('profAva').textContent=d.emoji||'🦊'; }catch(e){}
   renderAvatarGrid(); haptic('medium');
   const u=tgUserObj(); bindAvatarToServer({avatar_kind:'photo',photo_url:(u&&u.photo_url)||''});
 });
-$('avatarClose').addEventListener('click',()=>$('avatarModal').classList.remove('show'));
-$('avatarModal').addEventListener('click',e=>{ if(e.target.id==='avatarModal') $('avatarModal').classList.remove('show'); });
 
 function showGameLoading(){
   const l=$('gameLoading'); if(!l) return;
