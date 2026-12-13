@@ -46,7 +46,7 @@ class Room:
     def __init__(self, code, count, host_name, title=None, mode="online", public=True, avatar=None):
         self.code = code
         self.mode = mode if mode in ("online", "team", "bots") else "online"
-        self.count = 4 if self.mode == "team" else max(2, min(4, int(count or 4)))
+        self.count = 4 if self.mode == "team" else max(2, min(5, int(count or 4)))
         self.title = ((title or "").strip()[:40]) or ("Лобби " + (host_name or "Игрок")[:24])
         self.public = bool(public)
         self.phase = "waiting"
