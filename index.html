@@ -354,6 +354,7 @@
   .trade-panel .trprev{color:#cfe3dd;background:rgba(255,255,255,.06);border-radius:10px;margin-top:6px;padding:7px 10px;font-size:12.5px}
   .trade-btns{display:flex;gap:10px;margin-top:9px}
   .trade-panel.collapsed .trade-hint,.trade-panel.collapsed .trade-cols2,.trade-panel.collapsed .trprev{display:none}
+  .mort-count{font-size:9px;font-weight:900;color:#fff;background:#b91c1c;border-radius:999px;padding:0 4px;line-height:14px}
   @media (min-width:821px){
     .trade-panel .trade-money2 input[type=range]{flex:1;width:auto;min-width:0}
   }
@@ -792,7 +793,7 @@ function snapshotState(){
   return {
     phase:'playing',
     players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,avatarUrl:p.avatarUrl||'',avatarFbUrl:p.avatarFbUrl||'',ping:(p._ping!=null?p._ping:null),isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
-    board:BOARD.map(t=>({owner:t.owner,buildings:t.buildings,mortgaged:t.mortgaged})),
+    board:BOARD.map(t=>({owner:t.owner,buildings:t.buildings,mortgaged:t.mortgaged,mortRound:(t.mortRound!=null?t.mortRound:null)})),
     current:state.current, round:state.round, pot:state.pot, over:state.over, builtTurn:!!state.builtThisTurn,
     builtStreetIdx:(state.builtStreetIdx!=null?state.builtStreetIdx:-1), builtGroup:state.builtGroup||null, buildRec:state.buildRec||{}, startedAt:state.startedAt||null,
     turnLeft:state.turnDeadline?Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000)):(state._pausedLeft!=null?Math.ceil(state._pausedLeft/1000):null),
@@ -948,7 +949,7 @@ function applySnapshot(st){
     if(np._tokenEl===undefined) np._tokenEl=null;
     return np;
   });
-  st.board.forEach((b,i)=>{ BOARD[i].owner=b.owner; BOARD[i].buildings=b.buildings; BOARD[i].mortgaged=b.mortgaged; });
+  st.board.forEach((b,i)=>{ BOARD[i].owner=b.owner; BOARD[i].buildings=b.buildings; BOARD[i].mortgaged=b.mortgaged; BOARD[i].mortRound=(b.mortRound!=null?b.mortRound:null); });
   state.current=st.current; state.round=st.round; state.pot=st.pot; state.over=st.over; state.builtThisTurn=!!st.builtTurn;
   state.builtStreetIdx=(st.builtStreetIdx!=null?st.builtStreetIdx:-1); state.builtGroup=st.builtGroup||null; state.buildRec=st.buildRec||{}; if(st.startedAt) state.startedAt=st.startedAt;
   state.turnDeadlineSeat=(st.turnSeat!=null?st.turnSeat:null);
@@ -1052,14 +1053,14 @@ async function findGame(){
 /* ================= Данные доски (40 полей) ================= */
 const GROUPS = {
   pink:     {label:'Роскошь',      color:'#c93668', build:500},
-  orange:   {label:'Спорт',        color:'#fb8c00', build:700},
+  orange:   {label:'Спорт',        color:'#fb8c00', build:500},
   games:    {label:'Игры',         color:'#8d6e63', build:600, noBuild:true},
-  lightblue:{label:'Соцсети',      color:'#29b6f6', build:900},
+  lightblue:{label:'Соцсети',      color:'#29b6f6', build:750},
   red:      {label:'Авто',         color:'#e53935', build:1000, noBuild:true},
-  blue:     {label:'Напитки',      color:'#1e88e5', build:1100},
-  green:    {label:'Авиакомпании', color:'#43a047', build:1200},
-  yellow:   {label:'Фастфуд',      color:'#fdd835', build:1300},
-  purple:   {label:'Отели',        color:'#8e24aa', build:1500},
+  blue:     {label:'Напитки',      color:'#1e88e5', build:1000},
+  green:    {label:'Авиакомпании', color:'#43a047', build:1250},
+  yellow:   {label:'Фастфуд',      color:'#fdd835', build:1500},
+  purple:   {label:'Отели',        color:'#8e24aa', build:1750},
   premium:  {label:'Премиум',      color:'#546e7a', build:2000}
 };
 function S(name,icon,price,group){ return {type:'street',name,icon,price,group,owner:null,buildings:0,mortgaged:false}; }
@@ -1277,9 +1278,10 @@ function buildBoard(){
   });
 }
 function tileEl(i){ return document.querySelector('.tile[data-idx="'+i+'"]'); }
-const STAR_ICON='<svg viewBox="0 0 24 24" class="bldic" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="#ffd54f" stroke="#8d6d00" stroke-width="1.4" stroke-linejoin="round"/></svg>';
-const HOTEL_ICON='<svg viewBox="0 0 24 24" class="bldic" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="1.5" fill="#263238"/><rect x="9" y="6" width="2.6" height="3" fill="#ffd54f"/><rect x="12.4" y="6" width="2.6" height="3" fill="#ffd54f"/><rect x="9" y="11" width="2.6" height="3" fill="#ffd54f"/><rect x="12.4" y="11" width="2.6" height="3" fill="#ffd54f"/><rect x="10.6" y="17" width="2.8" height="4" fill="#ffd54f"/></svg>';
-const LOCK_ICON='<svg viewBox="0 0 24 24" class="bldic" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2" fill="#fff" stroke="#263238" stroke-width="1.6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="#263238" stroke-width="2.2"/><circle cx="12" cy="15" r="1.8" fill="#263238"/></svg>';
+const STAR_ICON='<svg viewBox="0 0 24 24" class="bldic" aria-hidden="true"><defs><linearGradient id="bic-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe082"/><stop offset=".55" stop-color="#ffc61a"/><stop offset="1" stop-color="#e69500"/></linearGradient></defs><path d="M12 2.2l2.8 5.9 6.5.8-4.8 4.4 1.3 6.4L12 16.6l-5.8 3.1 1.3-6.4L2.7 8.9l6.5-.8z" fill="url(#bic-s)" stroke="#92400e" stroke-width="1.1" stroke-linejoin="round"/><path d="M12 4.4l1.8 3.9-1.8 6.9-1.8-6.9z" fill="#fff3bf" opacity=".8"/></svg>';
+const HOTEL_ICON='<svg viewBox="0 0 24 24" class="bldic" aria-hidden="true"><defs><linearGradient id="bic-h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#607d9b"/><stop offset="1" stop-color="#263238"/></linearGradient><linearGradient id="bic-hr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef5350"/><stop offset="1" stop-color="#b71c1c"/></linearGradient></defs><path d="M4 21V10l8-5.5L20 10v11z" fill="url(#bic-h)" stroke="#10202b" stroke-width="1.1" stroke-linejoin="round"/><path d="M3 10.2L12 4l9 6.2-2.2 2.3L12 7.6l-6.8 4.9z" fill="url(#bic-hr)"/><rect x="6.6" y="11" width="2.6" height="3" rx=".6" fill="#ffd54f"/><rect x="10.7" y="11" width="2.6" height="3" rx=".6" fill="#ffd54f"/><rect x="14.8" y="11" width="2.6" height="3" rx=".6" fill="#ffd54f"/><rect x="6.6" y="15.4" width="2.6" height="3" rx=".6" fill="#ffe082"/><rect x="14.8" y="15.4" width="2.6" height="3" rx=".6" fill="#ffe082"/><rect x="10.7" y="17.4" width="2.6" height="3.6" rx=".8" fill="#ffb300" stroke="#7c4a03" stroke-width=".7"/></svg>';
+const LOCK_ICON='<svg viewBox="0 0 24 24" class="bldic" aria-hidden="true"><defs><linearGradient id="bic-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd54f"/><stop offset="1" stop-color="#b45309"/></linearGradient></defs><path d="M8.2 10.5V7.2a3.8 3.8 0 0 1 7.6 0v3.3" fill="none" stroke="#8d6d00" stroke-width="2.6"/><rect x="4.6" y="10" width="14.8" height="10.4" rx="2.6" fill="url(#bic-l)" stroke="#7c4a03" stroke-width="1.1"/><rect x="6.4" y="11.6" width="5" height="2.2" rx="1.1" fill="#ffffff" opacity=".55"/><circle cx="12" cy="14.8" r="1.7" fill="#5d3a00"/><rect x="11.2" y="14.8" width="1.6" height="2.8" rx=".8" fill="#5d3a00"/></svg>';
+function mortRoundsLeft(t){ return t.mortRound==null?15:Math.max(0,15-(state.round-t.mortRound)); }
 function renderTile(i){
   const t=BOARD[i], el=tileEl(i); if(!el) return;
   el.classList.toggle('mortgaged',!!t.mortgaged);
@@ -1289,14 +1291,14 @@ function renderTile(i){
     if(t.owner===null) stripEl.textContent=stripFmt(t.price);
     else if(t.mortgaged){
       const o=tileXY(i).o;
-      stripEl.innerHTML=(o==='ot-left'?'<span style="display:inline-block;transform:rotate(180deg)">🔒</span>':(o==='ot-right'?'<span style="display:inline-block;transform:rotate(-90deg)">🔒</span>':'🔒'));
+      stripEl.innerHTML=(o==='ot-left'?'<span style="display:inline-block;transform:rotate(180deg)">🔒 '+mortRoundsLeft(t)+'</span>':(o==='ot-right'?'<span style="display:inline-block;transform:rotate(-90deg)">🔒 '+mortRoundsLeft(t)+'</span>':'🔒 '+mortRoundsLeft(t)));
     }
     else stripEl.textContent=stripFmt(diceRent(i));
   }
   if(t.owner!==null) el.style.setProperty('--owner',players[t.owner]?players[t.owner].color:'#999'); else el.style.removeProperty('--owner');
   const b=el.querySelector('.tbuild');
   if(t.type==='street'){
-    if(t.mortgaged) b.innerHTML=LOCK_ICON;
+    if(t.mortgaged) b.innerHTML=LOCK_ICON+'<span class="mort-count">'+mortRoundsLeft(t)+'</span>';
     else if(t.buildings>=5) b.innerHTML=HOTEL_ICON;
     else if(t.buildings>0) b.innerHTML=STAR_ICON.repeat(t.buildings);
     else b.innerHTML='';
@@ -1580,7 +1582,7 @@ async function liquidate(p,need){
     if(idx<0) break;
     const t=BOARD[idx], g=GROUPS[t.group];
     if(t.buildings>=5){ t.buildings=4; p.balance+=g.build; addLog('продаёт отель компании '+t.name+' за '+fmt(g.build),p); }
-    else { t.buildings--; p.balance+=Math.round(g.build/2); addLog('продаёт филиал компании '+t.name+' за '+fmt(Math.round(g.build/2)),p); }
+    else { t.buildings--; p.balance+=g.build; addLog('продаёт филиал компании '+t.name+' за '+fmt(g.build),p); }
     renderTile(idx); renderPlayers();
   }
   guard=0;
@@ -1924,7 +1926,7 @@ function applyAssetAction(p,act,i){
   const g=GROUPS[t.group];
   if(act==='sellb'){
     if(t.buildings>=5){ p.balance+=g.build; t.buildings=4; addLog('продаёт отель у '+t.name+' +'+fmt(g.build)+' (остаётся 4 филиала)',p); }
-    else if(t.buildings>0){ t.buildings--; const rf=Math.round(g.build/2); p.balance+=rf; addLog('продаёт филиал компании '+t.name+' +'+fmt(rf),p); }
+    else if(t.buildings>0){ t.buildings--; const rf=g.build; p.balance+=rf; addLog('продаёт филиал компании '+t.name+' +'+fmt(rf),p); }
     else return false;
   }
   else if(act==='build'){ if(!buildAllowedFor(p,i)||p.balance<g.build||t.buildings>=4) return false; p.balance-=g.build; t.buildings++; noteBuilt(p,i,t.group); addLog('строит филиал компании '+t.name+' 🏠',p); }
@@ -1962,7 +1964,7 @@ function openAssets(p){
       list.forEach(i=>{
         const t=BOARD[i], g=GROUPS[t.group];
         const full=ownsAllGroup(p,t.group);
-        const _st=t.mortgaged?'🔒 заложено':(groupMortgageBlocked(t.group)?'🔒 группа заблокирована залогом':(t.buildings>=5?'🏨 отель':t.buildings>0?('филиалов: '+t.buildings):(g.noBuild?'без филиалов':(full?'полная группа — аренда ×2':'группа не собрана'))));
+        const _st=t.mortgaged?'🔒 заложено (осталось: '+mortRoundsLeft(t)+')':(groupMortgageBlocked(t.group)?'🔒 группа заблокирована залогом':(t.buildings>=5?'🏨 отель':t.buildings>0?('филиалов: '+t.buildings):(g.noBuild?'без филиалов':(full?'полная группа — аренда ×2':'группа не собрана'))));
         html+='<div class="prow"><span class="cdot" style="background:'+g.color+'"></span><span class="pn">'+escapeHtml(t.name)+'<small>'+
           _st+
           ' • '+(t.mortgaged?('залог '+fmt(Math.round(t.price/2))):('аренда сейчас '+fmt(diceRent(i))))+'</small></span>';
@@ -1971,7 +1973,7 @@ function openAssets(p){
           else{
             if(full&&!g.noBuild&&t.buildings<4) html+='<button class="mini" data-act="build" data-idx="'+i+'" '+(p.balance>=g.build&&buildAllowedFor(p,i)?'':'disabled')+'>🏠 '+fmt(g.build)+'</button>';
             else if(full&&!g.noBuild&&t.buildings===4) html+='<button class="mini" data-act="hotel" data-idx="'+i+'" '+(p.balance>=g.build&&buildAllowedFor(p,i)?'':'disabled')+'>🏨 '+fmt(g.build)+'</button>';
-            if(t.buildings>0) html+='<button class="mini red" data-act="sellb" data-idx="'+i+'">'+(t.buildings>=5?('Продать отель +'+fmt(g.build)):('Продать филиал +'+fmt(Math.round(g.build/2))))+'</button>';
+            if(t.buildings>0) html+='<button class="mini red" data-act="sellb" data-idx="'+i+'">'+(t.buildings>=5?('Продать отель +'+fmt(g.build)):('Продать филиал +'+fmt(g.build)))+'</button>';
             html+='<button class="mini grey" data-act="mort" data-idx="'+i+'"'+(t.buildings>0?' disabled':'')+'>Заложить '+fmt(Math.round(t.price/2))+'</button>';
           }
         }
@@ -2051,7 +2053,7 @@ function onTileClick(i){
         '<tr><td>Залог</td><td>'+fmt(Math.round(t.price/2))+'</td></tr></table>';
     }
     html+='<div class="psub">Владелец: <b>'+(owner?escapeHtml(owner.name):'— (свободно)')+'</b>'+
-      (t.mortgaged?' • 🔒 заложено':t.buildings>=5?' • 🏨 отель':t.buildings>0?' • ⭐ филиалов: '+t.buildings:'')+'</div>';
+      (t.mortgaged?' • 🔒 заложено (осталось раундов: '+mortRoundsLeft(t)+')':t.buildings>=5?' • 🏨 отель':t.buildings>0?' • ⭐ филиалов: '+t.buildings:'')+'</div>';
     const viewer=NET.mode==='guest'?players[NET.seat]:(NET.mode==='host'?players[0]:(state.mode==='hotseat'?players[state.current]:players.find(x=>!x.isBot)));
     const canAct=!!(owner&&viewer&&owner.id===viewer.id&&(owner.id===state.current||state._payingPlayerId===owner.id));
     /* кнопки обмена на карточке поля нет — обмен только через активы игрока */
@@ -2067,7 +2069,7 @@ function onTileClick(i){
           else if(!full) hint='Сначала соберите всю группу «'+g.label+'».';
           if(t.buildings<4) html+='<button class="cbtn" data-tact="build" style="margin-top:10px" '+((full&&owner.balance>=g.build&&buildAllowedFor(owner,i))?'':'disabled')+'>🏠 Купить филиал — '+fmt(g.build)+'</button>';
           else if(t.buildings===4) html+='<button class="cbtn" data-tact="hotel" style="margin-top:10px" '+((full&&owner.balance>=g.build&&buildAllowedFor(owner,i))?'':'disabled')+'>🏨 Купить отель — '+fmt(g.build)+'</button>';
-          if(t.buildings>0) html+='<button class="cbtn red" data-tact="sellb" style="margin-top:8px">'+(t.buildings>=5?('Продать отель +'+fmt(g.build)):('Продать филиал +'+fmt(Math.round(g.build/2))))+'</button>';
+          if(t.buildings>0) html+='<button class="cbtn red" data-tact="sellb" style="margin-top:8px">'+(t.buildings>=5?('Продать отель +'+fmt(g.build)):('Продать филиал +'+fmt(g.build)))+'</button>';
         }
         html+='<button class="cbtn grey" data-tact="mort" style="margin-top:8px"'+(t.buildings>0?' disabled':'')+'>Заложить поле за '+fmt(Math.round(t.price/2))+'</button>';
       }
