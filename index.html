@@ -1206,8 +1206,8 @@ function diceRent(i,diceSum){
     if(t.group==='games'){ const ds=diceSum||state.lastRollSum||0; return ds*(n>=2?250:100); }
     return base*Math.pow(2,Math.max(0,n-1));
   }
-  if(t.buildings>=5) return base*45;
-  if(t.buildings>0) return base*[0,6,12,20,30][t.buildings];
+  if(t.buildings>=5) return base*52;
+  if(t.buildings>0) return base*[0,7,14,23,35][t.buildings];
   if(owner && ownsAllGroup(owner,t.group)) return base*2;
   return base;
 }
@@ -2027,11 +2027,11 @@ function onTileClick(i){
       html+='<table class="renttable">'+
         '<tr><td>Аренда обычная</td><td>'+fmt(base)+'</td></tr>'+
         '<tr><td>Вся группа у владельца ×2</td><td>'+fmt(base*2)+'</td></tr>'+
-        '<tr'+(t.buildings===1?' style="background:#e8f5f3;font-weight:700"':'')+'><td>1 филиал 🏠</td><td>'+fmt(base*6)+'</td></tr>'+
-        '<tr'+(t.buildings===2?' style="background:#e8f5f3;font-weight:700"':'')+'><td>2 филиала 🏠🏠</td><td>'+fmt(base*12)+'</td></tr>'+
-        '<tr'+(t.buildings===3?' style="background:#e8f5f3;font-weight:700"':'')+'><td>3 филиала 🏠🏠🏠</td><td>'+fmt(base*20)+'</td></tr>'+
-        '<tr'+(t.buildings===4?' style="background:#e8f5f3;font-weight:700"':'')+'><td>4 филиала 🏠🏠🏠🏠</td><td>'+fmt(base*30)+'</td></tr>'+
-        '<tr'+(t.buildings>=5?' style="background:#e8f5f3;font-weight:700"':'')+'><td>Отель 🏨</td><td>'+fmt(base*45)+'</td></tr>'+
+        '<tr'+(t.buildings===1?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>1 филиал 🏠</td><td>'+fmt(base*7)+'</td></tr>'+
+        '<tr'+(t.buildings===2?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>2 филиала 🏠🏠</td><td>'+fmt(base*14)+'</td></tr>'+
+        '<tr'+(t.buildings===3?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>3 филиала 🏠🏠🏠</td><td>'+fmt(base*23)+'</td></tr>'+
+        '<tr'+(t.buildings===4?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>4 филиала 🏠🏠🏠🏠</td><td>'+fmt(base*35)+'</td></tr>'+
+        '<tr'+(t.buildings>=5?' style="background:rgba(45,212,191,.18);font-weight:700"':'')+'><td>Отель 🏨</td><td>'+fmt(base*52)+'</td></tr>'+
         '<tr><td>Филиал стоит</td><td>'+fmt(g.build)+'</td></tr>'+
         '<tr><td>Залог</td><td>'+fmt(Math.round(t.price/2))+'</td></tr></table>';
     }
