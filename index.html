@@ -594,7 +594,7 @@
 </head>
 <body>
 
-<video id="introVideo" autoplay muted playsinline preload="auto" src="zagruska.mp4" style="position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:400;background:#000"></video>
+<video id="introVideo" autoplay muted playsinline preload="auto" src="zagruska.mp4" style="position:fixed;inset:0;width:100%;height:100%;object-fit:contain;z-index:400;background:#000"></video>
 
 <div id="loader">
   <div class="load-dice"><svg viewBox="0 0 64 64" width="100%" height="100%"><g transform="rotate(-8 32 32)"><rect x="10" y="10" width="44" height="44" rx="11" fill="#f2f6f7"/><rect x="10" y="10" width="44" height="44" rx="11" fill="none" stroke="#b9cdd4" stroke-width="2"/><circle cx="32" cy="20" r="4.6" fill="#e53935"/><circle cx="21" cy="31" r="4.6" fill="#263238"/><circle cx="43" cy="31" r="4.6" fill="#263238"/><circle cx="21" cy="44" r="4.6" fill="#263238"/><circle cx="43" cy="44" r="4.6" fill="#263238"/></g></svg></div>
@@ -2848,14 +2848,14 @@ try{
   const _vid=$('introVideo'); let _vidGone=false;
   function dismissVideo(){
     if(_vidGone) return; _vidGone=true;
-    if(_vid){ _vid.style.transition='opacity .35s ease'; _vid.style.opacity='0'; setTimeout(()=>_vid.remove(),380); }
+    if(_vid){ try{ _vid.pause(); }catch(e){} _vid.style.transition='opacity .35s ease'; _vid.style.opacity='0'; setTimeout(()=>_vid.remove(),380); }
     startLoader();
   }
   if(_vid){
     _vid.addEventListener('ended',dismissVideo);
     _vid.addEventListener('error',dismissVideo,true);
     _vid.addEventListener('click',dismissVideo);
-    setTimeout(dismissVideo,8000);
+    setTimeout(dismissVideo,3500);
     try{ const _vp=_vid.play&&_vid.play(); if(_vp&&_vp.catch) _vp.catch(()=>{}); }catch(e){}
   } else startLoader();
 }catch(e){}
