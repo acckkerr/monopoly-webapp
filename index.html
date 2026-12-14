@@ -848,7 +848,6 @@
     <section class="prof-pane" id="profPaneInventory" style="display:none">
       <div class="prof-cats" id="profCats">
         <button type="button" class="prof-cat sel" data-cat="all">Все</button>
-        <button type="button" class="prof-cat" data-cat="avatars">Аватары</button>
         <button type="button" class="prof-cat" data-cat="banners">Баннеры</button>
         <button type="button" class="prof-cat" data-cat="game">Игровые предметы</button>
         <button type="button" class="prof-cat" data-cat="bonus">Бонусы</button>
@@ -3111,7 +3110,6 @@ function renderProfBanners(){
 function rarityColor(r){ return {'Обычная':'#9fd8cb','Редкая':'#60a5fa','Эпическая':'#c084fc','Легендарная':'#facc15'}[r]||'#9fd8cb'; }
 function profInventory(){
   const items=[];
-  AVATAR_OPTIONS.forEach(em=>items.push({id:'ava_'+em,cat:'avatars',icon:em,name:AVATAR_NAMES[em]||em,rarity:'Обычная',count:1,kind:'avatar',emoji:em,desc:'Аватар профиля «'+(AVATAR_NAMES[em]||em)+'».'}));
   BANNERS.filter(b=>b.owned).forEach(b=>items.push({id:'banner_'+b.id,cat:'banners',css:b.css,name:b.name,rarity:b.rarity,count:1,kind:'banner',banner:b.id,desc:b.desc}));
   if((myProfile.wins||0)>0) items.push({id:'trophy_crown',cat:'game',icon:'👑',name:'Корона победителя',rarity:'Эпическая',count:myProfile.wins,kind:'trophy',desc:'Трофей: одна корона за каждую победу. Побед: '+myProfile.wins+'.'});
   if((myProfile.played||0)>0) items.push({id:'trophy_dice',cat:'game',icon:'🎲',name:'Игровой кубик',rarity:'Обычная',count:myProfile.played,kind:'trophy',desc:'Памятный кубик: по одному за каждую сыгранную партию. Сыграно игр: '+myProfile.played+'.'});
@@ -3128,14 +3126,11 @@ function makeInvCard(item,withName){
 function renderProfInventoryPreview(){
   const g=$('profInvPreview'); if(!g) return; g.innerHTML='';
   const items=profInventory();
-  const cur=(profDraft&&profDraft.avatar)?profDraft.avatar:currentAvatarDesc();
-  const curAva=items.find(i=>i.kind==='avatar'&&cur.kind==='emoji'&&i.emoji===cur.emoji);
   const order=[];
   const push=it=>{ if(it&&!order.includes(it)) order.push(it); };
   items.filter(i=>i.kind==='trophy').forEach(push);
-  push(curAva);
   items.filter(i=>i.kind==='banner').forEach(push);
-  items.filter(i=>i.kind==='avatar').forEach(push);
+  if(!order.length){ g.innerHTML='<div class="prof-empty" style="grid-column:1/-1">Инвентарь пуст</div>'; return; }
   order.slice(0,6).forEach(it=>g.appendChild(makeInvCard(it,false)));
 }
 function renderProfInventory(cat){
