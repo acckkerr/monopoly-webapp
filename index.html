@@ -409,7 +409,7 @@
   .prof-tab.sel{color:#fff;border-color:#2ee6c8;background:linear-gradient(180deg,rgba(45,212,191,.28),rgba(16,185,129,.14));box-shadow:0 0 16px rgba(45,212,191,.35),inset 0 0 12px rgba(45,212,191,.18)}
   .prof-pane{position:relative}
   .prof-pane h3{font-size:19px;margin:4px 0 12px;color:#fff}
-  .prof-ava-row{display:grid;grid-template-columns:1fr 150px;gap:16px;align-items:start}
+  .prof-ava-row{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
   .prof-preview{position:relative;width:150px;height:150px}
   .prof-inv-head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 12px}
   .prof-inv-head h3{margin:0;display:flex;align-items:center;gap:9px}
@@ -442,7 +442,7 @@
     .prof-ava{width:84px;height:84px;font-size:44px}
     .prof-ava.big{width:118px;height:118px;font-size:62px}
     .prof-name{font-size:23px}
-    .prof-ava-row{grid-template-columns:1fr 118px;gap:10px}
+    .prof-ava-row{grid-template-columns:1fr}
     .prof-preview{width:118px;height:118px}
     .prof-inv-row{grid-template-columns:repeat(3,1fr)}
     .prof-inv-grid{grid-template-columns:repeat(3,1fr)}
@@ -814,7 +814,6 @@
     <div class="prof-top">
       <div class="prof-ava-wrap">
         <span class="prof-ava" id="profAva">🦊</span>
-        <button type="button" class="prof-edit-btn" id="profEditAva" title="Фото из Telegram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
       </div>
       <div>
         <div class="prof-name"><span id="profNameText">Игрок</span><span class="prof-crown" id="profCrown">👑</span></div>
@@ -838,10 +837,6 @@
       <h3>Аватар</h3>
       <div class="prof-ava-row">
         <div class="avatar-grid" id="profAvatarGrid"></div>
-        <div class="prof-preview">
-          <span class="prof-ava big" id="profPreviewAva">🦊</span>
-          <button type="button" class="prof-edit-btn" id="profEditAva2" title="Фото из Telegram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
-        </div>
       </div>
       <button class="ghost-link" id="profUsePhoto" type="button" style="display:none;padding-left:0;margin-top:8px">Использовать фото из Telegram</button>
       <div class="prof-inv-head">
@@ -2992,7 +2987,7 @@ function updProfStats(){
 }
 function setProfAvatar(desc){
   if(!desc) return;
-  ['profAva','profPreviewAva'].forEach(id=>{
+  ['profAva'].forEach(id=>{
     const el=$(id); if(!el) return;
     if(desc.kind==='photo') el.innerHTML=avatarInnerHtml(desc);
     else el.textContent=desc.emoji||'🦊';
@@ -3196,8 +3191,6 @@ document.querySelectorAll('#profCats .prof-cat').forEach(b=>b.addEventListener('
 }));
 $('profAllItems').addEventListener('click',()=>switchProfTab('inventory'));
 $('profBannerBtn').addEventListener('click',()=>{ const p=$('profBannerPicker'); const open=p.style.display==='none'; p.style.display=open?'block':'none'; if(open) renderProfBanners(); haptic('light'); });
-$('profEditAva').addEventListener('click',()=>profDraftUsePhoto());
-$('profEditAva2').addEventListener('click',()=>profDraftUsePhoto());
 $('profName').addEventListener('input',e=>{ const v=e.target.value; $('profNameText').textContent=v.trim()||'Игрок'; if(profDraft) profDraft.name=v; });
 $('profCopyId').addEventListener('click',()=>copyProfId());
 $('itemClose').addEventListener('click',()=>$('itemModal').classList.remove('show'));
