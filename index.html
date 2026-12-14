@@ -1095,7 +1095,10 @@ async function handleHostIntent(it){
     addLog('💬 '+escapeHtml(String(z.text||'').slice(0,120)),p);
   } else if(z.type==='tradePropose'){
     const other=players[z.toSeat];
-    if(other&&other.alive&&p.alive&&z.terms) await handleProposedTrade(p,other,z.terms);
+    if(other&&other.alive&&p.alive&&z.terms){
+      parkRemoteDecisionFor(p.id);
+      handleProposedTrade(p,other,z.terms).finally(()=>resumeParkedRemoteDecision());
+    }
   } else if(z.type==='timerPause'){
     timerSetPaused(z.paused?1:-1);
     scheduleBroadcast(true);
@@ -1602,6 +1605,7 @@ function renderChoiceCard(){
 let decisionSeq=0, decisionResolve=null;
 const remoteDecisionQueue=[];
 let remoteDecisionActive=false;
+let parkedRemoteDecision=null;
 function pumpRemoteDecision(){
   if(remoteDecisionActive) return;
   while(remoteDecisionQueue.length){
@@ -1634,6 +1638,20 @@ function pumpRemoteDecision(){
     };
     return;
   }
+}
+function parkRemoteDecisionFor(seat){
+  if(parkedRemoteDecision||!NET.pendingDecision||NET.pendingDecision.seat!==seat||!remoteDecisionQueue.length) return;
+  const cur=remoteDecisionQueue[0];
+  if(cur._timer){ clearTimeout(cur._timer); cur._timer=null; }
+  parkedRemoteDecision=cur;
+  remoteDecisionQueue.shift();
+  NET.pendingDecision=null; remoteDecisionActive=false; decisionResolve=null;
+  scheduleBroadcast(true); renderPlayers();
+}
+function resumeParkedRemoteDecision(){
+  if(!parkedRemoteDecision) return;
+  remoteDecisionQueue.unshift(parkedRemoteDecision); parkedRemoteDecision=null;
+  pumpRemoteDecision();
 }
 function showChoice(title,text,buttons,opts){
   const seat=(opts&&opts.seat!=null)?opts.seat:state.current;
@@ -1669,7 +1687,7 @@ function resumeChoice(){
   renderChoiceCard();
 }
 function hideChoice(){ choiceStack.length=0; parkedChoiceIdx=-1; $('choiceCard').classList.remove('show'); state.choicePending=false; }
-function showInfo(title,text,btnLabel){ return showChoice(title,text,[{label:btnLabel||'OK',value:true}]); }
+function showInfo(title,text,btnLabel,opts){ return showChoice(title,text,[{label:btnLabel||'OK',value:true}],opts); }
 
 /* ================= Кубики ================= */
 const PIP_MAP={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
@@ -1908,7 +1926,7 @@ async function sendToJail(p){
   p.pos=10; p.inJail=true; p.jailAttempts=0;
   renderTokens(); renderPlayers();
   addLog('👮 попадает в тюрьму!',p);
-  if(!p.isBot) await showInfo('👮 В тюрьму!','Отправляйтесь прямо в тюрьму, не получая зарплату за круг. Выйти можно по дублю, за 500k или картой «Выход из тюрьмы».','Понятно');
+  if(!p.isBot) await showInfo('👮 В тюрьму!','Отправляйтесь прямо в тюрьму, не получая зарплату за круг. Выйти можно по дублю, за 500k или картой «Выход из тюрьмы».','Понятно',{seat:p.id});
 }
 /* returns: 'jailed'(ход окончен) | 'moved'(вышел и походил) */
 async function jailTurn(p){
@@ -1969,7 +1987,7 @@ async function drawCard(p,kind){
   const card=deck[Math.floor(Math.random()*deck.length)];
   addLog('попадает на поле «'+(kind==='chance'?'Шанс':'Казна')+'»',p);
   if(p.isBot){ addLog('• '+card.text); await sleep(700); await card.fn(p); }
-  else { await showInfo(kind==='chance'?'❓ Шанс':'💰 Казна',card.text,card.btn); await card.fn(p); }
+  else { await showInfo(kind==='chance'?'❓ Шанс':'💰 Казна',card.text,card.btn,{seat:p.id}); await card.fn(p); }
 }
 
 /* ================= Покупка и посадка на поле ================= */
@@ -2060,7 +2078,7 @@ async function resolveLanding(p){
         if(t.mortgaged){ addLog('поле '+t.name+' заложено — ничего не платит',p); break; }
         let rent=diceRent(idx); if(dblRent) rent*=2;
         addLog('попадает на '+t.name+(t.buildings>=5?', отель!':t.buildings>0 ?', филиалы ×'+t.buildings:'')+' — аренда '+fmt(rent),p);
-        if(!p.isBot&&p.balance>=rent) await showInfo('Заплатите '+escapeHtml(owner.name)+'.','Поле «'+t.name+'» принадлежит сопернику. Аренда: '+fmt(rent)+'.','Заплатить '+fmt(rent));
+        if(!p.isBot&&p.balance>=rent) await showInfo('Заплатите '+escapeHtml(owner.name)+'.','Поле «'+t.name+'» принадлежит сопернику. Аренда: '+fmt(rent)+'.','Заплатить '+fmt(rent),{seat:p.id});
         await payAmount(p,rent,owner,'аренда '+t.name);
       }
       break; }
@@ -2068,13 +2086,13 @@ async function resolveLanding(p){
     case 'chest': { const bpos=p.pos; await drawCard(p,'chest'); if(p.alive&&!state.over&&!p.inJail&&p.pos!==bpos) await resolveLanding(p); break; }
     case 'tax': case 'luxury': {
       addLog('попадает на «'+t.name+'»',p);
-      if(!p.isBot&&p.balance>=t.amount) await showInfo('Заплатите Банку.',t.sub==='налог'?'Налог на роскошь':'Налог в казну. Часть суммы падает в джекпот 🎰.', 'Заплатить '+fmt(t.amount));
+      if(!p.isBot&&p.balance>=t.amount) await showInfo('Заплатите Банку.',t.sub==='налог'?'Налог на роскошь':'Налог в казну. Часть суммы падает в джекпот 🎰.', 'Заплатить '+fmt(t.amount),{seat:p.id});
       await payAmount(p,t.amount,null,t.name.toLowerCase());
       break; }
     case 'jackpot': {
       const win=state.pot+500; state.pot=0;
       addLog('🎰 СРЫВАЕТ ДЖЕКПОТ — '+fmt(win)+'!',p);
-      if(!p.isBot) await showInfo('🎰 Джекпот!','Вы сорвали банк: +'+fmt(win)+'.','Забрать '+fmt(win));
+      if(!p.isBot) await showInfo('🎰 Джекпот!','Вы сорвали банк: +'+fmt(win)+'.','Забрать '+fmt(win),{seat:p.id});
       addMoney(p,win); break; }
     case 'gotojail': await sendToJail(p); break;
     case 'jail': addLog('в тюрьме просто так (just visiting)',p); break;
@@ -2470,7 +2488,7 @@ async function handleProposedTrade(me,other,t){
 }
 async function proposeTradeMenu(me){
   const others=players.filter(x=>x.alive&&x.id!==me.id);
-  if(!others.length){ await showInfo('🤝 Обмен','Не с кем обмениваться.','Понятно'); return; }
+  if(!others.length){ await showInfo('🤝 Обмен','Не с кем обмениваться.','Понятно',{seat:me.id}); return; }
   const btns=others.map(o=>({label:o.name+' — '+money(o.balance),value:o.id}));
   btns.push({label:'Отмена',value:null,cls:'grey'});
   const v=await showChoice('🤝 Обмен','Выберите игрока для сделки:',btns,{seat:me.id});
