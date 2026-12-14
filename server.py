@@ -610,11 +610,31 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "bad_key"}, 400)
             action = str(data.get("action") or "get")
             with profiles_lock:
-                prof = profiles.get(key) or {"name": "", "played": 0, "wins": 0, "played_games": [], "win_games": []}
+                prof = profiles.get(key) or {"name": "", "played": 0, "wins": 0, "played_games": [], "win_games": [],
+                                              "banner": "none", "earnings": 0, "bankruptcies": 0, "bankrupt_games": []}
                 if action == "name":
                     name = str(data.get("name") or "").strip()[:24]
                     if name:
                         prof["name"] = name
+                elif action == "banner":
+                    banner = str(data.get("banner") or "none")
+                    if banner in ("none", "aurora", "sunset", "royal", "ice", "forest"):
+                        prof["banner"] = banner
+                elif action == "earn":
+                    try:
+                        amt = int(data.get("amount") or 0)
+                    except Exception:
+                        amt = 0
+                    amt = max(0, min(amt, 10000000))
+                    prof["earnings"] = int(prof.get("earnings") or 0) + amt
+                elif action == "event":
+                    if str(data.get("event") or "") == "bankrupt":
+                        gid = str(data.get("gameId") or "")[:64]
+                        bg = prof.get("bankrupt_games") or []
+                        if gid and gid not in bg:
+                            prof["bankruptcies"] = int(prof.get("bankruptcies") or 0) + 1
+                            bg.append(gid)
+                            prof["bankrupt_games"] = bg[-300:]
                 elif action == "result":
                     gid = str(data.get("gameId") or "")[:64]
                     if gid:
@@ -631,7 +651,8 @@ class Handler(BaseHTTPRequestHandler):
                                 prof["win_games"] = wg[-300:]
                 profiles[key] = prof
                 save_profiles()
-                return self.send_json({"ok": True, "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0)})
+                return self.send_json({"ok": True, "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
+                                       "banner": prof.get("banner") or "none", "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0)})
 
         if path == "/api/hostStart":
             room = self.get_room(data.get("code") or "")
