@@ -378,14 +378,78 @@
   .trade-panel.collapsed .trade-hint,.trade-panel.collapsed .trade-cols2,.trade-panel.collapsed .trprev{display:none}
   .mort-count{font-size:9px;font-weight:900;color:#fff;background:#b91c1c;border-radius:999px;padding:0 4px;line-height:14px;box-shadow:0 0 7px rgba(255,255,255,.55),0 1px 3px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.5)}
   .surrender-btn{margin-top:4px;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(69,10,10,.88);border:1px solid rgba(254,202,202,.65);color:#fecaca;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-  .prof-head{display:flex;align-items:center;gap:12px;margin-bottom:6px}
-  .prof-ava{width:52px;height:52px;border-radius:50%;background:rgba(45,212,191,.16);border:2px solid rgba(45,212,191,.5);display:flex;align-items:center;justify-content:center;font-size:27px;flex:0 0 auto;position:relative;overflow:hidden}
+  #profileModal{background:rgba(0,0,0,.94)}
+  .prof-panel{position:relative;width:min(540px,94vw);max-height:92vh;overflow-y:auto;background:linear-gradient(180deg,#0f1c28,#060b12);border:1px solid rgba(45,212,191,.38);border-radius:26px;padding:18px 18px 14px;color:#e9f5f2;box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,0 18px 50px rgba(0,0,0,.75),0 0 36px rgba(45,212,191,.16)}
+  .prof-banner-bg{position:absolute;left:0;right:0;top:0;height:200px;border-radius:26px 26px 0 0;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 45%,transparent);mask-image:linear-gradient(180deg,#000 45%,transparent)}
+  .prof-top{position:relative;display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  .prof-ava-wrap{position:relative;flex:0 0 auto}
+  .prof-ava{width:104px;height:104px;border-radius:50%;background:rgba(45,212,191,.14);border:3px solid #2ee6c8;box-shadow:0 0 18px rgba(45,212,191,.5),0 6px 18px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:54px;flex:0 0 auto;position:relative;overflow:hidden}
+  .prof-ava.big{width:150px;height:150px;font-size:78px}
   .prof-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-  .prof-stats{display:flex;gap:10px;margin:14px 0}
-  .prof-stats>div{flex:1;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 4px}
-  .prof-stats b{display:block;font-size:21px;line-height:1.1}
+  .prof-edit-btn{position:absolute;right:-4px;bottom:-2px;width:34px;height:34px;border-radius:50%;background:#0b2b33;border:2px solid rgba(45,212,191,.75);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.55);z-index:2;padding:0}
+  .prof-edit-btn svg{width:16px;height:16px}
+  .prof-name{font-size:27px;font-weight:800;line-height:1.15;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.45);word-break:break-word}
+  .prof-crown{font-size:21px;margin-left:7px;filter:drop-shadow(0 0 6px rgba(245,197,66,.85));display:none}
+  .prof-crown.show{display:inline}
+  .prof-idrow{display:flex;align-items:center;gap:7px;margin-top:6px;color:#8b93b8;font-size:15px;font-weight:600}
+  .prof-copy{background:none;border:none;color:#aeb6d8;cursor:pointer;padding:2px;display:flex;align-items:center}
+  .prof-copy svg{width:17px;height:17px}
+  .prof-bind{margin-top:5px;font-size:12px;color:#7fb8aa}
+  .prof-banner-btn{margin-left:auto;flex:0 0 auto;display:flex;align-items:center;gap:8px;background:rgba(8,17,25,.78);border:1px solid rgba(255,255,255,.16);color:#dbe7f5;border-radius:999px;padding:9px 14px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}
+  .prof-banner-btn svg{width:15px;height:15px;flex:0 0 auto}
+  .prof-banner-picker{position:relative;margin-top:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:12px}
+  .prof-banner-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+  .prof-banner-opt{border:2px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;cursor:pointer;background:#0a141e;padding:0;color:#dbe7f5;text-align:left;font-family:inherit}
+  .prof-banner-opt.sel{border-color:#2ee6c8;box-shadow:0 0 12px rgba(45,212,191,.45)}
+  .prof-banner-prev{height:52px}
+  .prof-banner-name{font-size:12px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;gap:4px}
+  .prof-tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 14px}
+  .prof-tab{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 4px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.045);color:#a9b8cf;font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit}
+  .prof-tab svg{width:19px;height:19px;flex:0 0 auto}
+  .prof-tab.sel{color:#fff;border-color:#2ee6c8;background:linear-gradient(180deg,rgba(45,212,191,.28),rgba(16,185,129,.14));box-shadow:0 0 16px rgba(45,212,191,.35),inset 0 0 12px rgba(45,212,191,.18)}
+  .prof-pane{position:relative}
+  .prof-pane h3{font-size:19px;margin:4px 0 12px;color:#fff}
+  .prof-ava-row{display:grid;grid-template-columns:1fr 150px;gap:16px;align-items:start}
+  .prof-preview{position:relative;width:150px;height:150px}
+  .prof-inv-head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 12px}
+  .prof-inv-head h3{margin:0;display:flex;align-items:center;gap:9px}
+  .prof-inv-head h3 svg{width:22px;height:22px;color:#a78bfa}
+  .prof-all-items{background:none;border:none;color:#2ee6c8;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;padding:4px}
+  .prof-inv-row{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+  .inv-card{position:relative;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:16px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 4px 9px;cursor:pointer;color:#e9f5f2;font-family:inherit}
+  .inv-ico{font-size:33px;line-height:1.15}
+  .inv-banner-ico{width:46px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.22)}
+  .inv-count{position:absolute;right:8px;bottom:6px;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.75)}
+  .inv-name{font-size:11px;color:#c7d6e4;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .inv-rarity{font-size:10px;font-weight:700}
+  .prof-cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .prof-cat{padding:7px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#b9c9dc;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
+  .prof-cat.sel{border-color:#2ee6c8;color:#fff;background:rgba(45,212,191,.20);box-shadow:0 0 10px rgba(45,212,191,.3)}
+  .prof-inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .prof-empty{color:#7d93a8;font-size:14px;padding:18px 6px;text-align:center}
+  .prof-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 12px}
+  .prof-stats>div{text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 4px}
+  .prof-stats b{display:block;font-size:21px;line-height:1.15;color:#fff}
   .prof-stats span{font-size:11.5px;color:#9fd8cb}
-  body.lt .prof-stats>div{background:rgba(0,0,0,.04);border-color:rgba(0,0,0,.10)}
+  .prof-bar{height:9px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:2px 0 14px}
+  .prof-bar-fill{height:100%;background:linear-gradient(90deg,#2ee6c8,#10b981);border-radius:999px;transition:width .4s}
+  .prof-save{width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px!important;text-transform:none;letter-spacing:.3px}
+  .prof-close{width:100%;text-align:center;margin-top:10px;background:none;border:none;color:#a9b8cf;font-size:15px;font-weight:700;cursor:pointer;padding:6px;font-family:inherit}
+  .item-big{font-size:64px;line-height:1.2;margin:6px 0}
+  .item-banner-big{height:90px;border-radius:16px;border:1px solid rgba(255,255,255,.2);margin:8px 0}
+  @media (max-width:560px){
+    .prof-panel{padding:14px 12px 10px;border-radius:22px}
+    .prof-ava{width:84px;height:84px;font-size:44px}
+    .prof-ava.big{width:118px;height:118px;font-size:62px}
+    .prof-name{font-size:23px}
+    .prof-ava-row{grid-template-columns:1fr 118px;gap:10px}
+    .prof-preview{width:118px;height:118px}
+    .prof-inv-row{grid-template-columns:repeat(3,1fr)}
+    .prof-inv-grid{grid-template-columns:repeat(3,1fr)}
+    .prof-stats{grid-template-columns:repeat(2,1fr)}
+    .prof-banner-grid{grid-template-columns:repeat(2,1fr)}
+    .prof-tab{font-size:13px}
+  }
   @media (min-width:821px){
     .trade-panel .trade-money2 input[type=range]{flex:1;width:auto;min-width:0}
   }
@@ -745,20 +809,83 @@
 </div>
 
 <div class="modal-ov" id="profileModal">
-  <div class="modal-box glass">
-    <div class="prof-head"><span class="prof-ava" id="profAva">🦊</span><div><h2 style="margin-top:0">Профиль</h2><div class="psub" id="profBind" style="margin-top:2px">Профиль игрока</div></div></div>
-    <label class="menu-label" for="profName">Имя</label>
-    <input class="menu-input" type="text" id="profName" maxlength="24" placeholder="Игрок" style="padding-right:14px">
-    <label class="menu-label">Аватар</label>
-    <div class="avatar-grid" id="profAvatarGrid"></div>
-    <button class="ghost-link" id="profUsePhoto" type="button" style="display:none;padding-left:0">Использовать фото из Telegram</button>
-    <div class="prof-stats">
-      <div><b id="profPlayed">0</b><span>игр сыграно</span></div>
-      <div><b id="profWins">0</b><span>побед</span></div>
-      <div><b id="profWinrate">—</b><span>процент побед</span></div>
+  <div class="prof-panel">
+    <div class="prof-banner-bg" id="profBannerBg"></div>
+    <div class="prof-top">
+      <div class="prof-ava-wrap">
+        <span class="prof-ava" id="profAva">🦊</span>
+        <button type="button" class="prof-edit-btn" id="profEditAva" title="Фото из Telegram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+      </div>
+      <div>
+        <div class="prof-name"><span id="profNameText">Игрок</span><span class="prof-crown" id="profCrown">👑</span></div>
+        <div class="prof-idrow"><span>ID: <span id="profIdText">#—</span></span><button type="button" class="prof-copy" id="profCopyId" title="Копировать ID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+        <div class="prof-bind" id="profBind">Профиль игрока</div>
+      </div>
+      <button type="button" class="prof-banner-btn" id="profBannerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Изменить баннер</button>
     </div>
-    <button class="find-btn" id="profSave" type="button" style="text-transform:none;letter-spacing:.3px">Сохранить имя</button>
-    <div style="text-align:center;margin-top:8px"><button class="ghost-link" id="profClose" type="button">Закрыть</button></div>
+    <div class="prof-banner-picker" id="profBannerPicker" style="display:none">
+      <div style="font-weight:700;font-size:14px">Баннеры</div>
+      <div class="prof-banner-grid" id="profBannerGrid"></div>
+    </div>
+    <nav class="prof-tabs">
+      <button type="button" class="prof-tab sel" data-ptab="profile"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-3.9 3.6-6.5 8-6.5s8 2.6 8 6.5Z"/></svg>Профиль</button>
+      <button type="button" class="prof-tab" data-ptab="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/><path d="M9 6V4a3 3 0 0 1 6 0v2"/><rect x="9.5" y="12" width="5" height="4" rx="1" fill="currentColor" stroke="none"/></svg>Инвентарь</button>
+      <button type="button" class="prof-tab" data-ptab="stats"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="4" height="10" rx="1.2"/><rect x="10" y="4" width="4" height="16" rx="1.2"/><rect x="16" y="7" width="4" height="13" rx="1.2"/></svg>Статистика</button>
+    </nav>
+    <section class="prof-pane" id="profPaneProfile">
+      <label class="menu-label" for="profName" style="margin-top:0">Имя</label>
+      <input class="menu-input" type="text" id="profName" maxlength="24" placeholder="Игрок" style="padding-right:14px;margin-bottom:16px">
+      <h3>Аватар</h3>
+      <div class="prof-ava-row">
+        <div class="avatar-grid" id="profAvatarGrid"></div>
+        <div class="prof-preview">
+          <span class="prof-ava big" id="profPreviewAva">🦊</span>
+          <button type="button" class="prof-edit-btn" id="profEditAva2" title="Фото из Telegram"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+        </div>
+      </div>
+      <button class="ghost-link" id="profUsePhoto" type="button" style="display:none;padding-left:0;margin-top:8px">Использовать фото из Telegram</button>
+      <div class="prof-inv-head">
+        <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3L18.7 8 12 11.7 5.3 8 12 4.3ZM5 9.7l6 3.3v6.7l-6-3.3V9.7Zm14 0v6.7l-6 3.3V13l6-3.3Z"/></svg>Инвентарь</h3>
+        <button type="button" class="prof-all-items" id="profAllItems">Все предметы →</button>
+      </div>
+      <div class="prof-inv-row" id="profInvPreview"></div>
+    </section>
+    <section class="prof-pane" id="profPaneInventory" style="display:none">
+      <div class="prof-cats" id="profCats">
+        <button type="button" class="prof-cat sel" data-cat="all">Все</button>
+        <button type="button" class="prof-cat" data-cat="avatars">Аватары</button>
+        <button type="button" class="prof-cat" data-cat="banners">Баннеры</button>
+        <button type="button" class="prof-cat" data-cat="game">Игровые предметы</button>
+        <button type="button" class="prof-cat" data-cat="bonus">Бонусы</button>
+        <button type="button" class="prof-cat" data-cat="other">Прочее</button>
+      </div>
+      <div class="prof-inv-grid" id="profInvGrid"></div>
+    </section>
+    <section class="prof-pane" id="profPaneStats" style="display:none">
+      <div class="prof-stats">
+        <div><b id="profPlayed">0</b><span>игр сыграно</span></div>
+        <div><b id="profWins">0</b><span>побед</span></div>
+        <div><b id="profLosses">0</b><span>поражений</span></div>
+        <div><b id="profWinrate">—</b><span>процент побед</span></div>
+        <div><b id="profEarnings">0</b><span>общий заработок</span></div>
+        <div><b id="profBankrupts">0</b><span>банкротств</span></div>
+      </div>
+      <div class="prof-bar"><div class="prof-bar-fill" id="profBarFill" style="width:0%"></div></div>
+    </section>
+    <button class="find-btn prof-save" id="profSave" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M8 3v5h8V3"/><rect x="8" y="14" width="8" height="7" rx="1"/></svg><span id="profSaveText">Сохранить изменения</span></button>
+    <button class="prof-close" id="profClose" type="button">Закрыть</button>
+  </div>
+</div>
+
+<div class="modal-ov" id="itemModal" style="z-index:140">
+  <div class="modal-box glass" style="text-align:center;width:min(360px,92vw)">
+    <div id="itemIconWrap"><div class="item-big" id="itemIcon">🦊</div></div>
+    <h2 id="itemName" style="margin-top:2px">Предмет</h2>
+    <div><span id="itemRarity" style="display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.08)">Обычная</span></div>
+    <div id="itemCount" style="color:#9fd8cb;font-size:13.5px;margin-top:8px">Количество: 1</div>
+    <p id="itemDesc" style="color:#a9b8cf;font-size:14px;line-height:1.5"></p>
+    <button class="find-btn" id="itemActionBtn" type="button" style="text-transform:none;letter-spacing:.3px;display:none">Установить</button>
+    <div style="text-align:center;margin-top:8px"><button class="ghost-link" id="itemClose" type="button">Закрыть</button></div>
   </div>
 </div>
 
@@ -841,36 +968,76 @@ function myUserKey(){
 function loadAvatarChoice(){ try{ const v=localStorage.getItem('mono_avatar_'+myUserKey()); return AVATAR_OPTIONS.includes(v)?v:''; }catch(e){ return ''; } }
 function saveAvatarChoice(emoji){ try{ const k='mono_avatar_'+myUserKey(); if(emoji) localStorage.setItem(k,emoji); else localStorage.removeItem(k); }catch(e){} }
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
-let myProfile={name:'',played:0,wins:0};
+let myProfile={name:'',played:0,wins:0,banner:'none',earnings:0,bankruptcies:0};
 function profileKey(){ try{ return myUserKey(); }catch(e){ return 'anon:local'; } }
+function applyProfileResp(r){
+  if(!r||!r.ok) return;
+  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',earnings:r.earnings||0,bankruptcies:r.bankruptcies||0};
+}
 async function fetchMyProfile(){
   let _local=''; try{ _local=localStorage.getItem('mono_name_'+profileKey())||''; }catch(e){}
   try{
     const r=await apiPost('/api/profile',{key:profileKey()});
     if(r&&r.ok){
-      myProfile={name:r.name||_local,played:r.played||0,wins:r.wins||0};
+      applyProfileResp(r);
       if(r.name){ try{ localStorage.setItem('mono_name_'+profileKey(),r.name); }catch(e){} }
-      else if(_local){ saveMyName(_local); }
+      else if(_local){ myProfile.name=_local; saveMyName(_local); }
     } else if(_local){ myProfile.name=_local; }
   }catch(e){ if(_local) myProfile.name=_local; }
+  syncEarnings();
   return myProfile;
 }
 async function saveMyName(name){
   name=String(name||'').trim().slice(0,24); if(!name) return;
   myProfile.name=name;
   try{ localStorage.setItem('mono_name_'+profileKey(),name); }catch(e){}
-  try{ const r=await apiPost('/api/profile',{key:profileKey(),action:'name',name:name}); if(r&&r.ok) myProfile={name:r.name||name,played:r.played||0,wins:r.wins||0}; }catch(e){}
+  try{ const r=await apiPost('/api/profile',{key:profileKey(),action:'name',name:name}); if(r&&r.ok) applyProfileResp(r); }catch(e){}
+}
+async function saveMyBanner(banner){
+  try{ const r=await apiPost('/api/profile',{key:profileKey(),action:'banner',banner:banner}); if(r&&r.ok) applyProfileResp(r); }catch(e){}
 }
 function saveCurrentNameFromInput(){ try{ const n=($('lbName').value||'').trim(); if(n) saveMyName(n); }catch(e){} }
 function recordProfilePlayed(gameId){
   if(!gameId) return; const g='played:'+gameId;
   if(NET._profPlayedGame===g) return; NET._profPlayedGame=g;
-  apiPost('/api/profile',{key:profileKey(),action:'result',gameId:String(gameId)}).then(r=>{ if(r&&r.ok) myProfile={name:r.name||myProfile.name,played:r.played||0,wins:r.wins||0}; }).catch(()=>{});
+  apiPost('/api/profile',{key:profileKey(),action:'result',gameId:String(gameId)}).then(r=>{ if(r&&r.ok) applyProfileResp(r); }).catch(()=>{});
 }
 function recordProfileWin(gameId,won){
   if(!won||!gameId) return; const g='win:'+gameId;
   if(NET._profWinGame===g) return; NET._profWinGame=g;
-  apiPost('/api/profile',{key:profileKey(),action:'result',gameId:String(gameId),won:true}).then(r=>{ if(r&&r.ok) myProfile={name:r.name||myProfile.name,played:r.played||0,wins:r.wins||0}; }).catch(()=>{});
+  apiPost('/api/profile',{key:profileKey(),action:'result',gameId:String(gameId),won:true}).then(r=>{ if(r&&r.ok) applyProfileResp(r); }).catch(()=>{});
+}
+function recordProfileBankrupt(gameId){
+  if(!gameId) return; const g='bankrupt:'+gameId;
+  if(NET._profBankGame===g) return; NET._profBankGame=g;
+  apiPost('/api/profile',{key:profileKey(),action:'event',event:'bankrupt',gameId:String(gameId)}).then(r=>{ if(r&&r.ok){ applyProfileResp(r); if(typeof updProfStats==='function') updProfStats(); } }).catch(()=>{});
+}
+/* Общий заработок: суммарный прирост собственного баланса за игру (дельты рендеров/снапшотов) */
+let ownPrevBalance=null, ownGameId=null, pendingEarn=0, earnSyncBusy=false;
+try{ pendingEarn=parseInt(localStorage.getItem('mono_earn_pending_'+profileKey())||'0',10)||0; }catch(e){}
+function trackOwnEarnings(balance,gameId){
+  if(!gameId||typeof balance!=='number') return;
+  if(ownGameId!==gameId){ ownGameId=gameId; ownPrevBalance=balance; return; }
+  if(ownPrevBalance==null){ ownPrevBalance=balance; return; }
+  const d=balance-ownPrevBalance; ownPrevBalance=balance;
+  if(d>0){
+    pendingEarn+=d; myProfile.earnings=(myProfile.earnings||0)+d;
+    try{ localStorage.setItem('mono_earn_pending_'+profileKey(),String(pendingEarn)); }catch(e){}
+    syncEarnings();
+  }
+}
+async function syncEarnings(){
+  if(earnSyncBusy||!pendingEarn) return; earnSyncBusy=true;
+  const amt=pendingEarn;
+  try{
+    const r=await apiPost('/api/profile',{key:profileKey(),action:'earn',amount:amt});
+    if(r&&r.ok){
+      pendingEarn=Math.max(0,pendingEarn-amt); applyProfileResp(r);
+      try{ localStorage.setItem('mono_earn_pending_'+profileKey(),String(pendingEarn)); }catch(e){}
+      if(typeof updProfStats==='function') updProfStats();
+    }
+  }catch(e){}
+  earnSyncBusy=false;
 }
 function currentAvatarDesc(){
   const u=tgUserObj(); const choice=loadAvatarChoice();
@@ -1158,6 +1325,7 @@ function applySnapshot(st){
   state.current=st.current; state.round=st.round; state.pot=st.pot; state.over=st.over; state.builtThisTurn=!!st.builtTurn;
   state.builtStreetIdx=(st.builtStreetIdx!=null?st.builtStreetIdx:-1); state.builtGroup=st.builtGroup||null; state.buildRec=st.buildRec||{}; if(st.startedAt) state.startedAt=st.startedAt;
   state.turnDeadlineSeat=(st.turnSeat!=null?st.turnSeat:null);
+  { const _me=players[NET.seat]; if(_me){ if(NET._ownAlivePrev===true&&!_me.alive) recordProfileBankrupt(st.startedAt); NET._ownAlivePrev=_me.alive; } }
   NET.turnLeftAt=(st.turnLeft!=null)?{val:st.turnLeft,at:Date.now(),frozen:!!st.turnPaused}:null;
   if(st.log){
     const logHtml=st.log.join('');
@@ -1558,6 +1726,7 @@ function renderPlayers(){
     box.appendChild(d);
   });
   $('potBox').textContent='🎰 '+fmt(state.pot);
+  try{ const _me=NET.mode==='guest'?players[NET.seat]:players[0]; if(_me) trackOwnEarnings(_me.balance,state.startedAt); }catch(e){}
   scheduleBroadcast();
 }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -1897,6 +2066,7 @@ async function payAmount(payer,amount,creditor,reason){
 }
 async function bankrupt(p,creditor){
   addLog('💸 БАНКРОТ! '+(creditor?('имущество переходит игроку '+creditor.name):'имущество возвращается банку'),p);
+  if(NET.mode!=='guest'&&p.id===0&&!p.isBot) recordProfileBankrupt(state.startedAt);
   ownedBy(p).forEach(i=>{
     const t=BOARD[i];
     if(creditor){ t.owner=creditor.id; t.buildings=0; }
@@ -2813,53 +2983,95 @@ $('settingsModal').addEventListener('click',e=>{ if(e.target.id==='settingsModal
 function updProfStats(){
   const pl=myProfile.played||0, wn=myProfile.wins||0;
   $('profPlayed').textContent=pl; $('profWins').textContent=wn;
+  $('profLosses').textContent=Math.max(0,pl-wn);
   $('profWinrate').textContent=pl?Math.round(wn/pl*100)+'%':'—';
+  $('profEarnings').textContent=fmtEarn(myProfile.earnings||0);
+  $('profBankrupts').textContent=myProfile.bankruptcies||0;
+  const bf=$('profBarFill'); if(bf) bf.style.width=(pl?Math.round(wn/pl*100):0)+'%';
+  const cr=$('profCrown'); if(cr) cr.classList.toggle('show',wn>0);
 }
 function setProfAvatar(desc){
-  const el=$('profAva'); if(!el||!desc) return;
-  if(desc.kind==='photo') el.innerHTML=avatarInnerHtml(desc);
-  else el.textContent=desc.emoji||'🦊';
+  if(!desc) return;
+  ['profAva','profPreviewAva'].forEach(id=>{
+    const el=$(id); if(!el) return;
+    if(desc.kind==='photo') el.innerHTML=avatarInnerHtml(desc);
+    else el.textContent=desc.emoji||'🦊';
+  });
 }
 function openProfile(){
   haptic('medium');
-  try{ setProfAvatar(currentAvatarDesc()); }catch(e){}
-  $('profName').value=myProfile.name||$('lbName').value||'';
+  profDraft={name:myProfile.name||$('lbName').value||'',avatar:currentAvatarDesc(),banner:myProfile.banner||'none'};
+  profBannerTouched=false;
+  $('profName').value=profDraft.name;
+  $('profNameText').textContent=profDraft.name||'Игрок';
   $('profBind').textContent=profileKey().indexOf('tg:')===0?'Привязано к вашему Telegram-аккаунту':'Профиль хранится на этом устройстве';
-  updProfStats();
+  const _pk=profileKey();
+  $('profIdText').textContent=_pk.indexOf('tg:')===0?'#'+_pk.slice(3):'#'+_pk.slice(5,11).toUpperCase();
+  setProfAvatar(profDraft.avatar);
+  applyBanner(profDraft.banner);
+  switchProfTab('profile');
+  $('profBannerPicker').style.display='none';
+  renderProfBanners(); renderAvatarGrid(); renderProfInventoryPreview(); renderProfInventory(currentProfCat); updProfStats();
   $('profileModal').classList.add('show');
-  renderAvatarGrid();
-  fetchMyProfile().then(p=>{ if(p&&p.name) $('profName').value=p.name; updProfStats(); }).catch(()=>{});
+  fetchMyProfile().then(p=>{
+    if(p){
+      if(p.name&&document.activeElement!==$('profName')){ $('profName').value=p.name; $('profNameText').textContent=p.name; profDraft.name=p.name; }
+      if(p.banner&&!profBannerTouched){ profDraft.banner=p.banner; applyBanner(p.banner); renderProfBanners(); }
+    }
+    updProfStats(); renderProfInventoryPreview(); renderProfInventory(currentProfCat);
+  }).catch(()=>{});
 }
 $('profClose').addEventListener('click',()=>$('profileModal').classList.remove('show'));
 $('profileModal').addEventListener('click',e=>{ if(e.target.id==='profileModal') $('profileModal').classList.remove('show'); });
 $('profSave').addEventListener('click',async()=>{
+  const btnText=$('profSaveText'); const oldTxt=btnText?btnText.textContent:'';
   const n=($('profName').value||'').trim();
-  if(n){ $('lbName').value=n; $('topUserName').textContent=n; await saveMyName(n); }
-  $('profileModal').classList.remove('show');
+  if(n){ $('lbName').value=n; $('topUserName').textContent=n; $('profNameText').textContent=n; await saveMyName(n); }
+  if(profDraft){
+    if(profDraft.avatar&&profDraft.avatar.kind==='emoji'&&profDraft.avatar.emoji) chooseAvatarEmoji(profDraft.avatar.emoji);
+    else if(profDraft.avatar&&profDraft.avatar.kind==='photo') await useTelegramPhotoNow();
+    await saveMyBanner(profDraft.banner||'none');
+    profDraft.avatar=currentAvatarDesc(); profDraft.name=n||profDraft.name;
+  }
+  renderAvatarGrid(); renderProfBanners(); renderProfInventoryPreview(); renderProfInventory(currentProfCat);
+  if(btnText){ btnText.textContent='Сохранено ✓'; setTimeout(()=>{ btnText.textContent=oldTxt||'Сохранить изменения'; },1400); }
+  haptic('medium');
 });
 $('setSave').addEventListener('click',()=>{ try{ const api=($('setApi').value||'').trim(); if(api) localStorage.setItem('mono_api',api); else localStorage.removeItem('mono_api'); }catch(e){} $('settingsModal').classList.remove('show'); refreshLobbies(); });
 document.querySelectorAll('#setTheme button').forEach(b=>b.addEventListener('click',()=>{ document.querySelectorAll('#setTheme button').forEach(x=>x.classList.toggle('sel',x===b)); const t=b.dataset.th; try{ localStorage.setItem('mono_theme',t); }catch(e){} applyTheme(t); haptic('medium'); }));
 /* --- выбор аватарки --- */
 function renderAvatarGrid(){
-  const cur=currentAvatarDesc();
+  const cur=(profDraft&&profDraft.avatar)?profDraft.avatar:currentAvatarDesc();
   const g=$('profAvatarGrid'); if(!g) return; g.innerHTML='';
   AVATAR_OPTIONS.forEach(em=>{
     const b=document.createElement('button'); b.type='button'; b.className='avatar-opt'+((cur.kind==='emoji'&&cur.emoji===em)?' sel':''); b.textContent=em;
-    b.addEventListener('click',()=>chooseAvatarEmoji(em));
+    b.addEventListener('click',()=>profPickEmoji(em));
     g.appendChild(b);
   });
   const u=tgUserObj(); $('profUsePhoto').style.display=(u&&u.photo_url)?'block':'none';
 }
+function profPickEmoji(em){
+  if(!profDraft) profDraft={name:$('profName').value||'',avatar:currentAvatarDesc(),banner:myProfile.banner||'none'};
+  const u=tgUserObj();
+  profDraft.avatar={kind:'emoji',emoji:em,tg_id:u&&u.id?String(u.id):''};
+  setProfAvatar(profDraft.avatar); renderAvatarGrid(); haptic('light');
+}
+function profDraftUsePhoto(){
+  if(!profDraft) profDraft={name:$('profName').value||'',avatar:currentAvatarDesc(),banner:myProfile.banner||'none'};
+  const u=tgUserObj();
+  if(u&&u.photo_url) profDraft.avatar={kind:'photo',emoji:AVATAR_OPTIONS[0],tg_id:String(u.id),photo_url:u.photo_url,url:u.photo_url};
+  setProfAvatar(profDraft.avatar); renderAvatarGrid(); haptic('medium');
+}
 async function bindAvatarToServer(payload){ const u=tgUserObj(); if(!(u&&u.id)) return null; try{ const r=await apiPost('/api/avatar/set',Object.assign({tg_id:String(u.id)},payload)); return r&&r.avatar?r.avatar:null; }catch(e){ return null; } }
 function chooseAvatarEmoji(em){
   saveAvatarChoice(em); const d=currentAvatarDesc(); applyTopAvatar(d);
-  try{ $('profAva').textContent=em; }catch(e){}
+  try{ setProfAvatar(d); }catch(e){}
   try{ if(players&&players[0]){ applyPlayerAvatar(players[0],d); renderPlayers(); } }catch(e){}
   renderAvatarGrid(); haptic('medium');
   bindAvatarToServer({avatar_kind:'emoji',emoji:em});
 }
 $('topAva').addEventListener('click',e=>{ e.stopPropagation(); openProfile(); });
-$('profUsePhoto').addEventListener('click',async()=>{
+async function useTelegramPhotoNow(){
   saveAvatarChoice(''); const d=currentAvatarDesc(); applyTopAvatar(d);
   try{ if(players&&players[0]){ applyPlayerAvatar(players[0],d); renderPlayers(); } }catch(e){}
   try{ setProfAvatar(d); }catch(e){}
@@ -2867,7 +3079,129 @@ $('profUsePhoto').addEventListener('click',async()=>{
   const u=tgUserObj();
   const av=await bindAvatarToServer(u&&u.photo_url?{avatar_kind:'photo',photo_url:u.photo_url}:{preserve_existing:true});
   if(av){ syncTopFromServerAvatar(av); try{ setProfAvatar(av); }catch(e){} }
-});
+  return av;
+}
+$('profUsePhoto').addEventListener('click',()=>profDraftUsePhoto());
+
+/* --- новый профиль: баннеры, инвентарь, вкладки --- */
+const BANNERS=[
+  {id:'none',name:'Без баннера',rarity:'Обычная',owned:true,css:'linear-gradient(135deg,#1b2733,#0d141b)',desc:'Прозрачный фон профиля без изображения.'},
+  {id:'aurora',name:'Аврора',rarity:'Редкая',owned:true,css:'radial-gradient(600px 220px at 20% 0%,rgba(45,212,191,.55),transparent 60%),radial-gradient(500px 200px at 85% 10%,rgba(59,130,246,.5),transparent 60%),linear-gradient(180deg,#0a2230,#071019)',desc:'Северное сияние в бирюзовых тонах.'},
+  {id:'sunset',name:'Закат',rarity:'Эпическая',owned:false,css:'linear-gradient(135deg,#f59e0b,#ec4899 55%,#7c3aed)',desc:'Тёплый градиент заката. Пока недоступен.'},
+  {id:'royal',name:'Королевский',rarity:'Легендарная',owned:false,css:'linear-gradient(135deg,#312e81,#7c3aed 50%,#b45309)',desc:'Фиолет и золото. Пока недоступен.'},
+  {id:'ice',name:'Лёд',rarity:'Редкая',owned:false,css:'linear-gradient(135deg,#0ea5e9,#22d3ee 55%,#e0f2fe)',desc:'Холодный голубой градиент. Пока недоступен.'},
+  {id:'forest',name:'Лес',rarity:'Обычная',owned:false,css:'linear-gradient(135deg,#065f46,#10b981 55%,#022c22)',desc:'Глубокий изумрудный градиент. Пока недоступен.'}
+];
+const AVATAR_NAMES={'🦊':'Лиса','🐼':'Панда','🦉':'Сова','🐸':'Лягушка','🐱':'Кот','🐶':'Собака','🦁':'Лев','🐵':'Обезьянка'};
+let profDraft=null, currentProfCat='all', profBannerTouched=false;
+function fmtEarn(n){ return Math.round(Number(n)||0).toLocaleString('ru-RU'); }
+function bannerById(id){ return BANNERS.find(b=>b.id===id)||BANNERS[0]; }
+function applyBanner(id){ const el=$('profBannerBg'); if(el) el.style.background=bannerById(id).css; }
+function renderProfBanners(){
+  const g=$('profBannerGrid'); if(!g) return; g.innerHTML='';
+  const cur=(profDraft&&profDraft.banner)||myProfile.banner||'none';
+  BANNERS.forEach(b=>{
+    const btn=document.createElement('button'); btn.type='button';
+    btn.className='prof-banner-opt'+(cur===b.id?' sel':'');
+    btn.innerHTML='<div class="prof-banner-prev" style="background:'+b.css+'"></div><div class="prof-banner-name"><span>'+escapeHtml(b.name)+'</span>'+(b.owned?(cur===b.id?'<span style="color:#2ee6c8">✓</span>':''):'<span title="Недоступно">🔒</span>')+'</div>';
+    btn.addEventListener('click',()=>{
+      if(!b.owned){ haptic('medium'); return; }
+      if(!profDraft) profDraft={name:$('profName').value||'',avatar:currentAvatarDesc(),banner:myProfile.banner||'none'};
+      profDraft.banner=b.id; profBannerTouched=true;
+      applyBanner(b.id); renderProfBanners(); haptic('light');
+    });
+    g.appendChild(btn);
+  });
+}
+function rarityColor(r){ return {'Обычная':'#9fd8cb','Редкая':'#60a5fa','Эпическая':'#c084fc','Легендарная':'#facc15'}[r]||'#9fd8cb'; }
+function profInventory(){
+  const items=[];
+  AVATAR_OPTIONS.forEach(em=>items.push({id:'ava_'+em,cat:'avatars',icon:em,name:AVATAR_NAMES[em]||em,rarity:'Обычная',count:1,kind:'avatar',emoji:em,desc:'Аватар профиля «'+(AVATAR_NAMES[em]||em)+'».'}));
+  BANNERS.filter(b=>b.owned).forEach(b=>items.push({id:'banner_'+b.id,cat:'banners',css:b.css,name:b.name,rarity:b.rarity,count:1,kind:'banner',banner:b.id,desc:b.desc}));
+  if((myProfile.wins||0)>0) items.push({id:'trophy_crown',cat:'game',icon:'👑',name:'Корона победителя',rarity:'Эпическая',count:myProfile.wins,kind:'trophy',desc:'Трофей: одна корона за каждую победу. Побед: '+myProfile.wins+'.'});
+  if((myProfile.played||0)>0) items.push({id:'trophy_dice',cat:'game',icon:'🎲',name:'Игровой кубик',rarity:'Обычная',count:myProfile.played,kind:'trophy',desc:'Памятный кубик: по одному за каждую сыгранную партию. Сыграно игр: '+myProfile.played+'.'});
+  return items;
+}
+function makeInvCard(item,withName){
+  const b=document.createElement('button'); b.type='button'; b.className='inv-card'; b.title=item.name;
+  b.innerHTML=(item.css?'<span class="inv-banner-ico" style="background:'+item.css+'"></span>':'<span class="inv-ico">'+escapeHtml(item.icon||'')+'</span>')
+    +(withName?'<span class="inv-name">'+escapeHtml(item.name)+'</span><span class="inv-rarity" style="color:'+rarityColor(item.rarity)+'">'+escapeHtml(item.rarity)+'</span>':'')
+    +'<span class="inv-count">×'+item.count+'</span>';
+  b.addEventListener('click',()=>openItemDetail(item));
+  return b;
+}
+function renderProfInventoryPreview(){
+  const g=$('profInvPreview'); if(!g) return; g.innerHTML='';
+  const items=profInventory();
+  const cur=(profDraft&&profDraft.avatar)?profDraft.avatar:currentAvatarDesc();
+  const curAva=items.find(i=>i.kind==='avatar'&&cur.kind==='emoji'&&i.emoji===cur.emoji);
+  const order=[];
+  const push=it=>{ if(it&&!order.includes(it)) order.push(it); };
+  items.filter(i=>i.kind==='trophy').forEach(push);
+  push(curAva);
+  items.filter(i=>i.kind==='banner').forEach(push);
+  items.filter(i=>i.kind==='avatar').forEach(push);
+  order.slice(0,6).forEach(it=>g.appendChild(makeInvCard(it,false)));
+}
+function renderProfInventory(cat){
+  const g=$('profInvGrid'); if(!g) return; g.innerHTML='';
+  const list=profInventory().filter(i=>cat==='all'||i.cat===cat);
+  if(!list.length){ g.innerHTML='<div class="prof-empty" style="grid-column:1/-1">Здесь пока пусто</div>'; return; }
+  list.forEach(it=>g.appendChild(makeInvCard(it,true)));
+}
+function openItemDetail(item){
+  $('itemIconWrap').innerHTML=item.css?'<div class="item-banner-big" style="background:'+item.css+'"></div>':'<div class="item-big">'+escapeHtml(item.icon||'')+'</div>';
+  $('itemName').textContent=item.name;
+  const rr=$('itemRarity'); rr.textContent=item.rarity; rr.style.color=rarityColor(item.rarity); rr.style.border='1px solid '+rarityColor(item.rarity);
+  $('itemCount').textContent='Количество: '+item.count;
+  $('itemDesc').textContent=item.desc||'';
+  const ab=$('itemActionBtn'); let show=false;
+  if(item.kind==='avatar'){
+    show=!(profDraft&&profDraft.avatar&&profDraft.avatar.kind==='emoji'&&profDraft.avatar.emoji===item.emoji);
+    ab.textContent='Установить';
+    ab.onclick=()=>{ profPickEmoji(item.emoji); $('itemModal').classList.remove('show'); switchProfTab('profile'); };
+  } else if(item.kind==='banner'){
+    show=!(profDraft&&profDraft.banner===item.banner);
+    ab.textContent='Установить';
+    ab.onclick=()=>{
+      if(!profDraft) profDraft={name:$('profName').value||'',avatar:currentAvatarDesc(),banner:myProfile.banner||'none'};
+      profDraft.banner=item.banner; profBannerTouched=true;
+      applyBanner(item.banner); renderProfBanners();
+      $('itemModal').classList.remove('show'); switchProfTab('profile'); haptic('medium');
+    };
+  }
+  ab.style.display=show?'block':'none';
+  $('itemModal').classList.add('show');
+}
+function switchProfTab(name){
+  document.querySelectorAll('.prof-tab').forEach(b=>b.classList.toggle('sel',b.dataset.ptab===name));
+  $('profPaneProfile').style.display=name==='profile'?'block':'none';
+  $('profPaneInventory').style.display=name==='inventory'?'block':'none';
+  $('profPaneStats').style.display=name==='stats'?'block':'none';
+  if(name==='inventory') renderProfInventory(currentProfCat);
+  if(name==='stats') updProfStats();
+}
+async function copyProfId(){
+  const txt=($('profIdText').textContent||'').trim();
+  let ok=false;
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText){ await navigator.clipboard.writeText(txt); ok=true; } }catch(e){}
+  if(!ok){ try{ const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); ok=true; }catch(e){} }
+  haptic(ok?'medium':'light');
+}
+document.querySelectorAll('.prof-tab').forEach(b=>b.addEventListener('click',()=>{ switchProfTab(b.dataset.ptab); haptic('light'); }));
+document.querySelectorAll('#profCats .prof-cat').forEach(b=>b.addEventListener('click',()=>{
+  currentProfCat=b.dataset.cat;
+  document.querySelectorAll('#profCats .prof-cat').forEach(x=>x.classList.toggle('sel',x===b));
+  renderProfInventory(currentProfCat); haptic('light');
+}));
+$('profAllItems').addEventListener('click',()=>switchProfTab('inventory'));
+$('profBannerBtn').addEventListener('click',()=>{ const p=$('profBannerPicker'); const open=p.style.display==='none'; p.style.display=open?'block':'none'; if(open) renderProfBanners(); haptic('light'); });
+$('profEditAva').addEventListener('click',()=>profDraftUsePhoto());
+$('profEditAva2').addEventListener('click',()=>profDraftUsePhoto());
+$('profName').addEventListener('input',e=>{ const v=e.target.value; $('profNameText').textContent=v.trim()||'Игрок'; if(profDraft) profDraft.name=v; });
+$('profCopyId').addEventListener('click',()=>copyProfId());
+$('itemClose').addEventListener('click',()=>$('itemModal').classList.remove('show'));
+$('itemModal').addEventListener('click',e=>{ if(e.target.id==='itemModal') $('itemModal').classList.remove('show'); });
 
 function showGameLoading(){
   const l=$('gameLoading'); if(!l) return;
