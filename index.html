@@ -3518,6 +3518,7 @@ function renderAchievements(){
   }
 }
 function switchProfTab(name){
+  document.querySelectorAll('.prof-flash').forEach(el=>el.classList.remove('prof-flash'));
   document.querySelectorAll('.prof-tab').forEach(b=>b.classList.toggle('sel',b.dataset.ptab===name));
   $('profPaneProfile').style.display=name==='profile'?'block':'none';
   $('profPaneInventory').style.display=name==='inventory'?'block':'none';
@@ -3557,6 +3558,7 @@ $('profAllAch').addEventListener('click',()=>{
 function profFlashEl(el){
   if(!el) return;
   el.classList.remove('prof-flash'); void el.offsetWidth; el.classList.add('prof-flash');
+  el.addEventListener('animationend',()=>el.classList.remove('prof-flash'),{once:true});
 }
 function profGoToAvatarEdit(){
   switchProfTab('profile');
