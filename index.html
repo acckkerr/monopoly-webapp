@@ -431,7 +431,7 @@
   .prof-presence.offline{color:#a9b8cf}
   .prof-presence.offline .prof-presence-dot{background:#7d8aa0;box-shadow:none}
   .prof-bind{margin-top:7px;font-size:12px;color:#7fb8aa}
-  .prof-banner-btn{align-self:flex-end;flex:0 0 auto;display:flex;align-items:center;gap:8px;background:rgba(8,17,25,.82);border:1px solid rgba(255,255,255,.20);color:#eef6fb;border-radius:999px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+  .prof-banner-btn{align-self:flex-end;flex:0 0 auto;display:flex;align-items:center;gap:8px;background:rgba(8,17,25,.82);border:1px solid rgba(255,255,255,.20);color:#eef6fb;border-radius:999px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 6px 16px rgba(0,0,0,.4);position:relative;top:14px}
   .prof-head-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
   .prof-head-actions .prof-banner-btn{margin-left:0}
   .prof-ava-col,.prof-banner-col{border-radius:18px}
@@ -964,10 +964,7 @@
           <div><span class="prof-presence" id="profPresence"><span class="prof-presence-dot"></span><span id="profPresenceText">В сети</span></span></div>
           <div class="prof-bind" id="profBind">Профиль игрока</div>
         </div>
-        <div class="prof-head-actions">
-          <button type="button" class="prof-banner-btn" id="profAvatarBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-3.9 3.6-6.5 8-6.5s8 2.6 8 6.5Z"/></svg>Изменить аватарку</button>
-          <button type="button" class="prof-banner-btn" id="profBannerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>Изменить баннер</button>
-        </div>
+        <button type="button" class="prof-banner-btn" id="profBannerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>Изменить баннер</button>
       </div>
     </section>
 
@@ -3566,7 +3563,7 @@ function profGoToAvatarEdit(){
   haptic('light');
 }
 $('profEditAvaBtn').addEventListener('click',profGoToAvatarEdit);
-$('profAvatarBtn').addEventListener('click',profGoToAvatarEdit);
+$('profBannerBtn').addEventListener('click',()=>{ switchProfTab('profile'); renderProfBanners(); const s=$('profBannerSection'); if(s){ s.scrollIntoView({behavior:'smooth',block:'center'}); profFlashEl(s); } haptic('light'); });
 $('profNameEditBtn').addEventListener('click',()=>{
   const row=$('profNameEditRow'), inp=$('profName'); if(!row||!inp) return;
   const show=row.style.display==='none';
@@ -3584,7 +3581,6 @@ function applyProfNameEdit(){
 $('profNameOkBtn').addEventListener('click',applyProfNameEdit);
 $('profName').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); applyProfNameEdit(); } });
 $('profGearBtn').addEventListener('click',()=>{ haptic('medium'); try{ document.querySelectorAll('#setTheme button').forEach(b=>b.classList.toggle('sel',b.dataset.th===(localStorage.getItem('mono_theme')||'dark'))); $('setApi').value=localStorage.getItem('mono_api')||''; }catch(e){} $('settingsModal').classList.add('show'); });
-$('profBannerBtn').addEventListener('click',()=>{ switchProfTab('profile'); renderProfBanners(); const s=$('profBannerSection'); if(s){ s.scrollIntoView({behavior:'smooth',block:'center'}); profFlashEl(s); } haptic('light'); });
 $('profName').addEventListener('input',e=>{ const v=e.target.value; $('profNameText').textContent=v.trim()||'Игрок'; if(profDraft) profDraft.name=v; });
 $('profCopyId').addEventListener('click',()=>copyProfId());
 $('itemClose').addEventListener('click',()=>$('itemModal').classList.remove('show'));
