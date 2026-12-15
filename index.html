@@ -3102,12 +3102,18 @@ $('emojiBtn').addEventListener('click',()=>{ const i=$('chatInput'); i.value+='�
 
 /* ================= Лобби ================= */
 let lbMode='bots', lbCount=4;
+function updFindBtnLabel(){
+  const btn=$('findBtn'); if(!btn) return;
+  const label=(lbMode==='bots'||lbMode==='hotseat')?'Запустить игру':'Найти игру';
+  const txt=[...btn.childNodes].find(n=>n.nodeType===3);
+  if(txt) txt.textContent=label; else btn.appendChild(document.createTextNode(label));
+}
 function refreshLbNames(){
   const box=$('lbNames'); box.innerHTML='';
   if(lbMode!=='hotseat') return;
   for(let k=2;k<=lbCount;k++){
-    const l=document.createElement('label'); l.textContent='Имя игрока '+k;
-    const inp=document.createElement('input'); inp.type='text'; inp.maxLength=24; inp.placeholder='Игрок '+k; inp.id='lbName'+k;
+    const l=document.createElement('label'); l.className='menu-label'; l.textContent='Имя игрока '+k;
+    const inp=document.createElement('input'); inp.type='text'; inp.maxLength=24; inp.placeholder='Игрок '+k; inp.id='lbName'+k; inp.className='menu-input'; inp.style.paddingRight='14px';
     box.appendChild(l); box.appendChild(inp);
   }
 }
@@ -3121,12 +3127,14 @@ document.querySelectorAll('#lbMode button').forEach(b=>b.addEventListener('click
   $('lbCount').classList.toggle('locked',team);
   if(team) setLbCount(4);
   refreshLbNames();
+  updFindBtnLabel();
 }));
 document.querySelectorAll('#lbCount button').forEach(b=>b.addEventListener('click',()=>{
   if(lbMode==='team') return;
   setLbCount(+b.dataset.n); refreshLbNames();
 }));
 $('lbNames').style.display='none';
+updFindBtnLabel();
 $('lbName').addEventListener('input',e=>{ $('topUserName').textContent=e.target.value.trim()||'Игрок'; });
 $('lbName').addEventListener('change',e=>{ const n=e.target.value.trim(); if(n) saveMyName(n); });
 $('userChip').addEventListener('click',()=>openProfile());
