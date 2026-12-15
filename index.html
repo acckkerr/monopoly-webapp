@@ -395,6 +395,7 @@
   .prof-ava{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 50% 32%,rgba(45,212,191,.34),rgba(13,34,40,.92) 72%);border:3px solid #2ee6c8;box-shadow:0 0 22px rgba(45,212,191,.55),0 8px 22px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-size:98px;line-height:1;position:relative;overflow:hidden;color:#fff}
   #profGearBtn svg{width:27px;height:27px}
   .prof-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .ava-emoji{display:inline-block;line-height:1}
   .prof-edit-btn{position:absolute;right:-2px;bottom:4px;width:38px;height:38px;border-radius:50%;background:#0b2b33;border:2px solid rgba(45,212,191,.8);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.55);z-index:2;padding:0;font-family:inherit}
   .prof-edit-btn:hover{border-color:#2ee6c8;color:#2ee6c8}
   .prof-edit-btn svg{width:17px;height:17px}
@@ -1244,9 +1245,25 @@ function avatarDescUrls(d){
 function avatarDescUrl(d){ return avatarDescUrls(d).primary; }
 function avatarDescFallback(d){ return avatarDescUrls(d).fallback; }
 function avatarDescEmoji(d){ return d&&d.emoji?d.emoji:AVATAR_OPTIONS[0]; }
+function emojiFitScale(em){
+  try{
+    const c=emojiFitScale._ctx||(emojiFitScale._ctx=document.createElement('canvas').getContext('2d'));
+    c.font='100px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+    const m=c.measureText(em);
+    const w=(m.actualBoundingBoxRight||0)+(m.actualBoundingBoxLeft||0);
+    const h=(m.actualBoundingBoxAscent||0)+(m.actualBoundingBoxDescent||0);
+    const s=Math.max(w,h);
+    if(!s) return 1;
+    return Math.max(.45,Math.min(1.35,72/s));
+  }catch(e){ return 1; }
+}
+function emojiSpan(em){
+  const sc=emojiFitScale(em);
+  return '<span class="ava-emoji"'+(Math.abs(sc-1)>0.02?' style="transform:scale('+sc.toFixed(3)+')"':'')+'>'+escapeHtml(em)+'</span>';
+}
 function avatarInnerHtml(d,fallback){
   const f=fallback||avatarDescEmoji(d); const urls=avatarDescUrls(d);
-  return escapeHtml(f)+(urls.primary?'<img src="'+escapeHtml(urls.primary)+'"'+(urls.fallback?' data-fb="'+escapeHtml(urls.fallback)+'"':'')+' alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'');
+  return emojiSpan(f)+(urls.primary?'<img src="'+escapeHtml(urls.primary)+'"'+(urls.fallback?' data-fb="'+escapeHtml(urls.fallback)+'"':'')+' alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'');
 }
 function seatAvatarInner(s,fallback){ const d=s&&s.avatar; const f=(d&&d.kind==='emoji'&&d.emoji)?d.emoji:(fallback||'🦊'); return avatarInnerHtml(d,f); }
 function applyPlayerAvatar(p,desc){
@@ -3218,7 +3235,7 @@ function setProfAvatar(desc){
   ['profAva'].forEach(id=>{
     const el=$(id); if(!el) return;
     if(desc.kind==='photo') el.innerHTML=avatarInnerHtml(desc);
-    else el.textContent=desc.emoji||'🦊';
+    else { const _em=desc.emoji||'🦊'; el.innerHTML=emojiSpan(_em); }
   });
 }
 function openProfile(){
@@ -3276,7 +3293,7 @@ function renderAvatarGrid(){
   const cur=(profDraft&&profDraft.avatar)?profDraft.avatar:currentAvatarDesc();
   const g=$('profAvatarGrid'); if(!g) return; g.innerHTML='';
   AVATAR_OPTIONS.forEach(em=>{
-    const b=document.createElement('button'); b.type='button'; b.className='avatar-opt'+((cur.kind==='emoji'&&cur.emoji===em)?' sel':''); b.textContent=em;
+    const b=document.createElement('button'); b.type='button'; b.className='avatar-opt'+((cur.kind==='emoji'&&cur.emoji===em)?' sel':''); b.innerHTML=emojiSpan(em);
     b.addEventListener('click',()=>profPickEmoji(em));
     g.appendChild(b);
   });
@@ -3459,7 +3476,7 @@ function renderAchievements(){
     const a=byId(id); if(!a) return '';
     const un=achCur(a)>=a.need, dt=un?achDate(a):'';
     const nm=(a.secret&&!un)?'???':a.name;
-    const prog=un?'':('<div class="ach-progress">'+Math.min(achCur(a),a.need)+'/'+a.need+' '+a.unit+'</div>');
+    const prog=(un||a.secret)?'':('<div class="ach-progress">'+Math.min(achCur(a),a.need)+'/'+a.need+' '+a.unit+'</div>');
     return '<div class="ach-item'+(un?'':' locked')+'">'+achHexHtml(a,un)+'<div class="ach-name">'+escapeHtml(nm)+'</div><div class="ach-date">'+escapeHtml(dt||'—')+'</div><div class="ach-rarity" style="color:'+rarityColor(a.rarity)+'">'+escapeHtml(a.rarity)+'</div>'+prog+'</div>';
   }).join('');
   const all=$('profAchAll');
@@ -3467,7 +3484,7 @@ function renderAchievements(){
     all.innerHTML=ACHIEVEMENTS.map(a=>{
       const un=achCur(a)>=a.need, dt=un?achDate(a):'';
       const nm=(a.secret&&!un)?'???':a.name;
-      const meta=un?(dt?('Получено: '+escapeHtml(dt)):'Получено'):(Math.min(achCur(a),a.need)+'/'+a.need+' '+a.unit);
+      const meta=un?(dt?('Получено: '+escapeHtml(dt)):'Получено'):((a.secret)?'Условие скрыто':(Math.min(achCur(a),a.need)+'/'+a.need+' '+a.unit));
       return '<div class="ach-full'+(un?'':' locked')+'">'+achHexHtml(a,un)+'<div class="ach-full-main"><div class="ach-full-name">'+escapeHtml(nm)+'</div><div class="ach-full-desc">'+escapeHtml((a.secret&&!un)?'Секретное достижение. Условие скрыто.':a.desc)+'</div><div class="ach-full-meta">'+meta+' • <span style="color:'+rarityColor(a.rarity)+'">'+escapeHtml(a.rarity)+'</span></div></div></div>';
     }).join('');
   }
