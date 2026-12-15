@@ -393,7 +393,6 @@
   .prof-card-inner{position:relative;display:flex;align-items:center;gap:22px;padding:24px 26px;min-height:176px}
   .prof-ava-wrap{position:relative;flex:0 0 auto}
   .prof-ava{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 50% 32%,rgba(45,212,191,.34),rgba(13,34,40,.92) 72%);border:3px solid #2ee6c8;box-shadow:0 0 22px rgba(45,212,191,.55),0 8px 22px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-size:98px;line-height:1;position:relative;overflow:hidden;color:#fff}
-  .prof-ava.big{width:168px;height:168px;font-size:126px}
   #profGearBtn svg{width:27px;height:27px}
   .prof-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
   .prof-edit-btn{position:absolute;right:-2px;bottom:4px;width:38px;height:38px;border-radius:50%;background:#0b2b33;border:2px solid rgba(45,212,191,.8);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.55);z-index:2;padding:0;font-family:inherit}
@@ -474,16 +473,10 @@
   .ach-full-desc{font-size:12.5px;color:#9db4bd;line-height:1.45;margin-top:3px}
   .ach-full-meta{font-size:12px;color:#7d94a0;margin-top:4px}
   /* аватар */
-  .prof-ava-layout{display:grid;grid-template-columns:minmax(0,1fr) 196px;gap:20px;align-items:start}
   .prof-avatar-grid{grid-template-columns:repeat(8,1fr);gap:10px}
   .prof-avatar-grid .avatar-opt{aspect-ratio:1/1;font-size:40px;line-height:1;border-radius:16px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.045);min-width:0}
   .prof-avatar-grid .avatar-opt:hover{transform:translateY(-1px)}
   .prof-ava-note{color:#7d94a0;font-size:12.5px;line-height:1.5;margin-top:12px}
-  .prof-ava-side{display:flex;flex-direction:column;align-items:center;gap:12px}
-  .prof-preview-ava{flex:0 0 auto}
-  .prof-change-btn{display:flex;align-items:center;gap:8px;background:rgba(8,17,25,.85);border:1px solid rgba(255,255,255,.18);color:#eef6fb;border-radius:999px;padding:9px 20px;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 6px 16px rgba(0,0,0,.4)}
-  .prof-change-btn:hover{border-color:rgba(45,212,191,.65);color:#7ef0d8}
-  .prof-change-btn svg{width:15px;height:15px}
   .prof-flash{animation:profFlash 1.1s ease}
   @keyframes profFlash{0%,100%{box-shadow:0 14px 38px rgba(0,0,0,.42)}30%{box-shadow:0 0 0 2px #2ee6c8,0 0 26px rgba(45,212,191,.55)}}
   /* статистика */
@@ -535,11 +528,8 @@
     .prof-title{font-size:22px}
     .prof-card-inner{flex-direction:column;align-items:flex-start;gap:16px;padding:20px 18px}
     .prof-ava{width:106px;height:106px;font-size:78px}
-    .prof-ava.big{width:136px;height:136px;font-size:102px}
     .prof-name{font-size:27px}
     .prof-banner-btn{align-self:flex-end}
-    .prof-ava-layout{grid-template-columns:1fr}
-    .prof-ava-side{margin:0 auto}
     .prof-avatar-grid{grid-template-columns:repeat(4,1fr)}
     .ach-row{display:flex;overflow-x:auto;gap:14px;padding:4px 2px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
     .ach-item{flex:0 0 118px;scroll-snap-align:start}
@@ -978,21 +968,12 @@
       </div>
 
       <div class="prof-section" id="profAvatarSection">
-        <div class="prof-ava-layout">
-          <div class="prof-ava-main">
-            <div class="prof-sec-head">
-              <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-.6-.2-1-.6-1.4-.4-.4-.7-.8-.7-1.3 0-1 .8-1.9 2-1.9H17a4.5 4.5 0 0 0 4.5-4.5C21.4 5.9 17.1 3 12 3Z"/><circle cx="7.5" cy="10.5" r="1.4" fill="#0c1823"/><circle cx="12" cy="7.5" r="1.4" fill="#0c1823"/><circle cx="16.5" cy="10.5" r="1.4" fill="#0c1823"/></svg></span>Аватар</h3>
-              <button type="button" class="prof-all-link" id="profAllAvatars">Все аватары<span class="arr">→</span></button>
-            </div>
-            <div class="avatar-grid prof-avatar-grid" id="profAvatarGrid"></div>
-            <button class="ghost-link" id="profUsePhoto" type="button" style="display:none;padding-left:0;margin-top:10px">Использовать фото из Telegram</button>
-            <div class="prof-ava-note">Нажмите на аватар, чтобы увидеть предварительный результат. Выбранный аватар будет сохранён после нажатия «Сохранить изменения».</div>
-          </div>
-          <div class="prof-ava-side">
-            <span class="prof-ava big prof-preview-ava" id="profPreviewAva">🦊</span>
-            <button type="button" class="prof-change-btn" id="profPreviewEdit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Изменить</button>
-          </div>
+        <div class="prof-sec-head">
+          <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-.6-.2-1-.6-1.4-.4-.4-.7-.8-.7-1.3 0-1 .8-1.9 2-1.9H17a4.5 4.5 0 0 0 4.5-4.5C21.4 5.9 17.1 3 12 3Z"/><circle cx="7.5" cy="10.5" r="1.4" fill="#0c1823"/><circle cx="12" cy="7.5" r="1.4" fill="#0c1823"/><circle cx="16.5" cy="10.5" r="1.4" fill="#0c1823"/></svg></span>Аватар</h3>
         </div>
+        <div class="avatar-grid prof-avatar-grid" id="profAvatarGrid"></div>
+        <button class="ghost-link" id="profUsePhoto" type="button" style="display:none;padding-left:0;margin-top:10px">Использовать фото из Telegram</button>
+        <div class="prof-ava-note">Выбранный аватар будет сохранён после нажатия «Сохранить изменения».</div>
       </div>
 
       <div class="prof-section">
@@ -1015,7 +996,6 @@
         </div>
         <div class="prof-cats" id="profCats">
           <button type="button" class="prof-cat sel" data-cat="all">Все предметы</button>
-          <button type="button" class="prof-cat" data-cat="avatars">Аватары</button>
           <button type="button" class="prof-cat" data-cat="banners">Баннеры</button>
           <button type="button" class="prof-cat" data-cat="achievements">Достижения</button>
           <button type="button" class="prof-cat" data-cat="game">Игровые предметы</button>
@@ -3226,7 +3206,7 @@ function updProfStats(){
 }
 function setProfAvatar(desc){
   if(!desc) return;
-  ['profAva','profPreviewAva'].forEach(id=>{
+  ['profAva'].forEach(id=>{
     const el=$(id); if(!el) return;
     if(desc.kind==='photo') el.innerHTML=avatarInnerHtml(desc);
     else el.textContent=desc.emoji||'🦊';
@@ -3360,9 +3340,6 @@ function renderProfBanners(){
 function rarityColor(r){ return {'Обычная':'#9fd8cb','Редкая':'#60a5fa','Эпическая':'#c084fc','Легендарная':'#facc15'}[r]||'#9fd8cb'; }
 function profInventory(){
   const items=[];
-  AVATAR_OPTIONS.forEach(em=>items.push({id:'avatar_'+em,cat:'avatars',icon:em,name:AVATAR_NAMES[em]||em,rarity:AVATAR_RARITY[em]||'Обычная',count:1,kind:'avatar',emoji:em,desc:'Аватар «'+(AVATAR_NAMES[em]||'')+'». Можно установить на профиль.'}));
-  const _u=tgUserObj();
-  if(_u&&_u.photo_url) items.push({id:'avatar_photo',cat:'avatars',icon:'🖼️',name:'Фото из Telegram',rarity:'Редкая',count:1,kind:'photo',desc:'Ваше фото профиля из Telegram. Можно установить на профиль.'});
   BANNERS.filter(b=>b.owned).forEach(b=>items.push({id:'banner_'+b.id,cat:'banners',css:b.css,name:b.name,rarity:b.rarity,count:1,kind:'banner',banner:b.id,desc:b.desc}));
   ACHIEVEMENTS.filter(a=>achCur(a)>=a.need).forEach(a=>items.push({id:'ach_'+a.id,cat:'achievements',svg:achIcon(a.icon),name:a.name,rarity:a.rarity,count:1,kind:'achievement',desc:a.desc+(achDate(a)?(' Получено: '+achDate(a)+'.'):''),achId:a.id}));
   if((myProfile.wins||0)>0) items.push({id:'trophy_crown',cat:'game',icon:'👑',name:'Корона победителя',rarity:'Эпическая',count:myProfile.wins,kind:'trophy',desc:'Трофей: одна корона за каждую победу. Побед: '+myProfile.wins+'.'});
@@ -3517,11 +3494,6 @@ document.querySelectorAll('#profCats .prof-cat').forEach(b=>b.addEventListener('
   renderProfInventory(currentProfCat); haptic('light');
 }));
 const _profAllItems=$('profAllItems'); if(_profAllItems) _profAllItems.addEventListener('click',()=>switchProfTab('inventory'));
-$('profAllAvatars').addEventListener('click',()=>{
-  currentProfCat='avatars';
-  document.querySelectorAll('#profCats .prof-cat').forEach(x=>x.classList.toggle('sel',x.dataset.cat==='avatars'));
-  switchProfTab('inventory'); haptic('light');
-});
 $('profAllAch').addEventListener('click',()=>{
   const box=$('profAchAll'), btn=$('profAllAch'); if(!box) return;
   const open=box.style.display==='none';
@@ -3537,7 +3509,6 @@ function profGoToAvatarEdit(){
   haptic('light');
 }
 $('profEditAvaBtn').addEventListener('click',profGoToAvatarEdit);
-$('profPreviewEdit').addEventListener('click',profGoToAvatarEdit);
 $('profNameEditBtn').addEventListener('click',()=>{
   const inp=$('profName'); if(!inp) return;
   const show=inp.style.display==='none';
