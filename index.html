@@ -378,78 +378,195 @@
   .trade-panel.collapsed .trade-hint,.trade-panel.collapsed .trade-cols2,.trade-panel.collapsed .trprev{display:none}
   .mort-count{font-size:9px;font-weight:900;color:#fff;background:#b91c1c;border-radius:999px;padding:0 4px;line-height:14px;box-shadow:0 0 7px rgba(255,255,255,.55),0 1px 3px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.5)}
   .surrender-btn{margin-top:4px;font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(69,10,10,.88);border:1px solid rgba(254,202,202,.65);color:#fecaca;cursor:pointer;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.35)}
-  #profileModal{background:rgba(0,0,0,.94)}
-  .prof-panel{position:relative;width:min(540px,94vw);max-height:92vh;overflow-y:auto;background:linear-gradient(180deg,#0f1c28,#060b12);border:1px solid rgba(45,212,191,.38);border-radius:26px;padding:18px 18px 14px;color:#e9f5f2;box-shadow:0 0 0 1px rgba(255,255,255,.04) inset,0 18px 50px rgba(0,0,0,.75),0 0 36px rgba(45,212,191,.16)}
-  .prof-banner-bg{position:absolute;left:0;right:0;top:0;height:200px;border-radius:26px 26px 0 0;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 45%,transparent);mask-image:linear-gradient(180deg,#000 45%,transparent)}
-  .prof-top{position:relative;display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+  /* ===== Страница профиля игрока (отдельная страница, не модалка) ===== */
+  #profilePage{position:fixed;inset:0;z-index:110;display:none;overflow-y:auto;overflow-x:hidden;background:radial-gradient(950px 520px at 50% -60px,rgba(20,184,166,.28),transparent 62%),radial-gradient(760px 520px at 88% 96%,rgba(59,130,246,.16),transparent 62%),linear-gradient(180deg,#0c1823,#060f16 72%);color:#e9f5f2}
+  #profilePage.show{display:block}
+  .prof-wrap{width:min(1060px,100%);margin:0 auto;padding:18px 18px 34px;min-width:0}
+  .prof-topbar{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:12px;margin-bottom:16px}
+  .prof-icon-btn{width:52px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(13,26,35,.85);color:#e6f2f0;display:flex;align-items:center;justify-content:center;cursor:pointer;font-family:inherit;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+  .prof-icon-btn:hover{border-color:rgba(45,212,191,.55);color:#2ee6c8}
+  .prof-icon-btn svg{width:22px;height:22px}
+  .prof-title{text-align:center;font-size:26px;font-weight:900;color:#fff;letter-spacing:.3px}
+  .prof-card{position:relative;overflow:hidden;border-radius:22px;border:1px solid rgba(45,212,191,.38);background:linear-gradient(160deg,#10202e,#08131d);box-shadow:0 16px 44px rgba(0,0,0,.5),0 0 26px rgba(45,212,191,.12),inset 0 1px 0 rgba(255,255,255,.05)}
+  .prof-banner-bg{position:absolute;inset:0;pointer-events:none}
+  .prof-card-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(3,10,16,.88) 0%,rgba(3,10,16,.62) 46%,rgba(3,10,16,.30) 78%,rgba(3,10,16,.42) 100%)}
+  .prof-card-inner{position:relative;display:flex;align-items:center;gap:22px;padding:24px 26px;min-height:176px}
   .prof-ava-wrap{position:relative;flex:0 0 auto}
-  .prof-ava{width:104px;height:104px;border-radius:50%;background:rgba(45,212,191,.14);border:3px solid #2ee6c8;box-shadow:0 0 18px rgba(45,212,191,.5),0 6px 18px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:54px;flex:0 0 auto;position:relative;overflow:hidden}
-  .prof-ava.big{width:150px;height:150px;font-size:78px}
+  .prof-ava{width:132px;height:132px;border-radius:50%;background:radial-gradient(circle at 50% 32%,rgba(45,212,191,.34),rgba(13,34,40,.92) 72%);border:3px solid #2ee6c8;box-shadow:0 0 22px rgba(45,212,191,.55),0 8px 22px rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-size:98px;line-height:1;position:relative;overflow:hidden;color:#fff}
+  .prof-ava.big{width:168px;height:168px;font-size:126px}
+  #profGearBtn svg{width:27px;height:27px}
   .prof-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-  .prof-edit-btn{position:absolute;right:-4px;bottom:-2px;width:34px;height:34px;border-radius:50%;background:#0b2b33;border:2px solid rgba(45,212,191,.75);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.55);z-index:2;padding:0}
-  .prof-edit-btn svg{width:16px;height:16px}
-  .prof-name{font-size:27px;font-weight:800;line-height:1.15;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.45);word-break:break-word}
-  .prof-crown{font-size:21px;margin-left:7px;filter:drop-shadow(0 0 6px rgba(245,197,66,.85));display:none}
-  .prof-crown.show{display:inline}
-  .prof-idrow{display:flex;align-items:center;gap:7px;margin-top:6px;color:#8b93b8;font-size:15px;font-weight:600}
-  .prof-copy{background:none;border:none;color:#aeb6d8;cursor:pointer;padding:2px;display:flex;align-items:center}
-  .prof-copy svg{width:17px;height:17px}
-  .prof-bind{margin-top:5px;font-size:12px;color:#7fb8aa}
-  .prof-banner-btn{margin-left:auto;flex:0 0 auto;display:flex;align-items:center;gap:8px;background:rgba(8,17,25,.78);border:1px solid rgba(255,255,255,.16);color:#dbe7f5;border-radius:999px;padding:9px 14px;font-size:13.5px;font-weight:600;cursor:pointer;font-family:inherit}
-  .prof-banner-btn svg{width:15px;height:15px;flex:0 0 auto}
-  .prof-banner-picker{position:relative;margin-top:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:12px}
-  .prof-banner-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}
+  .prof-edit-btn{position:absolute;right:-2px;bottom:4px;width:38px;height:38px;border-radius:50%;background:#0b2b33;border:2px solid rgba(45,212,191,.8);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.55);z-index:2;padding:0;font-family:inherit}
+  .prof-edit-btn:hover{border-color:#2ee6c8;color:#2ee6c8}
+  .prof-edit-btn svg{width:17px;height:17px}
+  .prof-head-main{min-width:0;flex:1}
+  .prof-name-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .prof-name{font-size:34px;font-weight:900;line-height:1.15;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.55);word-break:break-word}
+  .prof-crown{display:none;align-items:center;flex:0 0 auto}
+  .prof-crown.show{display:inline-flex}
+  .prof-crown svg{width:30px;height:30px;filter:drop-shadow(0 0 7px rgba(245,197,66,.8))}
+  .prof-name-edit{width:30px;height:30px;border-radius:9px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#9fd8cb;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;font-family:inherit;flex:0 0 auto}
+  .prof-name-edit:hover{border-color:rgba(45,212,191,.6);color:#2ee6c8}
+  .prof-name-edit svg{width:15px;height:15px}
+  .prof-name-input{margin-top:8px;max-width:340px}
+  .prof-idrow{display:flex;align-items:center;gap:7px;margin-top:7px;color:#9aa3c7;font-size:16px;font-weight:600;flex-wrap:wrap}
+  .prof-copy{background:none;border:none;color:#aeb6d8;cursor:pointer;padding:2px;display:inline-flex;align-items:center;font-family:inherit}
+  .prof-copy:hover{color:#2ee6c8}
+  .prof-copy.copied{color:#2ee6c8}
+  .prof-copy svg{width:18px;height:18px}
+  .prof-copy-hint{color:#2ee6c8;font-size:12.5px;font-weight:700;opacity:0;transition:opacity .25s}
+  .prof-copy-hint.show{opacity:1}
+  .prof-presence{display:inline-flex;align-items:center;gap:7px;margin-top:10px;padding:5px 13px;border-radius:999px;background:rgba(6,24,18,.72);border:1px solid rgba(255,255,255,.14);font-size:13px;font-weight:700;color:#d7f5e9}
+  .prof-presence-dot{width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 9px rgba(52,211,153,.95);flex:0 0 auto}
+  .prof-presence.offline{color:#a9b8cf}
+  .prof-presence.offline .prof-presence-dot{background:#7d8aa0;box-shadow:none}
+  .prof-bind{margin-top:7px;font-size:12px;color:#7fb8aa}
+  .prof-banner-btn{align-self:flex-end;flex:0 0 auto;display:flex;align-items:center;gap:8px;background:rgba(8,17,25,.82);border:1px solid rgba(255,255,255,.20);color:#eef6fb;border-radius:999px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+  .prof-banner-btn:hover{border-color:rgba(45,212,191,.65);color:#7ef0d8}
+  .prof-banner-btn svg{width:17px;height:17px;flex:0 0 auto}
+  .prof-banner-picker{position:relative;margin-top:12px;background:linear-gradient(160deg,rgba(23,40,51,.92),rgba(10,19,26,.96));border:1px solid rgba(255,255,255,.11);border-radius:18px;padding:14px 16px}
+  .prof-banner-picker-title{font-weight:800;font-size:15px;color:#fff}
+  .prof-banner-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
   .prof-banner-opt{border:2px solid rgba(255,255,255,.12);border-radius:14px;overflow:hidden;cursor:pointer;background:#0a141e;padding:0;color:#dbe7f5;text-align:left;font-family:inherit}
-  .prof-banner-opt.sel{border-color:#2ee6c8;box-shadow:0 0 12px rgba(45,212,191,.45)}
-  .prof-banner-prev{height:52px}
-  .prof-banner-name{font-size:12px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;gap:4px}
-  .prof-tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0 14px}
-  .prof-tab{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px 4px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.045);color:#a9b8cf;font-size:14.5px;font-weight:600;cursor:pointer;font-family:inherit}
-  .prof-tab svg{width:19px;height:19px;flex:0 0 auto}
-  .prof-tab.sel{color:#fff;border-color:#2ee6c8;background:linear-gradient(180deg,rgba(45,212,191,.28),rgba(16,185,129,.14));box-shadow:0 0 16px rgba(45,212,191,.35),inset 0 0 12px rgba(45,212,191,.18)}
-  .prof-pane{position:relative}
-  .prof-pane h3{font-size:19px;margin:4px 0 12px;color:#fff}
-  .prof-ava-row{display:grid;grid-template-columns:1fr;gap:16px;align-items:start}
-  .prof-preview{position:relative;width:150px;height:150px}
-  .prof-inv-head{display:flex;align-items:center;justify-content:space-between;margin:20px 0 12px}
-  .prof-inv-head h3{margin:0;display:flex;align-items:center;gap:9px}
-  .prof-inv-head h3 svg{width:22px;height:22px;color:#a78bfa}
-  .prof-all-items{background:none;border:none;color:#2ee6c8;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;padding:4px}
-  .prof-inv-row{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
-  .inv-card{position:relative;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:16px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px 4px 9px;cursor:pointer;color:#e9f5f2;font-family:inherit}
-  .inv-ico{font-size:33px;line-height:1.15}
-  .inv-banner-ico{width:46px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.22)}
-  .inv-count{position:absolute;right:8px;bottom:6px;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.75)}
-  .inv-name{font-size:11px;color:#c7d6e4;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .inv-rarity{font-size:10px;font-weight:700}
-  .prof-cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-  .prof-cat{padding:7px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#b9c9dc;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit}
-  .prof-cat.sel{border-color:#2ee6c8;color:#fff;background:rgba(45,212,191,.20);box-shadow:0 0 10px rgba(45,212,191,.3)}
-  .prof-inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-  .prof-empty{color:#7d93a8;font-size:14px;padding:18px 6px;text-align:center}
-  .prof-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 12px}
-  .prof-stats>div{text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px 4px}
-  .prof-stats b{display:block;font-size:21px;line-height:1.15;color:#fff}
-  .prof-stats span{font-size:11.5px;color:#9fd8cb}
-  .prof-bar{height:9px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:2px 0 14px}
+  .prof-banner-opt:hover{border-color:rgba(94,234,212,.55)}
+  .prof-banner-opt.sel{border-color:#2ee6c8;box-shadow:0 0 14px rgba(45,212,191,.45)}
+  .prof-banner-opt.locked{opacity:.55;cursor:not-allowed}
+  .prof-banner-prev{height:56px}
+  .prof-banner-name{font-size:12.5px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:4px}
+  .prof-tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 16px}
+  .prof-tab{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;padding:12px 6px;border-radius:18px;border:1px solid rgba(255,255,255,.11);background:linear-gradient(160deg,rgba(23,40,51,.88),rgba(10,19,26,.94));color:#a78bfa;font-size:15.5px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+  .prof-tab svg{width:21px;height:21px;flex:0 0 auto}
+  .prof-tab:hover{border-color:rgba(94,234,212,.5)}
+  .prof-tab.sel{color:#fff;border-color:#2ee6c8;background:linear-gradient(180deg,#14b8a6,#0ea07f);box-shadow:0 0 20px rgba(45,212,191,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+  .prof-section{background:linear-gradient(160deg,rgba(23,40,51,.90),rgba(10,19,26,.95));border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:18px 20px 20px;margin-bottom:16px;box-shadow:0 14px 38px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.05);min-width:0}
+  .prof-sec-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+  .prof-sec-head h3{margin:0;display:flex;align-items:center;gap:10px;font-size:19px;color:#fff}
+  .prof-sec-ico{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .prof-sec-ico svg{width:24px;height:24px}
+  .prof-sec-ico.gold{color:#fbbf24}
+  .prof-sec-ico.purple{color:#a78bfa}
+  .prof-sec-ico.teal{color:#2ee6c8}
+  .prof-all-link{background:none;border:none;color:#2ee6c8;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;padding:4px 2px;white-space:nowrap}
+  .prof-all-link:hover{text-decoration:underline}
+  .prof-all-link .arr{display:inline-block;margin-left:3px}
+  /* достижения */
+  .ach-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+  .ach-item{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;background:none;border:none;color:inherit;font-family:inherit;padding:2px 2px 0;cursor:default}
+  .ach-hex{width:88px;height:99px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--ach,#2dd4bf);display:flex;align-items:center;justify-content:center;flex:0 0 auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+  .ach-hex-in{width:calc(100% - 6px);height:calc(100% - 6px);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:radial-gradient(circle at 50% 30%,#17303f,#0a1722 75%);display:flex;align-items:center;justify-content:center}
+  .ach-ico{color:var(--ach,#2dd4bf);display:flex}
+  .ach-ico svg{width:46px;height:46px}
+  .ach-item.locked .ach-hex{background:#52606d;filter:none}
+  .ach-item.locked .ach-hex-in{background:radial-gradient(circle at 50% 30%,#26333d,#121d26 75%)}
+  .ach-item.locked .ach-ico{color:#8fa3ad}
+  .ach-item.locked{opacity:.62}
+  .ach-name{margin-top:10px;font-size:14.5px;font-weight:700;color:#eef6fb;line-height:1.25}
+  .ach-date{margin-top:3px;font-size:12px;color:#7d94a0;min-height:15px}
+  .ach-rarity{margin-top:2px;font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}
+  .ach-progress{margin-top:3px;font-size:11.5px;color:#8fa3ad;line-height:1.35}
+  .ach-all{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px;border-top:1px solid rgba(255,255,255,.09);padding-top:16px}
+  .ach-full{display:flex;gap:13px;align-items:flex-start;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:13px 14px;min-width:0}
+  .ach-full .ach-hex{width:56px;height:63px}
+  .ach-full .ach-ico svg{width:30px;height:30px}
+  .ach-full.locked{opacity:.62}
+  .ach-full-main{min-width:0}
+  .ach-full-name{font-weight:800;font-size:15px;color:#fff}
+  .ach-full-desc{font-size:12.5px;color:#9db4bd;line-height:1.45;margin-top:3px}
+  .ach-full-meta{font-size:12px;color:#7d94a0;margin-top:4px}
+  /* аватар */
+  .prof-ava-layout{display:grid;grid-template-columns:minmax(0,1fr) 196px;gap:20px;align-items:start}
+  .prof-avatar-grid{grid-template-columns:repeat(8,1fr);gap:10px}
+  .prof-avatar-grid .avatar-opt{aspect-ratio:1/1;font-size:40px;line-height:1;border-radius:16px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.045);min-width:0}
+  .prof-avatar-grid .avatar-opt:hover{transform:translateY(-1px)}
+  .prof-ava-note{color:#7d94a0;font-size:12.5px;line-height:1.5;margin-top:12px}
+  .prof-ava-side{display:flex;flex-direction:column;align-items:center;gap:12px}
+  .prof-preview-ava{flex:0 0 auto}
+  .prof-change-btn{display:flex;align-items:center;gap:8px;background:rgba(8,17,25,.85);border:1px solid rgba(255,255,255,.18);color:#eef6fb;border-radius:999px;padding:9px 20px;font-size:13.5px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+  .prof-change-btn:hover{border-color:rgba(45,212,191,.65);color:#7ef0d8}
+  .prof-change-btn svg{width:15px;height:15px}
+  .prof-flash{animation:profFlash 1.1s ease}
+  @keyframes profFlash{0%,100%{box-shadow:0 14px 38px rgba(0,0,0,.42)}30%{box-shadow:0 0 0 2px #2ee6c8,0 0 26px rgba(45,212,191,.55)}}
+  /* статистика */
+  .prof-stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .prof-stat-card{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:16px 10px 14px;text-align:center;min-width:0}
+  .prof-stat-ico{display:flex;justify-content:center;margin-bottom:8px}
+  .prof-stat-ico svg{width:32px;height:32px}
+  .prof-stat-ico.c-blue{color:#38bdf8}.prof-stat-ico.c-gold{color:#fbbf24}.prof-stat-ico.c-purple{color:#a78bfa}.prof-stat-ico.c-red{color:#f87171}.prof-stat-ico.c-teal{color:#2ee6c8}.prof-stat-ico.c-green{color:#34d399}
+  .prof-stat-val{display:block;font-size:25px;font-weight:900;line-height:1.15;color:#fff;overflow-wrap:anywhere}
+  .prof-stat-val.small{font-size:17px;padding-top:4px}
+  .prof-stat-label{display:block;font-size:12.5px;color:#8fa3ad;margin-top:3px;line-height:1.35}
+  .prof-stat-wide{grid-column:span 2}
+  .prof-bar-row{display:flex;justify-content:space-between;align-items:center;margin-top:18px;font-size:13.5px;color:#9db4bd}
+  .prof-bar-row b{color:#fff;font-size:15px}
+  .prof-bar{height:9px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:8px 0 4px}
   .prof-bar-fill{height:100%;background:linear-gradient(90deg,#2ee6c8,#10b981);border-radius:999px;transition:width .4s}
-  .prof-save{width:100%;margin-top:12px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:17px!important;text-transform:none;letter-spacing:.3px}
-  .prof-close{width:100%;text-align:center;margin-top:10px;background:none;border:none;color:#a9b8cf;font-size:15px;font-weight:700;cursor:pointer;padding:6px;font-family:inherit}
-  .item-big{font-size:64px;line-height:1.2;margin:6px 0}
+  .prof-subhead{font-size:16px;color:#fff;margin:20px 0 10px}
+  .prof-history{display:flex;flex-direction:column;gap:8px}
+  .prof-match{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:13px;padding:10px 13px;font-size:13.5px}
+  .prof-match .pm-result{font-weight:800;flex:0 0 auto}
+  .prof-match .pm-result.won{color:#34d399}
+  .prof-match .pm-result.lost{color:#f87171}
+  .prof-match .pm-date{color:#8fa3ad;flex:1;min-width:0}
+  .prof-match .pm-dur{color:#c7d6e4;font-weight:700;white-space:nowrap}
+  /* инвентарь */
+  .prof-cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+  .prof-cat{padding:8px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#b9c9dc;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+  .prof-cat:hover{border-color:rgba(94,234,212,.5)}
+  .prof-cat.sel{border-color:#2ee6c8;color:#fff;background:linear-gradient(135deg,#14b8a6,#0ea07f);box-shadow:0 0 14px rgba(45,212,191,.35)}
+  .prof-inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:12px}
+  .inv-card{position:relative;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.11);border-radius:17px;min-height:124px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:14px 8px 26px;cursor:pointer;color:#e9f5f2;font-family:inherit;text-align:center}
+  .inv-card:hover{border-color:rgba(94,234,212,.55)}
+  .inv-ico{font-size:40px;line-height:1.15;display:flex;align-items:center;justify-content:center;min-height:46px}
+  .inv-ico svg{width:44px;height:44px}
+  .inv-banner-ico{width:64px;height:40px;border-radius:11px;border:1px solid rgba(255,255,255,.22);display:block}
+  .inv-count{position:absolute;right:9px;bottom:7px;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.75)}
+  .inv-name{font-size:12.5px;font-weight:700;color:#e6f0f7;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
+  .inv-rarity{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px}
+  .prof-empty{color:#7d93a8;font-size:14px;padding:20px 6px;text-align:center;line-height:1.55}
+  .prof-save{margin-top:4px}
+  .prof-close{width:100%;text-align:center;margin-top:12px;background:none;border:none;color:#a9b8cf;font-size:15px;font-weight:700;cursor:pointer;padding:6px;font-family:inherit}
+  .prof-close:hover{color:#2ee6c8}
+  .item-big{font-size:64px;line-height:1.2;margin:6px 0;display:flex;justify-content:center}
+  .item-big svg{width:76px;height:76px}
   .item-banner-big{height:90px;border-radius:16px;border:1px solid rgba(255,255,255,.2);margin:8px 0}
-  @media (max-width:560px){
-    .prof-panel{padding:14px 12px 10px;border-radius:22px}
-    .prof-ava{width:84px;height:84px;font-size:44px}
-    .prof-ava.big{width:118px;height:118px;font-size:62px}
-    .prof-name{font-size:23px}
-    .prof-ava-row{grid-template-columns:1fr}
-    .prof-preview{width:118px;height:118px}
-    .prof-inv-row{grid-template-columns:repeat(3,1fr)}
-    .prof-inv-grid{grid-template-columns:repeat(3,1fr)}
-    .prof-stats{grid-template-columns:repeat(2,1fr)}
+  .waitbanner{width:36px;height:22px;border-radius:7px;border:1px solid rgba(255,255,255,.28);flex:0 0 auto;display:inline-block}
+  @media (max-width:820px){
+    .prof-wrap{padding:14px 12px 28px}
+    .prof-title{font-size:22px}
+    .prof-card-inner{flex-direction:column;align-items:flex-start;gap:16px;padding:20px 18px}
+    .prof-ava{width:106px;height:106px;font-size:78px}
+    .prof-ava.big{width:136px;height:136px;font-size:102px}
+    .prof-name{font-size:27px}
+    .prof-banner-btn{align-self:flex-end}
+    .prof-ava-layout{grid-template-columns:1fr}
+    .prof-ava-side{margin:0 auto}
+    .prof-avatar-grid{grid-template-columns:repeat(4,1fr)}
+    .ach-row{display:flex;overflow-x:auto;gap:14px;padding:4px 2px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+    .ach-item{flex:0 0 118px;scroll-snap-align:start}
+    .ach-all{grid-template-columns:1fr}
+    .prof-stat-grid{grid-template-columns:repeat(2,1fr)}
     .prof-banner-grid{grid-template-columns:repeat(2,1fr)}
-    .prof-tab{font-size:13px}
+    .prof-tab{font-size:13.5px;min-height:50px;border-radius:16px}
   }
+  @media (max-width:460px){
+    .prof-tab{gap:6px;font-size:12.5px;padding:10px 3px}
+    .prof-tab svg{width:18px;height:18px}
+    .prof-section{padding:15px 14px 16px;border-radius:18px}
+    .prof-sec-head h3{font-size:17px}
+    .prof-stat-val{font-size:21px}
+    .prof-inv-grid{grid-template-columns:repeat(2,1fr)}
+    .prof-icon-btn{width:46px}
+    .prof-topbar{grid-template-columns:46px 1fr 46px}
+  }
+  body.lt #profilePage{background:radial-gradient(950px 520px at 50% -60px,rgba(45,212,191,.22),transparent 62%),linear-gradient(180deg,#d7e5ee,#a9c0d1 72%);color:#17323a}
+  body.lt .prof-title,body.lt .prof-name,body.lt .prof-sec-head h3,body.lt .prof-stat-val,body.lt .prof-banner-picker-title,body.lt .ach-full-name,body.lt .prof-subhead{color:#0b2530}
+  body.lt .prof-section,body.lt .prof-banner-picker{background:linear-gradient(160deg,rgba(235,244,250,.95),rgba(195,213,228,.94));border-color:rgba(15,118,110,.22)}
+  body.lt .prof-stat-card,body.lt .ach-full,body.lt .inv-card{background:rgba(255,255,255,.55)}
+  body.lt .prof-card-shade{background:linear-gradient(90deg,rgba(8,25,32,.78) 0%,rgba(8,25,32,.45) 55%,rgba(8,25,32,.25) 100%)}
+  body.lt .prof-idrow{color:#c3d2e8}
+  body.lt .prof-stat-label,body.lt .ach-date,body.lt .ach-progress,body.lt .prof-match .pm-date{color:#5b7280}
+  body.lt .ach-name{color:#17323a}
+  body.lt .prof-history .prof-match{background:rgba(255,255,255,.55)}
   @media (min-width:821px){
     .trade-panel .trade-money2 input[type=range]{flex:1;width:auto;min-width:0}
   }
@@ -808,64 +925,128 @@
   </div>
 </div>
 
-<div class="modal-ov" id="profileModal">
-  <div class="prof-panel">
-    <div class="prof-banner-bg" id="profBannerBg"></div>
-    <div class="prof-top">
-      <div class="prof-ava-wrap">
-        <span class="prof-ava" id="profAva">🦊</span>
-      </div>
-      <div>
-        <div class="prof-name"><span id="profNameText">Игрок</span><span class="prof-crown" id="profCrown">👑</span></div>
-        <div class="prof-idrow"><span>ID: <span id="profIdText">#—</span></span><button type="button" class="prof-copy" id="profCopyId" title="Копировать ID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
-        <div class="prof-bind" id="profBind">Профиль игрока</div>
-      </div>
-      <button type="button" class="prof-banner-btn" id="profBannerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Изменить баннер</button>
+<div id="profilePage">
+  <div class="prof-wrap">
+    <div class="prof-topbar">
+      <button type="button" class="prof-icon-btn" id="profBackBtn" aria-label="Назад в игру"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg></button>
+      <div class="prof-title">Профиль</div>
+      <button type="button" class="prof-icon-btn" id="profGearBtn" aria-label="Настройки"><svg viewBox="0 0 48 48" width="24" height="24"><g fill="currentColor"><rect x="20" y="2" width="8" height="10" rx="2.5"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(45 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(90 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(135 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(180 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(225 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(270 24 24)"/><circle cx="24" cy="24" r="12.5"/></g><circle cx="24" cy="24" r="4.8" fill="#10202b"/></svg></button>
     </div>
+
+    <section class="prof-card">
+      <div class="prof-banner-bg" id="profBannerBg"></div>
+      <div class="prof-card-shade"></div>
+      <div class="prof-card-inner">
+        <div class="prof-ava-wrap">
+          <span class="prof-ava" id="profAva">🦊</span>
+          <button type="button" class="prof-edit-btn" id="profEditAvaBtn" title="Изменить аватар" aria-label="Изменить аватар"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+        </div>
+        <div class="prof-head-main">
+          <div class="prof-name-row">
+            <span class="prof-name" id="profNameText">Игрок</span>
+            <span class="prof-crown" id="profCrown"><svg viewBox="0 0 48 48"><path d="M9 35 5 14l11 8 8-13 8 13 11-8-4 21Z" fill="#fbbf24"/><rect x="9" y="37" width="30" height="5" rx="2" fill="#f59e0b"/><circle cx="5" cy="12" r="3" fill="#fde68a"/><circle cx="24" cy="7" r="3.2" fill="#fde68a"/><circle cx="43" cy="12" r="3" fill="#fde68a"/></svg></span>
+            <button type="button" class="prof-name-edit" id="profNameEditBtn" title="Изменить имя" aria-label="Изменить имя"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+          </div>
+          <input class="menu-input prof-name-input" type="text" id="profName" maxlength="24" placeholder="Игрок" style="display:none">
+          <div class="prof-idrow"><span>ID: <span id="profIdText">#—</span></span><button type="button" class="prof-copy" id="profCopyId" title="Копировать ID" aria-label="Копировать ID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><span class="prof-copy-hint" id="profCopyHint">ID скопирован</span></div>
+          <div><span class="prof-presence" id="profPresence"><span class="prof-presence-dot"></span><span id="profPresenceText">В сети</span></span></div>
+          <div class="prof-bind" id="profBind">Профиль игрока</div>
+        </div>
+        <button type="button" class="prof-banner-btn" id="profBannerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>Изменить баннер</button>
+      </div>
+    </section>
+
     <div class="prof-banner-picker" id="profBannerPicker" style="display:none">
-      <div style="font-weight:700;font-size:14px">Баннеры</div>
+      <div class="prof-banner-picker-title">Баннеры</div>
       <div class="prof-banner-grid" id="profBannerGrid"></div>
     </div>
+
     <nav class="prof-tabs">
       <button type="button" class="prof-tab sel" data-ptab="profile"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-3.9 3.6-6.5 8-6.5s8 2.6 8 6.5Z"/></svg>Профиль</button>
       <button type="button" class="prof-tab" data-ptab="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/><path d="M9 6V4a3 3 0 0 1 6 0v2"/><rect x="9.5" y="12" width="5" height="4" rx="1" fill="currentColor" stroke="none"/></svg>Инвентарь</button>
       <button type="button" class="prof-tab" data-ptab="stats"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="4" height="10" rx="1.2"/><rect x="10" y="4" width="4" height="16" rx="1.2"/><rect x="16" y="7" width="4" height="13" rx="1.2"/></svg>Статистика</button>
     </nav>
+
     <section class="prof-pane" id="profPaneProfile">
-      <label class="menu-label" for="profName" style="margin-top:0">Имя</label>
-      <input class="menu-input" type="text" id="profName" maxlength="24" placeholder="Игрок" style="padding-right:14px;margin-bottom:16px">
-      <h3>Аватар</h3>
-      <div class="prof-ava-row">
-        <div class="avatar-grid" id="profAvatarGrid"></div>
+      <div class="prof-section" id="profAchSection">
+        <div class="prof-sec-head">
+          <h3><span class="prof-sec-ico gold"><svg viewBox="0 0 48 48"><path d="M15 7h18v9c0 5.5-4 9.5-9 9.5S15 21.5 15 16Z" fill="currentColor"/><path d="M15 10.5H9.5a3 3 0 0 0 3 5.5H15M33 10.5h5.5a3 3 0 0 1-3 5.5H33" fill="none" stroke="currentColor" stroke-width="3"/><rect x="20.5" y="25" width="7" height="6" fill="currentColor"/><rect x="16" y="33" width="16" height="5" rx="2" fill="currentColor"/></svg></span>Достижения</h3>
+          <button type="button" class="prof-all-link" id="profAllAch">Все достижения<span class="arr">→</span></button>
+        </div>
+        <div class="ach-row" id="profAchRow"></div>
+        <div class="ach-all" id="profAchAll" style="display:none"></div>
       </div>
-      <button class="ghost-link" id="profUsePhoto" type="button" style="display:none;padding-left:0;margin-top:8px">Использовать фото из Telegram</button>
-      <div class="prof-inv-head">
-        <h3><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3L18.7 8 12 11.7 5.3 8 12 4.3ZM5 9.7l6 3.3v6.7l-6-3.3V9.7Zm14 0v6.7l-6 3.3V13l6-3.3Z"/></svg>Инвентарь</h3>
-        <button type="button" class="prof-all-items" id="profAllItems">Все предметы →</button>
+
+      <div class="prof-section" id="profAvatarSection">
+        <div class="prof-ava-layout">
+          <div class="prof-ava-main">
+            <div class="prof-sec-head">
+              <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-.6-.2-1-.6-1.4-.4-.4-.7-.8-.7-1.3 0-1 .8-1.9 2-1.9H17a4.5 4.5 0 0 0 4.5-4.5C21.4 5.9 17.1 3 12 3Z"/><circle cx="7.5" cy="10.5" r="1.4" fill="#0c1823"/><circle cx="12" cy="7.5" r="1.4" fill="#0c1823"/><circle cx="16.5" cy="10.5" r="1.4" fill="#0c1823"/></svg></span>Аватар</h3>
+              <button type="button" class="prof-all-link" id="profAllAvatars">Все аватары<span class="arr">→</span></button>
+            </div>
+            <div class="avatar-grid prof-avatar-grid" id="profAvatarGrid"></div>
+            <button class="ghost-link" id="profUsePhoto" type="button" style="display:none;padding-left:0;margin-top:10px">Использовать фото из Telegram</button>
+            <div class="prof-ava-note">Нажмите на аватар, чтобы увидеть предварительный результат. Выбранный аватар будет сохранён после нажатия «Сохранить изменения».</div>
+          </div>
+          <div class="prof-ava-side">
+            <span class="prof-ava big prof-preview-ava" id="profPreviewAva">🦊</span>
+            <button type="button" class="prof-change-btn" id="profPreviewEdit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Изменить</button>
+          </div>
+        </div>
       </div>
-      <div class="prof-inv-row" id="profInvPreview"></div>
+
+      <div class="prof-section">
+        <div class="prof-sec-head">
+          <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="4" height="10" rx="1.2"/><rect x="10" y="4" width="4" height="16" rx="1.2"/><rect x="16" y="7" width="4" height="13" rx="1.2"/></svg></span>Статистика</h3>
+        </div>
+        <div class="prof-stat-grid">
+          <div class="prof-stat-card"><span class="prof-stat-ico c-blue"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><rect x="6" y="14" width="36" height="22" rx="9"/><path d="M15 20v8M11 24h8" stroke-linecap="round"/><circle cx="31" cy="21" r="2" fill="currentColor" stroke="none"/><circle cx="36" cy="26" r="2" fill="currentColor" stroke="none"/></svg></span><b class="prof-stat-val" id="profPlayed">0</b><span class="prof-stat-label">Игр сыграно</span></div>
+          <div class="prof-stat-card"><span class="prof-stat-ico c-gold"><svg viewBox="0 0 48 48"><path d="M15 7h18v9c0 5.5-4 9.5-9 9.5S15 21.5 15 16Z" fill="currentColor"/><path d="M15 10.5H9.5a3 3 0 0 0 3 5.5H15M33 10.5h5.5a3 3 0 0 1-3 5.5H33" fill="none" stroke="currentColor" stroke-width="3"/><rect x="20.5" y="25" width="7" height="6" fill="currentColor"/><rect x="16" y="33" width="16" height="5" rx="2" fill="currentColor"/></svg></span><b class="prof-stat-val" id="profWins">0</b><span class="prof-stat-label">Побед</span></div>
+          <div class="prof-stat-card"><span class="prof-stat-ico c-purple"><svg viewBox="0 0 48 48"><path d="M24 5l5.6 11.8 13 1.6-9.6 9 2.6 12.8L24 34l-11.6 6.2L15 27.4 5.4 18.4l13-1.6Z" fill="currentColor"/></svg></span><b class="prof-stat-val" id="profWinrate">—</b><span class="prof-stat-label">Процент побед</span></div>
+          <div class="prof-stat-card"><span class="prof-stat-ico c-red"><svg viewBox="0 0 48 48"><path d="M14 7h20v13c0 1-1 2-2 2H16c-1 0-2-1-2-2Z" fill="currentColor"/><circle cx="19" cy="14" r="3" fill="#0c1823"/><circle cx="29" cy="14" r="3" fill="#0c1823"/><path d="M16 22v7M21 22v9M27 22v9M32 22v7" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M18 36h12" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></span><b class="prof-stat-val" id="profLosses">0</b><span class="prof-stat-label">Поражений</span></div>
+        </div>
+      </div>
     </section>
+
     <section class="prof-pane" id="profPaneInventory" style="display:none">
-      <div class="prof-cats" id="profCats">
-        <button type="button" class="prof-cat sel" data-cat="all">Все</button>
-        <button type="button" class="prof-cat" data-cat="banners">Баннеры</button>
-        <button type="button" class="prof-cat" data-cat="game">Игровые предметы</button>
-        <button type="button" class="prof-cat" data-cat="bonus">Бонусы</button>
-        <button type="button" class="prof-cat" data-cat="other">Прочее</button>
+      <div class="prof-section">
+        <div class="prof-sec-head">
+          <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/><path d="M9 6V4a3 3 0 0 1 6 0v2"/><rect x="9.5" y="12" width="5" height="4" rx="1" fill="currentColor" stroke="none"/></svg></span>Инвентарь</h3>
+        </div>
+        <div class="prof-cats" id="profCats">
+          <button type="button" class="prof-cat sel" data-cat="all">Все предметы</button>
+          <button type="button" class="prof-cat" data-cat="avatars">Аватары</button>
+          <button type="button" class="prof-cat" data-cat="banners">Баннеры</button>
+          <button type="button" class="prof-cat" data-cat="achievements">Достижения</button>
+          <button type="button" class="prof-cat" data-cat="game">Игровые предметы</button>
+          <button type="button" class="prof-cat" data-cat="other">Прочее</button>
+        </div>
+        <div class="prof-inv-grid" id="profInvGrid"></div>
       </div>
-      <div class="prof-inv-grid" id="profInvGrid"></div>
     </section>
+
     <section class="prof-pane" id="profPaneStats" style="display:none">
-      <div class="prof-stats">
-        <div><b id="profPlayed">0</b><span>игр сыграно</span></div>
-        <div><b id="profWins">0</b><span>побед</span></div>
-        <div><b id="profLosses">0</b><span>поражений</span></div>
-        <div><b id="profWinrate">—</b><span>процент побед</span></div>
-        <div><b id="profEarnings">0</b><span>общий заработок</span></div>
-        <div><b id="profBankrupts">0</b><span>банкротств</span></div>
+      <div class="prof-section">
+        <div class="prof-sec-head">
+          <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="4" height="10" rx="1.2"/><rect x="10" y="4" width="4" height="16" rx="1.2"/><rect x="16" y="7" width="4" height="13" rx="1.2"/></svg></span>Статистика</h3>
+        </div>
+        <div class="prof-stat-grid">
+          <div class="prof-stat-card"><span class="prof-stat-ico c-gold"><svg viewBox="0 0 48 48"><path d="M15 7h18v9c0 5.5-4 9.5-9 9.5S15 21.5 15 16Z" fill="currentColor"/><path d="M15 10.5H9.5a3 3 0 0 0 3 5.5H15M33 10.5h5.5a3 3 0 0 1-3 5.5H33" fill="none" stroke="currentColor" stroke-width="3"/><rect x="20.5" y="25" width="7" height="6" fill="currentColor"/><rect x="16" y="33" width="16" height="5" rx="2" fill="currentColor"/></svg></span><b class="prof-stat-val" id="profStWins">0</b><span class="prof-stat-label">Побед</span></div>
+          <div class="prof-stat-card"><span class="prof-stat-ico c-red"><svg viewBox="0 0 48 48"><path d="M14 7h20v13c0 1-1 2-2 2H16c-1 0-2-1-2-2Z" fill="currentColor"/><circle cx="19" cy="14" r="3" fill="#0c1823"/><circle cx="29" cy="14" r="3" fill="#0c1823"/><path d="M16 22v7M21 22v9M27 22v9M32 22v7" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M18 36h12" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></span><b class="prof-stat-val" id="profStLosses">0</b><span class="prof-stat-label">Поражений</span></div>
+          <div class="prof-stat-card"><span class="prof-stat-ico c-purple"><svg viewBox="0 0 48 48"><path d="M10 38 24 8l14 30Z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><path d="M24 20v7" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="32.5" r="2" fill="currentColor"/></svg></span><b class="prof-stat-val" id="profBankrupts">0</b><span class="prof-stat-label">Банкротств</span></div>
+          <div class="prof-stat-card"><span class="prof-stat-ico c-teal"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17h23M27 11l6 6-6 6M40 31H17M21 25l-6 6 6 6"/></svg></span><b class="prof-stat-val" id="profDeals">0</b><span class="prof-stat-label">Заключено сделок</span></div>
+          <div class="prof-stat-card"><span class="prof-stat-ico c-blue"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><rect x="7" y="14" width="34" height="28" rx="4"/><path d="M7 22h34M15 14v28M33 14v28" stroke-linecap="round"/></svg></span><b class="prof-stat-val" id="profPurchases">0</b><span class="prof-stat-label">Куплено объектов</span></div>
+          <div class="prof-stat-card"><span class="prof-stat-ico c-green"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><circle cx="24" cy="25" r="16"/><path d="M24 16v9l7 4M18 4h12"/></svg></span><b class="prof-stat-val small" id="profAvgDur">—</b><span class="prof-stat-label">Средняя продолжительность игры</span></div>
+          <div class="prof-stat-card prof-stat-wide"><span class="prof-stat-ico c-gold"><svg viewBox="0 0 48 48"><path d="M9 35 5 14l11 8 8-13 8 13 11-8-4 21Z" fill="currentColor"/><rect x="9" y="37" width="30" height="5" rx="2" fill="currentColor"/></svg></span><b class="prof-stat-val small" id="profBestProp">—</b><span class="prof-stat-label" id="profBestPropSub">Самая дорогая собственность</span></div>
+        </div>
+        <div class="prof-bar-row"><span>Процент побед</span><b id="profStWinrate">—</b></div>
+        <div class="prof-bar"><div class="prof-bar-fill" id="profBarFill" style="width:0%"></div></div>
+        <h4 class="prof-subhead">История последних матчей</h4>
+        <div class="prof-history" id="profMatchHistory"><div class="prof-empty">История пуста — завершите первую партию.</div></div>
+        <span id="profEarnings" style="display:none">0</span>
       </div>
-      <div class="prof-bar"><div class="prof-bar-fill" id="profBarFill" style="width:0%"></div></div>
     </section>
+
     <button class="find-btn prof-save" id="profSave" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/><path d="M8 3v5h8V3"/><rect x="8" y="14" width="8" height="7" rx="1"/></svg><span id="profSaveText">Сохранить изменения</span></button>
     <button class="prof-close" id="profClose" type="button">Закрыть</button>
   </div>
@@ -962,11 +1143,16 @@ function myUserKey(){
 function loadAvatarChoice(){ try{ const v=localStorage.getItem('mono_avatar_'+myUserKey()); return AVATAR_OPTIONS.includes(v)?v:''; }catch(e){ return ''; } }
 function saveAvatarChoice(emoji){ try{ const k='mono_avatar_'+myUserKey(); if(emoji) localStorage.setItem(k,emoji); else localStorage.removeItem(k); }catch(e){} }
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
-let myProfile={name:'',played:0,wins:0,banner:'none',earnings:0,bankruptcies:0};
+let myProfile={name:'',played:0,wins:0,banner:'none',earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[]};
 function profileKey(){ try{ return myUserKey(); }catch(e){ return 'anon:local'; } }
 function applyProfileResp(r){
   if(!r||!r.ok) return;
-  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',earnings:r.earnings||0,bankruptcies:r.bankruptcies||0};
+  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
+    deals:r.deals||0,purchases:r.purchases||0,finished:r.finished||0,total_duration:r.total_duration||0,
+    best_property:r.best_property||'',best_price:r.best_price||0,
+    matches:Array.isArray(r.matches)?r.matches:[],played_games:Array.isArray(r.played_games)?r.played_games:[],
+    win_games:Array.isArray(r.win_games)?r.win_games:[],bankrupt_games:Array.isArray(r.bankrupt_games)?r.bankrupt_games:[],
+    deal_games:Array.isArray(r.deal_games)?r.deal_games:[],buy_games:Array.isArray(r.buy_games)?r.buy_games:[]};
 }
 async function fetchMyProfile(){
   let _local=''; try{ _local=localStorage.getItem('mono_name_'+profileKey())||''; }catch(e){}
@@ -1006,6 +1192,21 @@ function recordProfileBankrupt(gameId){
   if(NET._profBankGame===g) return; NET._profBankGame=g;
   apiPost('/api/profile',{key:profileKey(),action:'event',event:'bankrupt',gameId:String(gameId)}).then(r=>{ if(r&&r.ok){ applyProfileResp(r); if(typeof updProfStats==='function') updProfStats(); } }).catch(()=>{});
 }
+/* Расширенная статистика: сделки, покупки и финиш партии записываются серверу только от имени владельца аккаунта */
+function recordProfileDeal(gameId){
+  if(!gameId||NET.mode==='guest') return;
+  apiPost('/api/profile',{key:profileKey(),action:'event',event:'deal',gameId:String(gameId)}).then(r=>{ if(r&&r.ok) applyProfileResp(r); }).catch(()=>{});
+}
+function recordProfileBuy(name,price,gameId){
+  if(!gameId||NET.mode==='guest') return;
+  apiPost('/api/profile',{key:profileKey(),action:'event',event:'buy',gameId:String(gameId),propName:String(name||'').slice(0,40),price:Math.round(+price||0)}).then(r=>{ if(r&&r.ok) applyProfileResp(r); }).catch(()=>{});
+}
+function recordProfileFinish(won){
+  const gid=state.startedAt; if(!gid) return;
+  const g='finish:'+gid; if(NET._profFinishGame===g) return; NET._profFinishGame=g;
+  const dur=Math.max(0,Math.min(86400,Math.round((Date.now()-gid)/1000)));
+  apiPost('/api/profile',{key:profileKey(),action:'finish',gameId:String(gid),won:!!won,duration:dur}).then(r=>{ if(r&&r.ok) applyProfileResp(r); }).catch(()=>{});
+}
 /* Общий заработок: суммарный прирост собственного баланса за игру (дельты рендеров/снапшотов) */
 let ownPrevBalance=null, ownGameId=null, pendingEarn=0, earnSyncBusy=false;
 try{ pendingEarn=parseInt(localStorage.getItem('mono_earn_pending_'+profileKey())||'0',10)||0; }catch(e){}
@@ -1040,10 +1241,10 @@ function currentAvatarDesc(){
   return {kind:'emoji',emoji:AVATAR_OPTIONS[0],tg_id:u&&u.id?String(u.id):''};
 }
 function myAvatarPayload(){
-  const u=tgUserObj(); const choice=loadAvatarChoice();
-  if(choice) return {tg_id:u&&u.id?String(u.id):'',avatar_kind:'emoji',emoji:choice,photo_url:''};
-  if(u&&u.photo_url) return {tg_id:u.id?String(u.id):'',avatar_kind:'photo',emoji:'',photo_url:u.photo_url};
-  return {tg_id:u&&u.id?String(u.id):'',avatar_kind:'',emoji:'',photo_url:''};
+  const u=tgUserObj(); const choice=loadAvatarChoice(); const banner=(myProfile.banner||'none');
+  if(choice) return {tg_id:u&&u.id?String(u.id):'',avatar_kind:'emoji',emoji:choice,photo_url:'',banner:banner};
+  if(u&&u.photo_url) return {tg_id:u.id?String(u.id):'',avatar_kind:'photo',emoji:'',photo_url:u.photo_url,banner:banner};
+  return {tg_id:u&&u.id?String(u.id):'',avatar_kind:'',emoji:'',photo_url:'',banner:banner};
 }
 function avatarDescUrls(d){
   if(!d||d.kind!=='photo') return {primary:'',fallback:''};
@@ -1177,7 +1378,7 @@ function applyWaiting(st){
   const wc=$('waitCode'); if(wc) wc.textContent=NET.code||'------';
   const wt=$('waitRoomTitle'); if(wt) wt.textContent=(st.title?st.title+' • ':'')+roomModeLabel(st.mode||NET.roomMode);
   const list=$('waitList');
-  if(list) list.innerHTML=st.seats.map(s=>'<div class="prow"><span class="waitava" style="background:'+PLAYER_COLORS[s.seat%5]+'">'+seatAvatarInner(s,PLAYER_AVATARS[s.seat%5])+'</span><span class="pn">'+escapeHtml(s.name)+(s.seat===0?' 👑':'')+(s.seat===NET.seat?' (вы)':'')+((st.mode||NET.roomMode)==='team'?(s.seat<2?' · команда 1':' · команда 2'):'')+'</span></div>').join('');
+  if(list) list.innerHTML=st.seats.map(s=>{ let _bs=''; try{ if(s.banner&&s.banner!=='none'&&typeof BANNERS!=='undefined'){ const _b=BANNERS.find(x=>x.id===s.banner); if(_b) _bs='<span class="waitbanner" title="Баннер игрока" style="background:'+_b.css+'"></span>'; } }catch(e){} return '<div class="prow"><span class="waitava" style="background:'+PLAYER_COLORS[s.seat%5]+'">'+seatAvatarInner(s,PLAYER_AVATARS[s.seat%5])+'</span>'+_bs+'<span class="pn">'+escapeHtml(s.name)+(s.seat===0?' 👑':'')+(s.seat===NET.seat?' (вы)':'')+((st.mode||NET.roomMode)==='team'?(s.seat<2?' · команда 1':' · команда 2'):'')+'</span></div>'; }).join('');
   const full=st.seats.length>=(st.count||st.seats.length);
   const canStart=NET.mode==='host'&&(full||(st.mode||NET.roomMode)==='bots');
   const ws=$('waitStatus');
@@ -1337,6 +1538,7 @@ function applySnapshot(st){
   if(st.over&&!NET._overShown){
     NET._overShown=true;
     recordProfileWin(st.startedAt,!!(players[NET.seat]&&st.winnerName&&players[NET.seat].name===st.winnerName));
+    recordProfileFinish(!!(players[NET.seat]&&st.winnerName&&players[NET.seat].name===st.winnerName));
     showInfo('🏆 Игра окончена','Победитель — <b>'+escapeHtml(st.winnerName||'')+'</b>!','Новая игра').then(()=>location.reload());
   }
 }
@@ -2078,6 +2280,7 @@ async function winGame(winner){
   const isHuman=winner&&!winner.isBot;
   NET.winnerName=winner?winner.name:null; scheduleBroadcast(true);
   recordProfileWin(state.startedAt,!!(winner&&winner.id===0&&!winner.isBot));
+  if(NET.mode!=='guest') recordProfileFinish(!!(winner&&winner.id===0&&!winner.isBot));
   sendResultToBot({game:'monopoly',result:winner?('win:'+winner.name):'draw',round:state.round});
   await showInfo('🏆 Игра окончена',
     winner?('Победитель — <b>'+escapeHtml(winner.name)+'</b>!'+(isHuman?' 🎉 Поздравляем!':'')):'Ничья.',
@@ -2192,6 +2395,7 @@ async function runAuction(idx,excludeId){
   }
   if(leader&&bid>0&&leader.balance>=bid){
     leader.balance-=bid; t.owner=leader.id; t.buildings=0; t.mortgaged=false;
+    if(NET.mode!=='guest'&&leader.id===0&&!leader.isBot) recordProfileBuy(t.name,bid,state.startedAt);
     addLog('🔨 '+leader.name+' выигрывает аукцион '+t.name+' за '+fmt(bid),leader);
     if(ownsAllGroup(leader,t.group)) addLog(GROUPS[t.group].noBuild?('🎉 собирает все поля «'+GROUPS[t.group].label+'»! Аренда выросла до максимума'):('🎉 собирает всю группу «'+GROUPS[t.group].label+'»! Аренда ×2, можно строить филиалы 🏠'),leader);
     renderAllTiles(); renderPlayers(); await sleep(350);
@@ -2218,6 +2422,7 @@ async function tryBuy(p,idx){
   }
   if(buy&&p.balance>=t.price){
     p.balance-=t.price; t.owner=p.id; t.mortgaged=false;
+    if(NET.mode!=='guest'&&p.id===0&&!p.isBot) recordProfileBuy(t.name,t.price,state.startedAt);
     addLog('покупает '+t.name+' за '+fmt(t.price),p);
     haptic('medium');
     if(ownsAllGroup(p,t.group)) addLog(GROUPS[t.group].noBuild?('🎉 собирает все поля «'+GROUPS[t.group].label+'»! Аренда выросла до максимума'):('🎉 собирает всю группу «'+GROUPS[t.group].label+'»! Аренда ×2, можно строить филиалы 🏠'),p);
@@ -2522,6 +2727,7 @@ function tradeSummary(a,b,t){
   return '<b>'+escapeHtml(a.name)+'</b> отдаёт: '+fmt(t.giveMoney)+(t.giveProps.length?' + '+fp(t.giveProps):'')+'<br><b>'+escapeHtml(b.name)+'</b> отдаёт: '+fmt(t.getMoney)+(t.getProps.length?' + '+fp(t.getProps):'');
 }
 function executeTrade(a,b,aMoney,aProps,bMoney,bProps){
+  if(NET.mode!=='guest'&&state.startedAt&&((a.id===0&&!a.isBot)||(b.id===0&&!b.isBot))) recordProfileDeal(state.startedAt);
   a.balance-=aMoney; b.balance+=aMoney;
   b.balance-=bMoney; a.balance+=bMoney;
   aProps.forEach(i=>{ BOARD[i].owner=b.id; BOARD[i].buildings=0; renderTile(i); });
@@ -2974,19 +3180,53 @@ $('crCreate').addEventListener('click',async()=>{ $('createModal').classList.rem
 $('gearBtn').addEventListener('click',()=>{ haptic('medium'); try{ document.querySelectorAll('#setTheme button').forEach(b=>b.classList.toggle('sel',b.dataset.th===(localStorage.getItem('mono_theme')||'dark'))); $('setApi').value=localStorage.getItem('mono_api')||''; }catch(e){} $('settingsModal').classList.add('show'); });
 $('setClose').addEventListener('click',()=>$('settingsModal').classList.remove('show'));
 $('settingsModal').addEventListener('click',e=>{ if(e.target.id==='settingsModal') $('settingsModal').classList.remove('show'); });
+function fmtDurSec(sec){
+  sec=Math.max(0,Math.round(+sec||0));
+  const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60;
+  if(h>0) return h+' ч '+String(m).padStart(2,'0')+' мин';
+  if(m>0) return m+' мин '+String(s).padStart(2,'0')+' сек';
+  return s+' сек';
+}
+function fmtMatchDur(sec){
+  sec=Math.max(0,Math.round(+sec||0));
+  const m=Math.floor(sec/60), s=sec%60;
+  return m+':'+String(s).padStart(2,'0');
+}
+function fmtDateMs(ts){
+  const n=+ts; if(!n||!isFinite(n)) return '';
+  const d=new Date(n); if(isNaN(d.getTime())) return '';
+  return String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')+'.'+d.getFullYear();
+}
 function updProfStats(){
-  const pl=myProfile.played||0, wn=myProfile.wins||0;
-  $('profPlayed').textContent=pl; $('profWins').textContent=wn;
-  $('profLosses').textContent=Math.max(0,pl-wn);
-  $('profWinrate').textContent=pl?Math.round(wn/pl*100)+'%':'—';
-  $('profEarnings').textContent=fmtEarn(myProfile.earnings||0);
-  $('profBankrupts').textContent=myProfile.bankruptcies||0;
+  const pl=myProfile.played||0, wn=myProfile.wins||0, ls=Math.max(0,pl-wn);
+  const wr=pl?(wn/pl*100).toFixed(1).replace(/\.0$/,'')+'%':'—';
+  const set=(id,v)=>{ const e=$(id); if(e) e.textContent=v; };
+  set('profPlayed',pl); set('profWins',wn); set('profLosses',ls); set('profWinrate',wr);
+  set('profStWins',wn); set('profStLosses',ls); set('profStWinrate',wr);
+  set('profEarnings',fmtEarn(myProfile.earnings||0));
+  set('profBankrupts',myProfile.bankruptcies||0);
+  set('profDeals',myProfile.deals||0); set('profPurchases',myProfile.purchases||0);
+  const fin=myProfile.finished||0;
+  set('profAvgDur',fin?fmtDurSec((myProfile.total_duration||0)/fin):'—');
+  const bp=$('profBestProp');
+  if(bp){ bp.textContent=(myProfile.best_property&&myProfile.best_price)?myProfile.best_property:'—'; bp.title=(myProfile.best_price?fmtEarn(myProfile.best_price)+'k':''); }
+  set('profBestPropSub',(myProfile.best_property&&myProfile.best_price)?('Самая дорогая собственность • '+fmtEarn(myProfile.best_price)+'k'):'Самая дорогая собственность');
   const bf=$('profBarFill'); if(bf) bf.style.width=(pl?Math.round(wn/pl*100):0)+'%';
   const cr=$('profCrown'); if(cr) cr.classList.toggle('show',wn>0);
+  const mc=myProfile.matches||[], hist=$('profMatchHistory');
+  if(hist){
+    if(!mc.length){ hist.innerHTML='<div class="prof-empty">История пуста — завершите первую партию.</div>'; }
+    else{
+      hist.innerHTML=mc.slice().reverse().slice(0,10).map(mt=>{
+        const dt=fmtDateMs(mt.g);
+        return '<div class="prof-match"><span class="pm-result '+(mt.won?'won':'lost')+'">'+(mt.won?'Победа':'Поражение')+'</span><span class="pm-date">'+escapeHtml(dt||'—')+'</span><span class="pm-dur">'+escapeHtml(fmtMatchDur(mt.d))+'</span></div>';
+      }).join('');
+    }
+  }
 }
 function setProfAvatar(desc){
   if(!desc) return;
-  ['profAva'].forEach(id=>{
+  ['profAva','profPreviewAva'].forEach(id=>{
     const el=$(id); if(!el) return;
     if(desc.kind==='photo') el.innerHTML=avatarInnerHtml(desc);
     else el.textContent=desc.emoji||'🦊';
@@ -3003,20 +3243,30 @@ function openProfile(){
   $('profIdText').textContent=_pk.indexOf('tg:')===0?'#'+_pk.slice(3):'#'+_pk.slice(5,11).toUpperCase();
   setProfAvatar(profDraft.avatar);
   applyBanner(profDraft.banner);
+  const _pn=$('profName'); if(_pn) _pn.style.display='none';
+  const _prs=$('profPresence'), _prt=$('profPresenceText');
+  if(_prs&&_prt){ const _off=!navigator.onLine; _prs.classList.toggle('offline',_off); _prt.textContent=_off?'Не в сети':'В сети'; }
+  const _achAll=$('profAchAll'); if(_achAll) _achAll.style.display='none';
+  const _allAchBtn=$('profAllAch'); if(_allAchBtn) _allAchBtn.innerHTML='Все достижения<span class="arr">→</span>';
   switchProfTab('profile');
   $('profBannerPicker').style.display='none';
-  renderProfBanners(); renderAvatarGrid(); renderProfInventoryPreview(); renderProfInventory(currentProfCat); updProfStats();
-  $('profileModal').classList.add('show');
+  renderProfBanners(); renderAvatarGrid(); renderProfInventory(currentProfCat); updProfStats(); renderAchievements();
+  const pg=$('profilePage'); if(pg){ pg.classList.add('show'); pg.scrollTop=0; }
+  try{ document.body.style.overflow='hidden'; }catch(e){}
   fetchMyProfile().then(p=>{
     if(p){
       if(p.name&&document.activeElement!==$('profName')){ $('profName').value=p.name; $('profNameText').textContent=p.name; profDraft.name=p.name; }
       if(p.banner&&!profBannerTouched){ profDraft.banner=p.banner; applyBanner(p.banner); renderProfBanners(); }
     }
-    updProfStats(); renderProfInventoryPreview(); renderProfInventory(currentProfCat);
+    updProfStats(); renderAchievements(); renderProfInventory(currentProfCat);
   }).catch(()=>{});
 }
-$('profClose').addEventListener('click',()=>$('profileModal').classList.remove('show'));
-$('profileModal').addEventListener('click',e=>{ if(e.target.id==='profileModal') $('profileModal').classList.remove('show'); });
+function closeProfile(){
+  const pg=$('profilePage'); if(pg) pg.classList.remove('show');
+  try{ document.body.style.overflow=''; }catch(e){}
+}
+$('profClose').addEventListener('click',()=>{ haptic('light'); closeProfile(); });
+$('profBackBtn').addEventListener('click',()=>{ haptic('medium'); closeProfile(); });
 $('profSave').addEventListener('click',async()=>{
   const btnText=$('profSaveText'); const oldTxt=btnText?btnText.textContent:'';
   const n=($('profName').value||'').trim();
@@ -3096,7 +3346,7 @@ function renderProfBanners(){
   const cur=(profDraft&&profDraft.banner)||myProfile.banner||'none';
   BANNERS.forEach(b=>{
     const btn=document.createElement('button'); btn.type='button';
-    btn.className='prof-banner-opt'+(cur===b.id?' sel':'');
+    btn.className='prof-banner-opt'+(cur===b.id?' sel':'')+(b.owned?'':' locked');
     btn.innerHTML='<div class="prof-banner-prev" style="background:'+b.css+'"></div><div class="prof-banner-name"><span>'+escapeHtml(b.name)+'</span>'+(b.owned?(cur===b.id?'<span style="color:#2ee6c8">✓</span>':''):'<span title="Недоступно">🔒</span>')+'</div>';
     btn.addEventListener('click',()=>{
       if(!b.owned){ haptic('medium'); return; }
@@ -3110,14 +3360,18 @@ function renderProfBanners(){
 function rarityColor(r){ return {'Обычная':'#9fd8cb','Редкая':'#60a5fa','Эпическая':'#c084fc','Легендарная':'#facc15'}[r]||'#9fd8cb'; }
 function profInventory(){
   const items=[];
+  AVATAR_OPTIONS.forEach(em=>items.push({id:'avatar_'+em,cat:'avatars',icon:em,name:AVATAR_NAMES[em]||em,rarity:AVATAR_RARITY[em]||'Обычная',count:1,kind:'avatar',emoji:em,desc:'Аватар «'+(AVATAR_NAMES[em]||'')+'». Можно установить на профиль.'}));
+  const _u=tgUserObj();
+  if(_u&&_u.photo_url) items.push({id:'avatar_photo',cat:'avatars',icon:'🖼️',name:'Фото из Telegram',rarity:'Редкая',count:1,kind:'photo',desc:'Ваше фото профиля из Telegram. Можно установить на профиль.'});
   BANNERS.filter(b=>b.owned).forEach(b=>items.push({id:'banner_'+b.id,cat:'banners',css:b.css,name:b.name,rarity:b.rarity,count:1,kind:'banner',banner:b.id,desc:b.desc}));
+  ACHIEVEMENTS.filter(a=>achCur(a)>=a.need).forEach(a=>items.push({id:'ach_'+a.id,cat:'achievements',svg:achIcon(a.icon),name:a.name,rarity:a.rarity,count:1,kind:'achievement',desc:a.desc+(achDate(a)?(' Получено: '+achDate(a)+'.'):''),achId:a.id}));
   if((myProfile.wins||0)>0) items.push({id:'trophy_crown',cat:'game',icon:'👑',name:'Корона победителя',rarity:'Эпическая',count:myProfile.wins,kind:'trophy',desc:'Трофей: одна корона за каждую победу. Побед: '+myProfile.wins+'.'});
   if((myProfile.played||0)>0) items.push({id:'trophy_dice',cat:'game',icon:'🎲',name:'Игровой кубик',rarity:'Обычная',count:myProfile.played,kind:'trophy',desc:'Памятный кубик: по одному за каждую сыгранную партию. Сыграно игр: '+myProfile.played+'.'});
   return items;
 }
 function makeInvCard(item,withName){
   const b=document.createElement('button'); b.type='button'; b.className='inv-card'; b.title=item.name;
-  b.innerHTML=(item.css?'<span class="inv-banner-ico" style="background:'+item.css+'"></span>':'<span class="inv-ico">'+escapeHtml(item.icon||'')+'</span>')
+  b.innerHTML=(item.css?'<span class="inv-banner-ico" style="background:'+item.css+'"></span>':(item.svg?'<span class="inv-ico" style="color:'+rarityColor(item.rarity)+'">'+item.svg+'</span>':'<span class="inv-ico">'+escapeHtml(item.icon||'')+'</span>'))
     +(withName?'<span class="inv-name">'+escapeHtml(item.name)+'</span><span class="inv-rarity" style="color:'+rarityColor(item.rarity)+'">'+escapeHtml(item.rarity)+'</span>':'')
     +'<span class="inv-count">×'+item.count+'</span>';
   b.addEventListener('click',()=>openItemDetail(item));
@@ -3140,7 +3394,7 @@ function renderProfInventory(cat){
   list.forEach(it=>g.appendChild(makeInvCard(it,true)));
 }
 function openItemDetail(item){
-  $('itemIconWrap').innerHTML=item.css?'<div class="item-banner-big" style="background:'+item.css+'"></div>':'<div class="item-big">'+escapeHtml(item.icon||'')+'</div>';
+  $('itemIconWrap').innerHTML=item.css?'<div class="item-banner-big" style="background:'+item.css+'"></div>':(item.svg?'<div class="item-big" style="color:'+rarityColor(item.rarity)+'">'+item.svg+'</div>':'<div class="item-big">'+escapeHtml(item.icon||'')+'</div>');
   $('itemName').textContent=item.name;
   const rr=$('itemRarity'); rr.textContent=item.rarity; rr.style.color=rarityColor(item.rarity); rr.style.border='1px solid '+rarityColor(item.rarity);
   $('itemCount').textContent='Количество: '+item.count;
@@ -3150,6 +3404,10 @@ function openItemDetail(item){
     show=!(profDraft&&profDraft.avatar&&profDraft.avatar.kind==='emoji'&&profDraft.avatar.emoji===item.emoji);
     ab.textContent='Установить';
     ab.onclick=()=>{ profPickEmoji(item.emoji); $('itemModal').classList.remove('show'); switchProfTab('profile'); };
+  } else if(item.kind==='photo'){
+    show=!(profDraft&&profDraft.avatar&&profDraft.avatar.kind==='photo');
+    ab.textContent='Установить';
+    ab.onclick=()=>{ profDraftUsePhoto(); $('itemModal').classList.remove('show'); switchProfTab('profile'); };
   } else if(item.kind==='banner'){
     show=!(profDraft&&profDraft.banner===item.banner);
     ab.textContent='Установить';
@@ -3163,11 +3421,79 @@ function openItemDetail(item){
   ab.style.display=show?'block':'none';
   $('itemModal').classList.add('show');
 }
+/* --- достижения: только по реальным счётчикам профиля (played/wins/deals/purchases/bankruptcies) --- */
+const AVATAR_RARITY={'🦊':'Обычная','🐼':'Обычная','🦉':'Редкая','🐸':'Обычная','🐱':'Редкая','🐶':'Обычная','🦁':'Эпическая','🐵':'Легендарная'};
+function achIcon(key){
+  switch(key){
+    case 'dice': return '<svg viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="32" rx="9" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="16.5" cy="16.5" r="3.1" fill="currentColor"/><circle cx="31.5" cy="16.5" r="3.1" fill="currentColor"/><circle cx="24" cy="24" r="3.1" fill="currentColor"/><circle cx="16.5" cy="31.5" r="3.1" fill="currentColor"/><circle cx="31.5" cy="31.5" r="3.1" fill="currentColor"/></svg>';
+    case 'trophy': return '<svg viewBox="0 0 48 48"><path d="M15 7h18v9c0 5.5-4 9.5-9 9.5S15 21.5 15 16Z" fill="currentColor"/><path d="M15 10.5H9.5a3 3 0 0 0 3 5.5H15M33 10.5h5.5a3 3 0 0 1-3 5.5H33" fill="none" stroke="currentColor" stroke-width="3"/><rect x="20.5" y="25" width="7" height="6" fill="currentColor"/><rect x="16" y="33" width="16" height="5" rx="2" fill="currentColor"/></svg>';
+    case 'swap': return '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17h23M27 11l6 6-6 6M40 31H17M21 25l-6 6 6 6"/></svg>';
+    case 'crown': return '<svg viewBox="0 0 48 48"><path d="M9 35 5 14l11 8 8-13 8 13 11-8-4 21Z" fill="currentColor"/><rect x="9" y="37" width="30" height="5" rx="2" fill="currentColor"/><circle cx="5" cy="12" r="3" fill="currentColor"/><circle cx="24" cy="7" r="3.2" fill="currentColor"/><circle cx="43" cy="12" r="3" fill="currentColor"/></svg>';
+    case 'star': return '<svg viewBox="0 0 48 48"><path d="M24 5l5.6 11.8 13 1.6-9.6 9 2.6 12.8L24 34l-11.6 6.2L15 27.4 5.4 18.4l13-1.6Z" fill="currentColor"/></svg>';
+    case 'shield': return '<svg viewBox="0 0 48 48"><path d="M24 5l14 4.5V21c0 9-5.8 16.5-14 22C15.8 37.5 10 30 10 21V9.5Z" fill="currentColor"/><path d="M17 24.5l5 5L32 19" fill="none" stroke="#0a1722" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    case 'flag': return '<svg viewBox="0 0 48 48"><path d="M13 6v36" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M13 8h23l-5.5 8L36 24H13Z" fill="currentColor"/></svg>';
+    case 'lock': return '<svg viewBox="0 0 48 48"><rect x="12" y="20" width="24" height="20" rx="4" fill="currentColor"/><path d="M17 20v-5a7 7 0 0 1 14 0v5" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="29" r="3" fill="#dbe7f5"/><rect x="22.8" y="29" width="2.4" height="6" fill="#dbe7f5"/></svg>';
+    case 'gem': return '<svg viewBox="0 0 48 48"><path d="M15 9h18l7 10-16 20L8 19Z" fill="currentColor"/><path d="M8 19h32M15 9l9 10 9-10M24 19v20" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2"/></svg>';
+    default: return '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="14" fill="currentColor"/></svg>';
+  }
+}
+const ACHIEVEMENTS=[
+  {id:'novice',name:'Новичок',desc:'Сыграть первую партию.',rarity:'Обычная',icon:'dice',need:1,list:'played_games',unit:'партий'},
+  {id:'firstwin',name:'Первая победа',desc:'Выиграть первую партию.',rarity:'Обычная',icon:'trophy',need:1,list:'win_games',unit:'побед'},
+  {id:'negotiator',name:'Договорщик',desc:'Заключить сделку обмена с другим игроком.',rarity:'Редкая',icon:'swap',need:1,list:'deal_games',unit:'сделок'},
+  {id:'magnate',name:'Магнат',desc:'Купить 10 объектов за все партии.',rarity:'Легендарная',icon:'crown',need:10,list:'buy_games',unit:'объектов'},
+  {id:'record',name:'Рекордсмен',desc:'Выиграть 10 партий.',rarity:'Эпическая',icon:'star',need:10,list:'win_games',unit:'побед'},
+  {id:'veteran',name:'Ветеран',desc:'Сыграть 25 партий.',rarity:'Редкая',icon:'shield',need:25,list:'played_games',unit:'партий'},
+  {id:'durable',name:'Несгибаемый',desc:'Пережить банкротство в партии.',rarity:'Обычная',icon:'flag',need:1,list:'bankrupt_games',unit:'банкротств'},
+  {id:'secret',name:'Легенда',desc:'Выиграть 25 партий.',rarity:'Легендарная',icon:'gem',need:25,list:'win_games',unit:'побед',secret:true}
+];
+function achCur(a){
+  const p=myProfile;
+  switch(a.id){
+    case 'novice': case 'veteran': return p.played||0;
+    case 'firstwin': case 'record': case 'secret': return p.wins||0;
+    case 'negotiator': return p.deals||0;
+    case 'magnate': return p.purchases||0;
+    case 'durable': return p.bankruptcies||0;
+  }
+  return 0;
+}
+function achDate(a){
+  const list=myProfile[a.list]||[], idx=a.need-1;
+  return (idx>=0&&idx<list.length)?fmtDateMs(list[idx]):'';
+}
+function achHexHtml(a,unlocked){
+  const col=rarityColor(a.rarity);
+  const ico=unlocked?achIcon(a.icon):achIcon(a.secret?'lock':a.icon);
+  return '<span class="ach-hex" style="--ach:'+col+'"><span class="ach-hex-in"><span class="ach-ico">'+ico+'</span></span></span>';
+}
+function renderAchievements(){
+  const row=$('profAchRow'); if(!row) return;
+  const byId=id=>ACHIEVEMENTS.find(a=>a.id===id);
+  const previewIds=['novice','negotiator','magnate','record','secret'];
+  row.innerHTML=previewIds.map(id=>{
+    const a=byId(id); if(!a) return '';
+    const un=achCur(a)>=a.need, dt=un?achDate(a):'';
+    const nm=(a.secret&&!un)?'???':a.name;
+    const prog=un?'':('<div class="ach-progress">'+Math.min(achCur(a),a.need)+'/'+a.need+' '+a.unit+'</div>');
+    return '<div class="ach-item'+(un?'':' locked')+'">'+achHexHtml(a,un)+'<div class="ach-name">'+escapeHtml(nm)+'</div><div class="ach-date">'+escapeHtml(dt||'—')+'</div><div class="ach-rarity" style="color:'+rarityColor(a.rarity)+'">'+escapeHtml(a.rarity)+'</div>'+prog+'</div>';
+  }).join('');
+  const all=$('profAchAll');
+  if(all){
+    all.innerHTML=ACHIEVEMENTS.map(a=>{
+      const un=achCur(a)>=a.need, dt=un?achDate(a):'';
+      const nm=(a.secret&&!un)?'???':a.name;
+      const meta=un?(dt?('Получено: '+escapeHtml(dt)):'Получено'):(Math.min(achCur(a),a.need)+'/'+a.need+' '+a.unit);
+      return '<div class="ach-full'+(un?'':' locked')+'">'+achHexHtml(a,un)+'<div class="ach-full-main"><div class="ach-full-name">'+escapeHtml(nm)+'</div><div class="ach-full-desc">'+escapeHtml((a.secret&&!un)?'Секретное достижение. Условие скрыто.':a.desc)+'</div><div class="ach-full-meta">'+meta+' • <span style="color:'+rarityColor(a.rarity)+'">'+escapeHtml(a.rarity)+'</span></div></div></div>';
+    }).join('');
+  }
+}
 function switchProfTab(name){
   document.querySelectorAll('.prof-tab').forEach(b=>b.classList.toggle('sel',b.dataset.ptab===name));
   $('profPaneProfile').style.display=name==='profile'?'block':'none';
   $('profPaneInventory').style.display=name==='inventory'?'block':'none';
   $('profPaneStats').style.display=name==='stats'?'block':'none';
+  if(name==='profile') renderAchievements();
   if(name==='inventory') renderProfInventory(currentProfCat);
   if(name==='stats') updProfStats();
 }
@@ -3176,6 +3502,12 @@ async function copyProfId(){
   let ok=false;
   try{ if(navigator.clipboard&&navigator.clipboard.writeText){ await navigator.clipboard.writeText(txt); ok=true; } }catch(e){}
   if(!ok){ try{ const ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); ok=true; }catch(e){} }
+  if(ok){
+    const btn=$('profCopyId'), hint=$('profCopyHint');
+    if(btn) btn.classList.add('copied');
+    if(hint) hint.classList.add('show');
+    setTimeout(()=>{ if(btn) btn.classList.remove('copied'); const h=$('profCopyHint'); if(h) h.classList.remove('show'); },1600);
+  }
   haptic(ok?'medium':'light');
 }
 document.querySelectorAll('.prof-tab').forEach(b=>b.addEventListener('click',()=>{ switchProfTab(b.dataset.ptab); haptic('light'); }));
@@ -3184,7 +3516,36 @@ document.querySelectorAll('#profCats .prof-cat').forEach(b=>b.addEventListener('
   document.querySelectorAll('#profCats .prof-cat').forEach(x=>x.classList.toggle('sel',x===b));
   renderProfInventory(currentProfCat); haptic('light');
 }));
-$('profAllItems').addEventListener('click',()=>switchProfTab('inventory'));
+const _profAllItems=$('profAllItems'); if(_profAllItems) _profAllItems.addEventListener('click',()=>switchProfTab('inventory'));
+$('profAllAvatars').addEventListener('click',()=>{
+  currentProfCat='avatars';
+  document.querySelectorAll('#profCats .prof-cat').forEach(x=>x.classList.toggle('sel',x.dataset.cat==='avatars'));
+  switchProfTab('inventory'); haptic('light');
+});
+$('profAllAch').addEventListener('click',()=>{
+  const box=$('profAchAll'), btn=$('profAllAch'); if(!box) return;
+  const open=box.style.display==='none';
+  box.style.display=open?'grid':'none';
+  if(btn) btn.innerHTML=open?'Свернуть<span class="arr">↑</span>':'Все достижения<span class="arr">→</span>';
+  if(open) renderAchievements();
+  haptic('light');
+});
+function profGoToAvatarEdit(){
+  switchProfTab('profile');
+  const sec=$('profAvatarSection');
+  if(sec){ sec.scrollIntoView({behavior:'smooth',block:'center'}); sec.classList.remove('prof-flash'); void sec.offsetWidth; sec.classList.add('prof-flash'); }
+  haptic('light');
+}
+$('profEditAvaBtn').addEventListener('click',profGoToAvatarEdit);
+$('profPreviewEdit').addEventListener('click',profGoToAvatarEdit);
+$('profNameEditBtn').addEventListener('click',()=>{
+  const inp=$('profName'); if(!inp) return;
+  const show=inp.style.display==='none';
+  inp.style.display=show?'block':'none';
+  if(show){ inp.focus(); inp.select(); }
+  haptic('light');
+});
+$('profGearBtn').addEventListener('click',()=>{ haptic('medium'); try{ document.querySelectorAll('#setTheme button').forEach(b=>b.classList.toggle('sel',b.dataset.th===(localStorage.getItem('mono_theme')||'dark'))); $('setApi').value=localStorage.getItem('mono_api')||''; }catch(e){} $('settingsModal').classList.add('show'); });
 $('profBannerBtn').addEventListener('click',()=>{ const p=$('profBannerPicker'); const open=p.style.display==='none'; p.style.display=open?'block':'none'; if(open) renderProfBanners(); haptic('light'); });
 $('profName').addEventListener('input',e=>{ const v=e.target.value; $('profNameText').textContent=v.trim()||'Игрок'; if(profDraft) profDraft.name=v; });
 $('profCopyId').addEventListener('click',()=>copyProfId());
