@@ -409,6 +409,11 @@
   .prof-name-edit:hover{border-color:rgba(45,212,191,.6);color:#2ee6c8}
   .prof-name-edit svg{width:15px;height:15px}
   .prof-name-input{margin-top:8px;max-width:340px}
+  .prof-name-edit-row{display:flex;gap:8px;align-items:center;margin-top:8px;max-width:340px}
+  .prof-name-edit-row .prof-name-input{margin-top:0;flex:1;min-width:0}
+  .prof-name-ok{width:42px;height:42px;flex:0 0 auto;border-radius:12px;border:1px solid rgba(45,212,191,.65);background:rgba(45,212,191,.18);color:#2ee6c8;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;font-family:inherit;box-shadow:0 0 10px rgba(45,212,191,.25)}
+  .prof-name-ok:hover{background:rgba(45,212,191,.3)}
+  .prof-name-ok svg{width:20px;height:20px}
   .prof-idrow{display:flex;align-items:center;gap:7px;margin-top:7px;color:#9aa3c7;font-size:16px;font-weight:600;flex-wrap:wrap}
   .prof-copy{background:none;border:none;color:#aeb6d8;cursor:pointer;padding:2px;display:inline-flex;align-items:center;font-family:inherit}
   .prof-copy:hover{color:#2ee6c8}
@@ -475,7 +480,7 @@
   .ach-full-meta{font-size:12px;color:#7d94a0;margin-top:4px}
   /* аватар */
   .prof-avatar-grid{grid-template-columns:repeat(8,1fr);gap:10px}
-  .prof-avatar-grid .avatar-opt{aspect-ratio:1/1;font-size:40px;line-height:1;border-radius:16px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.045);min-width:0}
+  .prof-avatar-grid .avatar-opt{aspect-ratio:1/1;font-size:54px;line-height:1;border-radius:16px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.045);min-width:0}
   .prof-avatar-grid .avatar-opt:hover{transform:translateY(-1px)}
   .prof-ava-banner{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
   .prof-ava-col .prof-avatar-grid{grid-template-columns:repeat(4,1fr)}
@@ -942,7 +947,10 @@
             <span class="prof-crown" id="profCrown"><svg viewBox="0 0 48 48"><path d="M9 35 5 14l11 8 8-13 8 13 11-8-4 21Z" fill="#fbbf24"/><rect x="9" y="37" width="30" height="5" rx="2" fill="#f59e0b"/><circle cx="5" cy="12" r="3" fill="#fde68a"/><circle cx="24" cy="7" r="3.2" fill="#fde68a"/><circle cx="43" cy="12" r="3" fill="#fde68a"/></svg></span>
             <button type="button" class="prof-name-edit" id="profNameEditBtn" title="Изменить имя" aria-label="Изменить имя"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
           </div>
-          <input class="menu-input prof-name-input" type="text" id="profName" maxlength="24" placeholder="Игрок" style="display:none">
+          <div class="prof-name-edit-row" id="profNameEditRow" style="display:none">
+            <input class="menu-input prof-name-input" type="text" id="profName" maxlength="24" placeholder="Игрок">
+            <button type="button" class="prof-name-ok" id="profNameOkBtn" title="Применить" aria-label="Применить имя"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
+          </div>
           <div class="prof-idrow"><span>ID: <span id="profIdText">#—</span></span><button type="button" class="prof-copy" id="profCopyId" title="Копировать ID" aria-label="Копировать ID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><span class="prof-copy-hint" id="profCopyHint">ID скопирован</span></div>
           <div><span class="prof-presence" id="profPresence"><span class="prof-presence-dot"></span><span id="profPresenceText">В сети</span></span></div>
           <div class="prof-bind" id="profBind">Профиль игрока</div>
@@ -1245,7 +1253,7 @@ function avatarDescUrls(d){
 function avatarDescUrl(d){ return avatarDescUrls(d).primary; }
 function avatarDescFallback(d){ return avatarDescUrls(d).fallback; }
 function avatarDescEmoji(d){ return d&&d.emoji?d.emoji:AVATAR_OPTIONS[0]; }
-function emojiFitScale(em){
+function emojiFitScale(em,targetPct){
   try{
     const c=emojiFitScale._ctx||(emojiFitScale._ctx=document.createElement('canvas').getContext('2d'));
     c.font='100px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
@@ -1254,16 +1262,16 @@ function emojiFitScale(em){
     const h=(m.actualBoundingBoxAscent||0)+(m.actualBoundingBoxDescent||0);
     const s=Math.max(w,h);
     if(!s) return 1;
-    return Math.max(.45,Math.min(1.35,72/s));
+    return Math.max(.4,Math.min(1.45,(targetPct||72)/s));
   }catch(e){ return 1; }
 }
-function emojiSpan(em){
-  const sc=emojiFitScale(em);
+function emojiSpan(em,targetPct){
+  const sc=emojiFitScale(em,targetPct);
   return '<span class="ava-emoji"'+(Math.abs(sc-1)>0.02?' style="transform:scale('+sc.toFixed(3)+')"':'')+'>'+escapeHtml(em)+'</span>';
 }
 function avatarInnerHtml(d,fallback){
   const f=fallback||avatarDescEmoji(d); const urls=avatarDescUrls(d);
-  return emojiSpan(f)+(urls.primary?'<img src="'+escapeHtml(urls.primary)+'"'+(urls.fallback?' data-fb="'+escapeHtml(urls.fallback)+'"':'')+' alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'');
+  return emojiSpan(f,92)+(urls.primary?'<img src="'+escapeHtml(urls.primary)+'"'+(urls.fallback?' data-fb="'+escapeHtml(urls.fallback)+'"':'')+' alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'');
 }
 function seatAvatarInner(s,fallback){ const d=s&&s.avatar; const f=(d&&d.kind==='emoji'&&d.emoji)?d.emoji:(fallback||'🦊'); return avatarInnerHtml(d,f); }
 function applyPlayerAvatar(p,desc){
@@ -3249,7 +3257,7 @@ function openProfile(){
   $('profIdText').textContent=_pk.indexOf('tg:')===0?'#'+_pk.slice(3):'#'+_pk.slice(5,11).toUpperCase();
   setProfAvatar(profDraft.avatar);
   applyBanner(profDraft.banner);
-  const _pn=$('profName'); if(_pn) _pn.style.display='none';
+  const _pr=$('profNameEditRow'); if(_pr) _pr.style.display='none';
   const _prs=$('profPresence'), _prt=$('profPresenceText');
   if(_prs&&_prt){ const _off=!navigator.onLine; _prs.classList.toggle('offline',_off); _prt.textContent=_off?'Не в сети':'В сети'; }
   const _achAll=$('profAchAll'); if(_achAll) _achAll.style.display='none';
@@ -3293,7 +3301,7 @@ function renderAvatarGrid(){
   const cur=(profDraft&&profDraft.avatar)?profDraft.avatar:currentAvatarDesc();
   const g=$('profAvatarGrid'); if(!g) return; g.innerHTML='';
   AVATAR_OPTIONS.forEach(em=>{
-    const b=document.createElement('button'); b.type='button'; b.className='avatar-opt'+((cur.kind==='emoji'&&cur.emoji===em)?' sel':''); b.innerHTML=emojiSpan(em);
+    const b=document.createElement('button'); b.type='button'; b.className='avatar-opt'+((cur.kind==='emoji'&&cur.emoji===em)?' sel':''); b.innerHTML=emojiSpan(em,95);
     b.addEventListener('click',()=>profPickEmoji(em));
     g.appendChild(b);
   });
@@ -3534,12 +3542,21 @@ function profGoToAvatarEdit(){
 }
 $('profEditAvaBtn').addEventListener('click',profGoToAvatarEdit);
 $('profNameEditBtn').addEventListener('click',()=>{
-  const inp=$('profName'); if(!inp) return;
-  const show=inp.style.display==='none';
-  inp.style.display=show?'block':'none';
+  const row=$('profNameEditRow'), inp=$('profName'); if(!row||!inp) return;
+  const show=row.style.display==='none';
+  row.style.display=show?'flex':'none';
   if(show){ inp.focus(); inp.select(); }
   haptic('light');
 });
+function applyProfNameEdit(){
+  const inp=$('profName'); if(!inp) return;
+  const n=inp.value.trim();
+  if(n){ $('lbName').value=n; $('topUserName').textContent=n; $('profNameText').textContent=n; if(profDraft) profDraft.name=n; saveMyName(n); }
+  const row=$('profNameEditRow'); if(row) row.style.display='none';
+  haptic('medium');
+}
+$('profNameOkBtn').addEventListener('click',applyProfNameEdit);
+$('profName').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); applyProfNameEdit(); } });
 $('profGearBtn').addEventListener('click',()=>{ haptic('medium'); try{ document.querySelectorAll('#setTheme button').forEach(b=>b.classList.toggle('sel',b.dataset.th===(localStorage.getItem('mono_theme')||'dark'))); $('setApi').value=localStorage.getItem('mono_api')||''; }catch(e){} $('settingsModal').classList.add('show'); });
 $('profBannerBtn').addEventListener('click',()=>{ switchProfTab('profile'); renderProfBanners(); const s=$('profBannerSection'); if(s) s.scrollIntoView({behavior:'smooth',block:'center'}); haptic('light'); });
 $('profName').addEventListener('input',e=>{ const v=e.target.value; $('profNameText').textContent=v.trim()||'Игрок'; if(profDraft) profDraft.name=v; });
