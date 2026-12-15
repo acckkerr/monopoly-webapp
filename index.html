@@ -946,11 +946,6 @@
       </div>
     </section>
 
-    <div class="prof-banner-picker" id="profBannerPicker" style="display:none">
-      <div class="prof-banner-picker-title">Баннеры</div>
-      <div class="prof-banner-grid" id="profBannerGrid"></div>
-    </div>
-
     <nav class="prof-tabs">
       <button type="button" class="prof-tab sel" data-ptab="profile"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-3.9 3.6-6.5 8-6.5s8 2.6 8 6.5Z"/></svg>Профиль</button>
       <button type="button" class="prof-tab" data-ptab="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/><path d="M9 6V4a3 3 0 0 1 6 0v2"/><rect x="9.5" y="12" width="5" height="4" rx="1" fill="currentColor" stroke="none"/></svg>Инвентарь</button>
@@ -976,6 +971,14 @@
         <div class="prof-ava-note">Выбранный аватар будет сохранён после нажатия «Сохранить изменения».</div>
       </div>
 
+      <div class="prof-section" id="profBannerSection">
+        <div class="prof-sec-head">
+          <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></span>Баннер</h3>
+        </div>
+        <div class="prof-banner-grid" id="profBannerGrid"></div>
+        <div class="prof-ava-note">Выбранный баннер будет сохранён после нажатия «Сохранить изменения».</div>
+      </div>
+
       <div class="prof-section">
         <div class="prof-sec-head">
           <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="4" height="10" rx="1.2"/><rect x="10" y="4" width="4" height="16" rx="1.2"/><rect x="16" y="7" width="4" height="13" rx="1.2"/></svg></span>Статистика</h3>
@@ -997,7 +1000,6 @@
         <div class="prof-cats" id="profCats">
           <button type="button" class="prof-cat sel" data-cat="all">Все предметы</button>
           <button type="button" class="prof-cat" data-cat="banners">Баннеры</button>
-          <button type="button" class="prof-cat" data-cat="achievements">Достижения</button>
           <button type="button" class="prof-cat" data-cat="game">Игровые предметы</button>
           <button type="button" class="prof-cat" data-cat="other">Прочее</button>
         </div>
@@ -3229,7 +3231,6 @@ function openProfile(){
   const _achAll=$('profAchAll'); if(_achAll) _achAll.style.display='none';
   const _allAchBtn=$('profAllAch'); if(_allAchBtn) _allAchBtn.innerHTML='Все достижения<span class="arr">→</span>';
   switchProfTab('profile');
-  $('profBannerPicker').style.display='none';
   renderProfBanners(); renderAvatarGrid(); renderProfInventory(currentProfCat); updProfStats(); renderAchievements();
   const pg=$('profilePage'); if(pg){ pg.classList.add('show'); pg.scrollTop=0; }
   try{ document.body.style.overflow='hidden'; }catch(e){}
@@ -3341,7 +3342,6 @@ function rarityColor(r){ return {'Обычная':'#9fd8cb','Редкая':'#60a
 function profInventory(){
   const items=[];
   BANNERS.filter(b=>b.owned).forEach(b=>items.push({id:'banner_'+b.id,cat:'banners',css:b.css,name:b.name,rarity:b.rarity,count:1,kind:'banner',banner:b.id,desc:b.desc}));
-  ACHIEVEMENTS.filter(a=>achCur(a)>=a.need).forEach(a=>items.push({id:'ach_'+a.id,cat:'achievements',svg:achIcon(a.icon),name:a.name,rarity:a.rarity,count:1,kind:'achievement',desc:a.desc+(achDate(a)?(' Получено: '+achDate(a)+'.'):''),achId:a.id}));
   if((myProfile.wins||0)>0) items.push({id:'trophy_crown',cat:'game',icon:'👑',name:'Корона победителя',rarity:'Эпическая',count:myProfile.wins,kind:'trophy',desc:'Трофей: одна корона за каждую победу. Побед: '+myProfile.wins+'.'});
   if((myProfile.played||0)>0) items.push({id:'trophy_dice',cat:'game',icon:'🎲',name:'Игровой кубик',rarity:'Обычная',count:myProfile.played,kind:'trophy',desc:'Памятный кубик: по одному за каждую сыгранную партию. Сыграно игр: '+myProfile.played+'.'});
   return items;
@@ -3517,7 +3517,7 @@ $('profNameEditBtn').addEventListener('click',()=>{
   haptic('light');
 });
 $('profGearBtn').addEventListener('click',()=>{ haptic('medium'); try{ document.querySelectorAll('#setTheme button').forEach(b=>b.classList.toggle('sel',b.dataset.th===(localStorage.getItem('mono_theme')||'dark'))); $('setApi').value=localStorage.getItem('mono_api')||''; }catch(e){} $('settingsModal').classList.add('show'); });
-$('profBannerBtn').addEventListener('click',()=>{ const p=$('profBannerPicker'); const open=p.style.display==='none'; p.style.display=open?'block':'none'; if(open) renderProfBanners(); haptic('light'); });
+$('profBannerBtn').addEventListener('click',()=>{ switchProfTab('profile'); renderProfBanners(); const s=$('profBannerSection'); if(s) s.scrollIntoView({behavior:'smooth',block:'center'}); haptic('light'); });
 $('profName').addEventListener('input',e=>{ const v=e.target.value; $('profNameText').textContent=v.trim()||'Игрок'; if(profDraft) profDraft.name=v; });
 $('profCopyId').addEventListener('click',()=>copyProfId());
 $('itemClose').addEventListener('click',()=>$('itemModal').classList.remove('show'));
