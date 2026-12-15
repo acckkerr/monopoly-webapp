@@ -47,15 +47,23 @@ def new_pid():
     return "".join(random.choice("0123456789abcdef") for _ in range(12))
 
 
+ALLOWED_BANNERS = ("none", "aurora", "sunset", "royal", "ice", "forest")
+
+
+def sanitize_banner(v):
+    s = str(v or "none")
+    return s if s in ALLOWED_BANNERS else "none"
+
+
 class Room:
-    def __init__(self, code, count, host_name, title=None, mode="online", public=True, avatar=None):
+    def __init__(self, code, count, host_name, title=None, mode="online", public=True, avatar=None, banner=None):
         self.code = code
         self.mode = mode if mode in ("online", "team", "bots") else "online"
         self.count = 4 if self.mode == "team" else max(2, min(5, int(count or 4)))
         self.title = ((title or "").strip()[:40]) or ("Лобби " + (host_name or "Игрок")[:24])
         self.public = bool(public)
         self.phase = "waiting"
-        self.seats = [{"name": (host_name or "Игрок")[:24], "seat": 0, "pid": new_pid(),
+        self.seats = [{"name": (host_name or "Игрок")[:24], "seat": 0, "pid": new_pid(), "banner": sanitize_banner(banner),
                        "avatar": avatar or {"kind": "emoji", "emoji": ALLOWED_EMOJIS[0]}}]
         self.state = self.waiting_snapshot()
         self.version = 1
@@ -440,7 +448,7 @@ class Handler(BaseHTTPRequestHandler):
                 lobbies.append({
                     "code": room.code, "title": room.title, "mode": room.mode,
                     "count": room.count, "created": room.created,
-                    "seats": [{"name": s["name"], "seat": s["seat"],
+                    "seats": [{"name": s["name"], "seat": s["seat"], "banner": s.get("banner") or "none",
                                "avatar": s.get("avatar") or {"kind": "emoji", "emoji": ALLOWED_EMOJIS[s.get("seat", 0) % 4]}}
                               for s in room.seats],
                 })
@@ -519,7 +527,7 @@ class Handler(BaseHTTPRequestHandler):
             code = make_code()
             room = Room(code, data.get("count", 4), data.get("name") or "Игрок",
                         title=data.get("title"), mode=data.get("mode") or "online",
-                        public=data.get("public", True), avatar=resolve_avatar(data, 0))
+                        public=data.get("public", True), avatar=resolve_avatar(data, 0), banner=data.get("banner"))
             with rooms_lock:
                 rooms[code] = room
             return self.send_json({"code": code, "seat": 0, "pid": room.seats[0]["pid"], "seats": room.seats,
@@ -540,7 +548,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"error": "room_full"}, 409)
                 seat = len(room.seats)
                 pid = new_pid()
-                room.seats.append({"name": (data.get("name") or "Игрок")[:24], "seat": seat, "pid": pid, "avatar": avatar})
+                room.seats.append({"name": (data.get("name") or "Игрок")[:24], "seat": seat, "pid": pid, "banner": sanitize_banner(data.get("banner")), "avatar": avatar})
                 room.state = room.waiting_snapshot()
                 room.version += 1
                 room.cond.notify_all()
@@ -611,15 +619,15 @@ class Handler(BaseHTTPRequestHandler):
             action = str(data.get("action") or "get")
             with profiles_lock:
                 prof = profiles.get(key) or {"name": "", "played": 0, "wins": 0, "played_games": [], "win_games": [],
-                                              "banner": "none", "earnings": 0, "bankruptcies": 0, "bankrupt_games": []}
+                                              "banner": "none", "earnings": 0, "bankruptcies": 0, "bankrupt_games": [],
+                                              "deals": 0, "purchases": 0, "finished": 0, "total_duration": 0,
+                                              "best_property": "", "best_price": 0, "matches": [], "deal_games": [], "buy_games": []}
                 if action == "name":
                     name = str(data.get("name") or "").strip()[:24]
                     if name:
                         prof["name"] = name
                 elif action == "banner":
-                    banner = str(data.get("banner") or "none")
-                    if banner in ("none", "aurora", "sunset", "royal", "ice", "forest"):
-                        prof["banner"] = banner
+                    prof["banner"] = sanitize_banner(data.get("banner"))
                 elif action == "earn":
                     try:
                         amt = int(data.get("amount") or 0)
@@ -628,13 +636,48 @@ class Handler(BaseHTTPRequestHandler):
                     amt = max(0, min(amt, 10000000))
                     prof["earnings"] = int(prof.get("earnings") or 0) + amt
                 elif action == "event":
-                    if str(data.get("event") or "") == "bankrupt":
-                        gid = str(data.get("gameId") or "")[:64]
+                    _ev = str(data.get("event") or "")
+                    gid = str(data.get("gameId") or "")[:64]
+                    if _ev == "bankrupt":
                         bg = prof.get("bankrupt_games") or []
                         if gid and gid not in bg:
                             prof["bankruptcies"] = int(prof.get("bankruptcies") or 0) + 1
                             bg.append(gid)
                             prof["bankrupt_games"] = bg[-300:]
+                    elif _ev == "deal":
+                        if gid:
+                            prof["deals"] = int(prof.get("deals") or 0) + 1
+                            dg = prof.get("deal_games") or []
+                            dg.append(gid)
+                            prof["deal_games"] = dg[-300:]
+                    elif _ev == "buy":
+                        if gid:
+                            try:
+                                _price = int(data.get("price") or 0)
+                            except Exception:
+                                _price = 0
+                            _price = max(0, min(_price, 10000000))
+                            prof["purchases"] = int(prof.get("purchases") or 0) + 1
+                            bg2 = prof.get("buy_games") or []
+                            bg2.append(gid)
+                            prof["buy_games"] = bg2[-500:]
+                            if _price > int(prof.get("best_price") or 0):
+                                prof["best_price"] = _price
+                                prof["best_property"] = str(data.get("propName") or "")[:40]
+                elif action == "finish":
+                    gid = str(data.get("gameId") or "")[:64]
+                    if gid:
+                        _matches = prof.get("matches") or []
+                        if gid not in [m.get("g") for m in _matches if isinstance(m, dict)]:
+                            try:
+                                _dur = int(data.get("duration") or 0)
+                            except Exception:
+                                _dur = 0
+                            _dur = max(0, min(_dur, 86400))
+                            prof["finished"] = int(prof.get("finished") or 0) + 1
+                            prof["total_duration"] = int(prof.get("total_duration") or 0) + _dur
+                            _matches.append({"g": gid, "won": bool(data.get("won")), "d": _dur})
+                            prof["matches"] = _matches[-50:]
                 elif action == "result":
                     gid = str(data.get("gameId") or "")[:64]
                     if gid:
@@ -652,7 +695,14 @@ class Handler(BaseHTTPRequestHandler):
                 profiles[key] = prof
                 save_profiles()
                 return self.send_json({"ok": True, "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
-                                       "banner": prof.get("banner") or "none", "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0)})
+                                       "banner": prof.get("banner") or "none", "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
+                                       "deals": int(prof.get("deals") or 0), "purchases": int(prof.get("purchases") or 0),
+                                       "finished": int(prof.get("finished") or 0), "total_duration": int(prof.get("total_duration") or 0),
+                                       "best_property": str(prof.get("best_property") or "")[:40], "best_price": int(prof.get("best_price") or 0),
+                                       "matches": (prof.get("matches") or [])[-50:],
+                                       "played_games": prof.get("played_games") or [], "win_games": prof.get("win_games") or [],
+                                       "bankrupt_games": prof.get("bankrupt_games") or [],
+                                       "deal_games": prof.get("deal_games") or [], "buy_games": prof.get("buy_games") or []})
 
         if path == "/api/hostStart":
             room = self.get_room(data.get("code") or "")
