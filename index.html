@@ -297,8 +297,13 @@
   .seg button:disabled{opacity:.38;cursor:not-allowed}
   .seg.locked{opacity:.5;pointer-events:none}
   .test-tag{display:inline-block;margin-left:5px;padding:1px 7px;border-radius:999px;background:#f59e0b;color:#fff;font-size:10px;font-weight:900;vertical-align:middle}
-  #lbNames input{margin-bottom:4px;padding-right:14px}
+  #lbNames{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}
+  #lbNames input{margin-bottom:4px;padding-right:14px;width:100%;box-sizing:border-box}
   #lbNames label{margin-top:10px}
+  #lbNames .lb-field{min-width:0}
+  #lbNames .lb-field:only-child{grid-column:1/-1}
+  #lbNames .lb-field label{margin-top:8px}
+  @media (max-width:460px){ #lbNames{grid-template-columns:1fr} }
   .find-btn{width:100%;margin-top:20px;background:linear-gradient(135deg,#2ee6c8,#10b981);color:#03302a;border:none;border-radius:14px;padding:16px;font-size:19px;font-weight:900;letter-spacing:1.5px;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 10px 30px rgba(16,185,129,.35);cursor:pointer;font-family:inherit;text-transform:uppercase}
   .find-btn:hover{filter:brightness(1.1)}
   .find-btn svg{width:22px;height:22px}
@@ -3112,9 +3117,11 @@ function refreshLbNames(){
   const box=$('lbNames'); box.innerHTML='';
   if(lbMode!=='hotseat') return;
   for(let k=2;k<=lbCount;k++){
+    const cell=document.createElement('div'); cell.className='lb-field';
     const l=document.createElement('label'); l.className='menu-label'; l.textContent='Имя игрока '+k;
     const inp=document.createElement('input'); inp.type='text'; inp.maxLength=24; inp.placeholder='Игрок '+k; inp.id='lbName'+k; inp.className='menu-input'; inp.style.paddingRight='14px';
-    box.appendChild(l); box.appendChild(inp);
+    cell.appendChild(l); cell.appendChild(inp);
+    box.appendChild(cell);
   }
 }
 function setLbCount(n){ lbCount=n; document.querySelectorAll('#lbCount button').forEach(x=>x.classList.toggle('sel',+x.dataset.n===n)); }
@@ -3122,7 +3129,7 @@ document.querySelectorAll('#lbMode button').forEach(b=>b.addEventListener('click
   if(b.dataset.mode==='team') return;
   document.querySelectorAll('#lbMode button').forEach(x=>x.classList.remove('sel'));
   b.classList.add('sel'); lbMode=b.dataset.mode;
-  $('lbNames').style.display=lbMode==='hotseat'?'block':'none';
+  $('lbNames').style.display=lbMode==='hotseat'?'grid':'none';
   const team=lbMode==='team';
   $('lbCount').classList.toggle('locked',team);
   if(team) setLbCount(4);
