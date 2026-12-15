@@ -3109,9 +3109,8 @@ $('emojiBtn').addEventListener('click',()=>{ const i=$('chatInput'); i.value+='�
 let lbMode='bots', lbCount=4;
 function updFindBtnLabel(){
   const btn=$('findBtn'); if(!btn) return;
-  const label=(lbMode==='bots'||lbMode==='hotseat')?'Запустить игру':'Найти игру';
-  const txt=[...btn.childNodes].find(n=>n.nodeType===3);
-  if(txt) txt.textContent=label; else btn.appendChild(document.createTextNode(label));
+  const local=(lbMode==='bots'||lbMode==='hotseat');
+  btn.innerHTML=local?'<span style="font-size:1.35em;line-height:1">🚀</span> Запустить игру':'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><circle cx="20" cy="20" r="11"/><line x1="28.5" y1="28.5" x2="41" y2="41"/></svg>Найти игру';
 }
 function refreshLbNames(){
   const box=$('lbNames'); box.innerHTML='';
