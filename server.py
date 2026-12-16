@@ -309,6 +309,28 @@ def binding_to_desc(binding, tg_id):
     return None
 
 
+def _friend_rows(prof):
+    keys = []
+    for f in ("friends", "friend_in", "friend_out"):
+        v = prof.get(f) or []
+        if isinstance(v, list):
+            for k in v:
+                if isinstance(k, str) and k not in keys:
+                    keys.append(k)
+    out = {}
+    for k in keys:
+        p = profiles.get(k) or {}
+        av = None
+        if k.startswith("tg:") and k[3:] in avatars:
+            av = binding_to_desc(avatars.get(k[3:]), k[3:])
+        try:
+            ls = int(p.get("last_seen") or 0)
+        except Exception:
+            ls = 0
+        out[k] = {"name": str(p.get("name") or "")[:24], "banner": p.get("banner") or "none", "last_seen": ls, "avatar": av}
+    return out
+
+
 def resolve_avatar(data, seat):
     data = data or {}
     tg = sanitize_tg_id(data.get("tg_id") or data.get("tgId"))
@@ -622,6 +644,7 @@ class Handler(BaseHTTPRequestHandler):
                                               "banner": "none", "earnings": 0, "bankruptcies": 0, "bankrupt_games": [],
                                               "deals": 0, "purchases": 0, "finished": 0, "total_duration": 0,
                                               "best_property": "", "best_price": 0, "matches": [], "deal_games": [], "buy_games": []}
+                prof["last_seen"] = int(time.time())
                 if action == "name":
                     name = str(data.get("name") or "").strip()[:24]
                     if name:
@@ -678,6 +701,54 @@ class Handler(BaseHTTPRequestHandler):
                             prof["total_duration"] = int(prof.get("total_duration") or 0) + _dur
                             _matches.append({"g": gid, "won": bool(data.get("won")), "d": _dur})
                             prof["matches"] = _matches[-50:]
+                elif action in ("friend_add", "friend_respond", "friend_remove"):
+                    def _fl(p, f):
+                        v = p.get(f)
+                        if not isinstance(v, list):
+                            v = []
+                            p[f] = v
+                        return v
+
+                    def _add(lst, x):
+                        if x not in lst:
+                            lst.append(x)
+
+                    def _del(lst, x):
+                        if x in lst:
+                            lst.remove(x)
+
+                    _tk = sanitize_profile_key(data.get("target") or data.get("targetKey") or data.get("fromKey"))
+                    if not _tk or _tk == key:
+                        return self.send_json({"error": "bad_target"}, 400)
+                    _tg = _tk[3:] if _tk.startswith("tg:") else ""
+                    _tprof = profiles.get(_tk)
+                    if _tprof is None and not (_tg and _tg in avatars):
+                        return self.send_json({"error": "not_found"}, 404)
+                    if _tprof is None:
+                        _tprof = {"name": "", "played": 0, "wins": 0, "played_games": [], "win_games": [],
+                                  "banner": "none", "earnings": 0, "bankruptcies": 0, "bankrupt_games": [],
+                                  "deals": 0, "purchases": 0, "finished": 0, "total_duration": 0,
+                                  "best_property": "", "best_price": 0, "matches": [], "deal_games": [], "buy_games": [],
+                                  "friends": [], "friend_in": [], "friend_out": [], "last_seen": 0}
+                        profiles[_tk] = _tprof
+                    _mf = _fl(prof, "friends"); _mi = _fl(prof, "friend_in"); _mo = _fl(prof, "friend_out")
+                    _tf = _fl(_tprof, "friends"); _ti = _fl(_tprof, "friend_in"); _to = _fl(_tprof, "friend_out")
+                    if action == "friend_add":
+                        if _tk in _mf:
+                            pass
+                        elif key in _to:
+                            _del(_to, key); _del(_mi, _tk); _add(_mf, _tk); _add(_tf, key)
+                        elif _tk not in _mo:
+                            _mo.append(_tk); _add(_ti, key)
+                    elif action == "friend_respond":
+                        _del(_mi, _tk); _del(_to, key)
+                        if data.get("accept"):
+                            _add(_mf, _tk); _add(_tf, key)
+                    else:
+                        _del(_mf, _tk); _del(_mi, _tk); _del(_mo, _tk)
+                        _del(_tf, key); _del(_ti, key); _del(_to, key)
+                    prof["friends"] = _mf[-300:]; prof["friend_in"] = _mi[-300:]; prof["friend_out"] = _mo[-300:]
+                    _tprof["friends"] = _tf[-300:]; _tprof["friend_in"] = _ti[-300:]; _tprof["friend_out"] = _to[-300:]
                 elif action == "result":
                     gid = str(data.get("gameId") or "")[:64]
                     if gid:
@@ -702,7 +773,9 @@ class Handler(BaseHTTPRequestHandler):
                                        "matches": (prof.get("matches") or [])[-50:],
                                        "played_games": prof.get("played_games") or [], "win_games": prof.get("win_games") or [],
                                        "bankrupt_games": prof.get("bankrupt_games") or [],
-                                       "deal_games": prof.get("deal_games") or [], "buy_games": prof.get("buy_games") or []})
+                                       "deal_games": prof.get("deal_games") or [], "buy_games": prof.get("buy_games") or [],
+                                       "friends": prof.get("friends") or [], "friend_in": prof.get("friend_in") or [], "friend_out": prof.get("friend_out") or [],
+                                       "friend_profiles": _friend_rows(prof)})
 
         if path == "/api/hostStart":
             room = self.get_room(data.get("code") or "")
