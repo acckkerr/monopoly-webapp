@@ -1135,6 +1135,15 @@
   </div>
 </div>
 
+<div class="modal-ov" id="noticeModal" style="z-index:165">
+  <div class="modal-box glass" style="width:min(380px,92vw);text-align:center">
+    <div style="font-size:38px;line-height:1">🚫</div>
+    <h2 style="margin:8px 0 4px">Приглашение отклонено</h2>
+    <p id="noticeText" style="color:#a9b8cf;font-size:14px;line-height:1.5;margin:6px 0 14px"></p>
+    <button class="find-btn" id="noticeOkBtn" type="button">Понятно</button>
+  </div>
+</div>
+
 <div class="modal-ov" id="inviteModal" style="z-index:160">
   <div class="modal-box glass" style="width:min(380px,92vw);text-align:center">
     <div style="font-size:40px;line-height:1">✉️</div>
@@ -3948,18 +3957,42 @@ async function inviteFriend(k){
 }
 $('waitInviteBtn').addEventListener('click',()=>openInviteFriendsModal());
 
+let pendingNotices=[];
 function checkNewNotices(){
   const ns=myProfile.notices||[]; if(!ns.length) return;
   if(!window._seenNotices) window._seenNotices=new Set();
   const fresh=ns.filter(n=>n&&n.id&&!window._seenNotices.has(n.id));
   if(!fresh.length) return;
   fresh.forEach(n=>window._seenNotices.add(n.id));
+  pendingNotices=fresh.slice();
   const n=fresh[fresh.length-1];
   const fp=(myProfile.friend_profiles||{})[n.from]||{};
   const nm=fp.name||friendDisplayId(n.from);
-  showInfo('🚫 Приглашение отклонено','Игрок '+escapeHtml(nm)+' отменил приглашение в лобби '+escapeHtml(n.code||'')+'.','Понятно');
-  fresh.forEach(x=>{ apiPost('/api/profile',{key:profileKey(),action:'notice_ack',noticeId:x.id}).then(r=>{ if(r&&r.ok) applyProfileResp(r); }).catch(()=>{}); });
+  $('noticeText').innerHTML='Игрок <b>'+escapeHtml(nm)+'</b> отменил приглашение в лобби <b>'+escapeHtml(n.code||'')+'</b>.';
+  $('noticeModal').classList.add('show');
+  haptic('medium');
 }
+function closeNoticeModal(){
+  $('noticeModal').classList.remove('show');
+  const pend=pendingNotices; pendingNotices=[];
+  pend.forEach(x=>{ apiPost('/api/profile',{key:profileKey(),action:'notice_ack',noticeId:x.id}).then(r=>{ if(r&&r.ok) applyProfileResp(r); }).catch(()=>{}); });
+}
+$('noticeOkBtn').addEventListener('click',closeNoticeModal);
+$('noticeModal').addEventListener('click',e=>{ if(e.target.id==='noticeModal') closeNoticeModal(); });
+setInterval(()=>{
+  if(document.visibilityState==='hidden') return;
+  if(state&&state.started) return;
+  apiPost('/api/profile',{key:profileKey(),action:'invites_poll'}).then(r=>{
+    if(r&&r.ok){
+      if(Array.isArray(r.invites_in)) myProfile.invites_in=r.invites_in;
+      if(Array.isArray(r.invites_out)) myProfile.invites_out=r.invites_out;
+      if(Array.isArray(r.notices)) myProfile.notices=r.notices;
+      try{ checkNewInvites(); }catch(e){}
+      try{ checkNewNotices(); }catch(e){}
+      const _fp=$('profPaneFriends'); if(_fp&&_fp.style.display!=='none') renderFriends();
+    }
+  }).catch(()=>{});
+},5000);
 function renderInviteFriendsList(){
   const box=$('inviteFriendList'); if(!box) return;
   const fr=myProfile.friends||[]; const fps=myProfile.friend_profiles||{};
