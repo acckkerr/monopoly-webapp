@@ -1126,6 +1126,15 @@
   </div>
 </div>
 
+<div class="modal-ov" id="inviteFriendsModal" style="z-index:145">
+  <div class="modal-box glass" style="width:min(400px,92vw);text-align:left">
+    <h2 style="margin-top:0">Пригласить друзей</h2>
+    <p style="color:#a9b8cf;font-size:13px;margin:0 0 8px">Сейчас в сети:</p>
+    <div id="inviteFriendList"></div>
+    <div style="text-align:center;margin-top:14px"><button class="ghost-link" id="inviteFriendsClose" type="button">Закрыть</button></div>
+  </div>
+</div>
+
 <div class="modal-ov" id="inviteModal" style="z-index:160">
   <div class="modal-box glass" style="width:min(380px,92vw);text-align:center">
     <div style="font-size:40px;line-height:1">✉️</div>
@@ -1189,7 +1198,7 @@
     <div id="waitList"></div>
     <div id="waitStatus" style="color:#9fd8cb;text-align:center;margin:12px 0 4px;font-size:13px"></div>
     <button class="bigbtn" id="waitStart" style="display:none;margin-top:10px">Начать игру</button>
-    <button class="tbtn" id="waitInviteBtn" style="width:100%;margin-top:10px">Пригласить друзей</button>
+    <button class="tbtn" id="waitInviteBtn" style="width:100%;margin-top:10px">Пригласить..</button>
     <button class="tbtn" id="waitLeave" style="width:100%;margin-top:10px">Покинуть комнату</button>
   </div>
 </div>
@@ -1261,7 +1270,7 @@ function myUserKey(){
 function loadAvatarChoice(){ try{ const v=localStorage.getItem('mono_avatar_'+myUserKey()); return AVATAR_OPTIONS.includes(v)?v:''; }catch(e){ return ''; } }
 function saveAvatarChoice(emoji){ try{ const k='mono_avatar_'+myUserKey(); if(emoji) localStorage.setItem(k,emoji); else localStorage.removeItem(k); }catch(e){} }
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
-let myProfile={name:'',played:0,wins:0,banner:'none',earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],friend_profiles:{}};
+let myProfile={name:'',played:0,wins:0,banner:'none',earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
 function profileKey(){ try{ return myUserKey(); }catch(e){ return 'anon:local'; } }
 function applyProfileResp(r){
   if(!r||!r.ok) return;
@@ -1273,7 +1282,7 @@ function applyProfileResp(r){
     deal_games:Array.isArray(r.deal_games)?r.deal_games:[],buy_games:Array.isArray(r.buy_games)?r.buy_games:[],
     friends:Array.isArray(r.friends)?r.friends:[],friend_in:Array.isArray(r.friend_in)?r.friend_in:[],friend_out:Array.isArray(r.friend_out)?r.friend_out:[],
     friend_profiles:(r.friend_profiles&&typeof r.friend_profiles==='object')?r.friend_profiles:{},
-    invites_in:Array.isArray(r.invites_in)?r.invites_in:[],invites_out:Array.isArray(r.invites_out)?r.invites_out:[]};
+    invites_in:Array.isArray(r.invites_in)?r.invites_in:[],invites_out:Array.isArray(r.invites_out)?r.invites_out:[],notices:Array.isArray(r.notices)?r.notices:[]};
 }
 async function fetchMyProfile(){
   let _local=''; try{ _local=localStorage.getItem('mono_name_'+profileKey())||''; }catch(e){}
@@ -1286,6 +1295,7 @@ async function fetchMyProfile(){
     } else if(_local){ myProfile.name=_local; }
   }catch(e){ if(_local) myProfile.name=_local; }
   try{ checkNewInvites(); }catch(e){}
+  try{ checkNewNotices(); }catch(e){}
   syncEarnings();
   return myProfile;
 }
@@ -3749,7 +3759,7 @@ function renderFriends(){
   }
   if(fr.length){
     html+='<div class="friend-sec-title">Мои друзья</div>';
-    fr.forEach(k=>{ const _fp=(myProfile.friend_profiles||{})[k]||{}; const _ib=_fp.online?'<button type="button" class="friend-btn invite-btn" data-fact="invite" data-key="'+escapeHtml(k)+'">Пригласить</button>':''; html+=friendRowHtml(k,_ib+'<button type="button" class="friend-btn remove" data-fact="remove" data-key="'+escapeHtml(k)+'">Удалить</button>'); });
+    fr.forEach(k=>{ html+=friendRowHtml(k,'<button type="button" class="friend-btn remove" data-fact="remove" data-key="'+escapeHtml(k)+'">Удалить</button>'); });
   }
   if(out.length){
     html+='<div class="friend-sec-title">Отправленные заявки</div>';
@@ -3935,7 +3945,49 @@ async function inviteFriend(k){
     else setFriendMsg(r&&r.error==='room_not_found'?'Лобби не найдено':(r&&r.error==='room_started'?'Игра уже началась':(r&&r.error==='not_friend'?'Сначала добавьте в друзья':('Ошибка: '+((r&&r.error)||'нет соединения')))),false);
   }catch(e){ setFriendMsg('Нет соединения с сервером',false); }
 }
-$('waitInviteBtn').addEventListener('click',()=>{ openProfile(); switchProfTab('friends'); });
+$('waitInviteBtn').addEventListener('click',()=>openInviteFriendsModal());
+
+function checkNewNotices(){
+  const ns=myProfile.notices||[]; if(!ns.length) return;
+  if(!window._seenNotices) window._seenNotices=new Set();
+  const fresh=ns.filter(n=>n&&n.id&&!window._seenNotices.has(n.id));
+  if(!fresh.length) return;
+  fresh.forEach(n=>window._seenNotices.add(n.id));
+  const n=fresh[fresh.length-1];
+  const fp=(myProfile.friend_profiles||{})[n.from]||{};
+  const nm=fp.name||friendDisplayId(n.from);
+  showInfo('🚫 Приглашение отклонено','Игрок '+escapeHtml(nm)+' отменил приглашение в лобби '+escapeHtml(n.code||'')+'.','Понятно');
+  fresh.forEach(x=>{ apiPost('/api/profile',{key:profileKey(),action:'notice_ack',noticeId:x.id}).then(r=>{ if(r&&r.ok) applyProfileResp(r); }).catch(()=>{}); });
+}
+function renderInviteFriendsList(){
+  const box=$('inviteFriendList'); if(!box) return;
+  const fr=myProfile.friends||[]; const fps=myProfile.friend_profiles||{};
+  const online=fr.filter(k=>fps[k]&&fps[k].online);
+  if(!online.length){ box.innerHTML='<div class="prof-empty">Сейчас никто из друзей не в сети</div>'; return; }
+  const sent={}; (myProfile.invites_out||[]).forEach(iv=>{ if(iv&&iv.to) sent[iv.to]=iv; });
+  box.innerHTML=online.map(k=>{
+    const iv=sent[k];
+    const btns=iv
+      ?'<button type="button" class="friend-btn reject" data-invact="cancel" data-key="'+escapeHtml(k)+'" data-iid="'+escapeHtml(iv.id)+'">Отменить</button>'
+      :'<button type="button" class="friend-btn invite-btn" data-invact="send" data-key="'+escapeHtml(k)+'">Пригласить</button>';
+    return friendRowHtml(k,btns);
+  }).join('');
+}
+async function openInviteFriendsModal(){
+  $('inviteFriendsModal').classList.add('show');
+  renderInviteFriendsList();
+  try{ await fetchMyProfile(); renderInviteFriendsList(); }catch(e){}
+}
+$('inviteFriendsClose').addEventListener('click',()=>$('inviteFriendsModal').classList.remove('show'));
+$('inviteFriendsModal').addEventListener('click',e=>{ if(e.target.id==='inviteFriendsModal') $('inviteFriendsModal').classList.remove('show'); });
+$('inviteFriendList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-invact]'); if(!b) return;
+  if(b.dataset.invact==='send'){ await inviteFriend(b.dataset.key); renderInviteFriendsList(); }
+  else if(b.dataset.invact==='cancel'){
+    try{ const r=await apiPost('/api/profile',{key:profileKey(),action:'invite_cancel',inviteId:b.dataset.iid}); if(r&&r.ok) applyProfileResp(r); }catch(err){}
+    renderInviteFriendsList();
+  }
+});
 
 function showGameLoading(){
   const l=$('gameLoading'); if(!l) return;
