@@ -3923,7 +3923,7 @@ function showInviteModal(iv){
   currentInvite=iv;
   const fp=(myProfile.friend_profiles||{})[iv.from]||{};
   const nm=fp.name||friendDisplayId(iv.from);
-  $('inviteText').innerHTML='????? <b>'+escapeHtml(nm)+'</b> ?????????? ??? ? ?????.';
+  $('inviteText').innerHTML='Игрок <b>'+escapeHtml(nm)+'</b> приглашает вас в лобби.';
   $('inviteModal').classList.add('show');
   haptic('medium');
 }
@@ -3968,7 +3968,7 @@ function checkNewNotices(){
   const n=fresh[fresh.length-1];
   const fp=(myProfile.friend_profiles||{})[n.from]||{};
   const nm=fp.name||friendDisplayId(n.from);
-  $('noticeText').innerHTML='????? <b>'+escapeHtml(nm)+'</b> ??????? ??????????? ? ?????.';
+  $('noticeText').innerHTML='Игрок <b>'+escapeHtml(nm)+'</b> отменил приглашение в лобби.';
   $('noticeModal').classList.add('show');
   try{ renderInviteFriendsList(); }catch(e){}
   haptic('medium');
