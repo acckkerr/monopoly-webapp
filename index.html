@@ -3829,7 +3829,7 @@ async function openOtherProfile(k){
     $('otherCrown').classList.toggle('show',(p.wins||0)>0);
     $('otherSeenText').innerHTML=(p.online?'<span class="friend-on"></span>':'')+escapeHtml(fmtLastSeen(p.last_seen,p.online));
     const _av=$('otherAva');
-    if(_av){ if(r.avatar) _av.innerHTML=avatarInnerHtml(r.avatar); else _av.innerHTML=emojiSpan('🦊'); }
+    if(_av){ if(r.avatar&&r.avatar.kind==='emoji'&&r.avatar.emoji) _av.innerHTML=emojiSpan(r.avatar.emoji); else if(r.avatar) _av.innerHTML=avatarInnerHtml(r.avatar); else _av.innerHTML=emojiSpan('🦊'); }
     const _bg=$('otherBannerBg'); if(_bg){ try{ _bg.style.background=bannerById(p.banner||'none').css; }catch(e){} }
     const pl=p.played||0, wn=p.wins||0;
     $('othPlayed').textContent=pl; $('othWins').textContent=wn;
