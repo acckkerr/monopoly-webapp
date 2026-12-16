@@ -652,6 +652,8 @@ class Handler(BaseHTTPRequestHandler):
                     _v = prof.get(_f)
                     if isinstance(_v, list):
                         prof[_f] = [x for x in _v if isinstance(x, dict) and _now_inv - int(x.get("ts") or 0) <= 600]
+                if action == "invites_poll":
+                    return self.send_json({"ok": True, "invites_in": prof.get("invites_in") or [], "invites_out": prof.get("invites_out") or [], "notices": prof.get("notices") or []})
                 if action == "name":
                     name = str(data.get("name") or "").strip()[:24]
                     if name:
