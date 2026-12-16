@@ -327,7 +327,7 @@ def _friend_rows(prof):
             ls = int(p.get("last_seen") or 0)
         except Exception:
             ls = 0
-        out[k] = {"name": str(p.get("name") or "")[:24], "banner": p.get("banner") or "none", "last_seen": ls, "avatar": av}
+        out[k] = {"name": str(p.get("name") or "")[:24], "banner": p.get("banner") or "none", "last_seen": ls, "avatar": av, "online": bool(ls and int(time.time()) - ls <= 100)}
     return out
 
 
