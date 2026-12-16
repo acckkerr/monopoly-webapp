@@ -448,7 +448,7 @@
   .prof-banner-opt.locked{opacity:.55;cursor:not-allowed}
   .prof-banner-prev{height:56px}
   .prof-banner-name{font-size:12.5px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:4px}
-  .prof-tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0 16px}
+  .prof-tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0 16px}
   .prof-tab{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;padding:12px 6px;border-radius:18px;border:1px solid rgba(255,255,255,.11);background:linear-gradient(160deg,rgba(23,40,51,.88),rgba(10,19,26,.94));color:#a78bfa;font-size:15.5px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 8px 22px rgba(0,0,0,.35)}
   .prof-tab svg{width:21px;height:21px;flex:0 0 auto}
   .prof-tab:hover{border-color:rgba(94,234,212,.5)}
@@ -498,6 +498,20 @@
   .prof-ava-note{color:#7d94a0;font-size:12.5px;line-height:1.5;margin-top:12px}
   .prof-flash{animation:profFlash 1.1s ease}
   @keyframes profFlash{0%,100%{box-shadow:0 14px 38px rgba(0,0,0,.42);outline:2px solid rgba(245,197,66,0);outline-offset:2px}30%{box-shadow:0 0 22px rgba(245,197,66,.45);outline:2px solid #fbbf24;outline-offset:2px}}
+  .friend-add-row{display:flex;gap:10px;align-items:center}
+  .friend-add-row .menu-input{flex:1;min-width:0}
+  .friend-add-btn{white-space:nowrap}
+  .friend-msg{min-height:18px;font-size:13px;margin:8px 0 4px;color:#f87171}
+  .friend-msg.ok{color:#2ee6c8}
+  .friend-sec-title{font-size:13px;font-weight:800;letter-spacing:.6px;color:#9fd8cb;text-transform:uppercase;margin:16px 0 2px}
+  .friend-row{display:flex;align-items:center;gap:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.10);border-radius:14px;padding:9px 12px;margin-top:9px}
+  .friend-ava{width:42px;height:42px;border-radius:50%;background:rgba(45,212,191,.14);border:2px solid rgba(45,212,191,.45);display:flex;align-items:center;justify-content:center;font-size:22px;position:relative;overflow:hidden;flex:0 0 auto}
+  .friend-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .friend-main{flex:1;min-width:0}
+  .friend-name{display:block;font-weight:800;color:#fff;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .friend-main small{display:block;color:#8fa3ad;font-size:12px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .friend-btn{flex:0 0 auto;padding:7px 13px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid rgba(45,212,191,.55);background:rgba(45,212,191,.16);color:#a7f3ea}
+  .friend-btn.reject,.friend-btn.remove{border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.10);color:#fca5a5}
   /* статистика */
   .prof-stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
   .prof-stat-card{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.10);border-radius:16px;padding:16px 10px 14px;text-align:center;min-width:0}
@@ -563,8 +577,9 @@
     .prof-tab{font-size:13.5px;min-height:50px;border-radius:16px}
   }
   @media (max-width:460px){
-    .prof-tab{gap:6px;font-size:12.5px;padding:10px 3px}
-    .prof-tab svg{width:18px;height:18px}
+    .prof-tab{gap:4px;font-size:11.5px;padding:9px 2px}
+    .prof-tab svg{width:16px;height:16px}
+    .prof-tabs{gap:6px}
     .prof-section{padding:15px 14px 16px;border-radius:18px}
     .prof-sec-head h3{font-size:17px}
     .prof-stat-val{font-size:21px}
@@ -977,6 +992,7 @@
       <button type="button" class="prof-tab sel" data-ptab="profile"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-3.9 3.6-6.5 8-6.5s8 2.6 8 6.5Z"/></svg>Профиль</button>
       <button type="button" class="prof-tab" data-ptab="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/><path d="M9 6V4a3 3 0 0 1 6 0v2"/><rect x="9.5" y="12" width="5" height="4" rx="1" fill="currentColor" stroke="none"/></svg>Инвентарь</button>
       <button type="button" class="prof-tab" data-ptab="stats"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="4" height="10" rx="1.2"/><rect x="10" y="4" width="4" height="16" rx="1.2"/><rect x="16" y="7" width="4" height="13" rx="1.2"/></svg>Статистика</button>
+      <button type="button" class="prof-tab" data-ptab="friends"><svg viewBox="0 0 48 48" fill="currentColor"><circle cx="17" cy="16" r="6"/><path d="M6 38c1.4-7 5.6-10.5 11-10.5S26.6 31 28 38"/><circle cx="34" cy="18" r="5"/><path d="M30 28.3c4.6.3 8 3.4 9.4 9.7"/></svg>Друзья</button>
     </nav>
 
     <section class="prof-pane" id="profPaneProfile">
@@ -1056,6 +1072,20 @@
         <h4 class="prof-subhead">История последних матчей</h4>
         <div class="prof-history" id="profMatchHistory"><div class="prof-empty">История пуста — завершите первую партию.</div></div>
         <span id="profEarnings" style="display:none">0</span>
+      </div>
+    </section>
+
+    <section class="prof-pane" id="profPaneFriends" style="display:none">
+      <div class="prof-section">
+        <div class="prof-sec-head">
+          <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 48 48" fill="currentColor"><circle cx="17" cy="16" r="6"/><path d="M6 38c1.4-7 5.6-10.5 11-10.5S26.6 31 28 38"/><circle cx="34" cy="18" r="5"/><path d="M30 28.3c4.6.3 8 3.4 9.4 9.7"/></svg></span>Друзья</h3>
+        </div>
+        <div class="friend-add-row">
+          <input class="menu-input" type="text" id="friendIdInput" maxlength="32" placeholder="ID игрока из Telegram (цифры)" inputmode="numeric">
+          <button type="button" class="tbtn friend-add-btn" id="friendAddBtn">Добавить</button>
+        </div>
+        <div class="friend-msg" id="friendMsg"></div>
+        <div id="friendList"></div>
       </div>
     </section>
 
@@ -1155,7 +1185,7 @@ function myUserKey(){
 function loadAvatarChoice(){ try{ const v=localStorage.getItem('mono_avatar_'+myUserKey()); return AVATAR_OPTIONS.includes(v)?v:''; }catch(e){ return ''; } }
 function saveAvatarChoice(emoji){ try{ const k='mono_avatar_'+myUserKey(); if(emoji) localStorage.setItem(k,emoji); else localStorage.removeItem(k); }catch(e){} }
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
-let myProfile={name:'',played:0,wins:0,banner:'none',earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[]};
+let myProfile={name:'',played:0,wins:0,banner:'none',earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],friend_profiles:{}};
 function profileKey(){ try{ return myUserKey(); }catch(e){ return 'anon:local'; } }
 function applyProfileResp(r){
   if(!r||!r.ok) return;
@@ -1164,7 +1194,9 @@ function applyProfileResp(r){
     best_property:r.best_property||'',best_price:r.best_price||0,
     matches:Array.isArray(r.matches)?r.matches:[],played_games:Array.isArray(r.played_games)?r.played_games:[],
     win_games:Array.isArray(r.win_games)?r.win_games:[],bankrupt_games:Array.isArray(r.bankrupt_games)?r.bankrupt_games:[],
-    deal_games:Array.isArray(r.deal_games)?r.deal_games:[],buy_games:Array.isArray(r.buy_games)?r.buy_games:[]};
+    deal_games:Array.isArray(r.deal_games)?r.deal_games:[],buy_games:Array.isArray(r.buy_games)?r.buy_games:[],
+    friends:Array.isArray(r.friends)?r.friends:[],friend_in:Array.isArray(r.friend_in)?r.friend_in:[],friend_out:Array.isArray(r.friend_out)?r.friend_out:[],
+    friend_profiles:(r.friend_profiles&&typeof r.friend_profiles==='object')?r.friend_profiles:{}};
 }
 async function fetchMyProfile(){
   let _local=''; try{ _local=localStorage.getItem('mono_name_'+profileKey())||''; }catch(e){}
@@ -3286,7 +3318,7 @@ function openProfile(){
   const _achAll=$('profAchAll'); if(_achAll) _achAll.style.display='none';
   const _allAchBtn=$('profAllAch'); if(_allAchBtn) _allAchBtn.innerHTML='Все достижения<span class="arr">→</span>';
   switchProfTab('profile');
-  renderProfBanners(); renderAvatarGrid(); renderProfInventory(currentProfCat); updProfStats(); renderAchievements();
+  renderProfBanners(); renderAvatarGrid(); renderProfInventory(currentProfCat); updProfStats(); renderAchievements(); renderFriends();
   const pg=$('profilePage'); if(pg){ pg.classList.add('show'); pg.scrollTop=0; }
   try{ document.body.style.overflow='hidden'; }catch(e){}
   fetchMyProfile().then(p=>{
@@ -3294,7 +3326,7 @@ function openProfile(){
       if(p.name&&document.activeElement!==$('profName')){ $('profName').value=p.name; $('profNameText').textContent=p.name; profDraft.name=p.name; }
       if(p.banner&&!profBannerTouched){ profDraft.banner=p.banner; applyBanner(p.banner); renderProfBanners(); }
     }
-    updProfStats(); renderAchievements(); renderProfInventory(currentProfCat);
+    updProfStats(); renderAchievements(); renderProfInventory(currentProfCat); renderFriends();
   }).catch(()=>{});
 }
 function closeProfile(){
@@ -3526,9 +3558,11 @@ function switchProfTab(name){
   $('profPaneProfile').style.display=name==='profile'?'block':'none';
   $('profPaneInventory').style.display=name==='inventory'?'block':'none';
   $('profPaneStats').style.display=name==='stats'?'block':'none';
+  $('profPaneFriends').style.display=name==='friends'?'block':'none';
   if(name==='profile') renderAchievements();
   if(name==='inventory') renderProfInventory(currentProfCat);
   if(name==='stats') updProfStats();
+  if(name==='friends') renderFriends();
 }
 async function copyProfId(){
   const txt=($('profIdText').textContent||'').trim();
@@ -3592,6 +3626,83 @@ $('profName').addEventListener('input',e=>{ const v=e.target.value; $('profNameT
 $('profCopyId').addEventListener('click',()=>copyProfId());
 $('itemClose').addEventListener('click',()=>$('itemModal').classList.remove('show'));
 $('itemModal').addEventListener('click',e=>{ if(e.target.id==='itemModal') $('itemModal').classList.remove('show'); });
+
+/* --- друзья --- */
+function fmtLastSeen(ts){
+  if(!ts) return 'ещё не заходил';
+  const d=Math.floor((Date.now()/1000)-ts);
+  if(d<3600) return 'был(а) недавно';
+  if(d<86400) return 'был(а) сегодня';
+  if(d<172800) return 'был(а) вчера';
+  const days=Math.floor(d/86400);
+  if(days<30) return 'был(а) '+days+' дн. назад';
+  try{ return 'был(а) '+new Date(ts*1000).toLocaleDateString('ru-RU'); }catch(e){ return ''; }
+}
+function friendDisplayId(k){
+  if(k.indexOf('tg:')===0) return '#'+k.slice(3);
+  return '#'+k.slice(5,11).toUpperCase();
+}
+function setFriendMsg(txt,ok){
+  const m=$('friendMsg'); if(!m) return;
+  m.textContent=txt||''; m.classList.toggle('ok',!!ok);
+}
+function friendRowHtml(k,btnsHtml){
+  const fp=(myProfile.friend_profiles||{})[k]||{};
+  const avHtml=fp.avatar?avatarInnerHtml(fp.avatar):'🦊';
+  const nm=fp.name||friendDisplayId(k);
+  return '<div class="friend-row"><span class="friend-ava">'+avHtml+'</span><span class="friend-main"><span class="friend-name">'+escapeHtml(nm)+'</span><small>ID: '+escapeHtml(friendDisplayId(k))+' • '+escapeHtml(fmtLastSeen(fp.last_seen))+'</small></span>'+btnsHtml+'</div>';
+}
+function renderFriends(){
+  const list=$('friendList'); if(!list) return;
+  const inc=myProfile.friend_in||[], out=myProfile.friend_out||[], fr=myProfile.friends||[];
+  let html='';
+  if(inc.length){
+    html+='<div class="friend-sec-title">Заявки в друзья</div>';
+    inc.forEach(k=>{ html+=friendRowHtml(k,'<button type="button" class="friend-btn" data-fact="accept" data-key="'+escapeHtml(k)+'">Принять</button><button type="button" class="friend-btn reject" data-fact="decline" data-key="'+escapeHtml(k)+'">Отклонить</button>'); });
+  }
+  if(fr.length){
+    html+='<div class="friend-sec-title">Мои друзья</div>';
+    fr.forEach(k=>{ html+=friendRowHtml(k,'<button type="button" class="friend-btn remove" data-fact="remove" data-key="'+escapeHtml(k)+'">Удалить</button>'); });
+  }
+  if(out.length){
+    html+='<div class="friend-sec-title">Отправленные заявки</div>';
+    out.forEach(k=>{ html+=friendRowHtml(k,'<button type="button" class="friend-btn remove" data-fact="remove" data-key="'+escapeHtml(k)+'">Отменить</button>'); });
+  }
+  if(!html) html='<div class="prof-empty">Друзей пока нет. Добавьте игрока по его ID из Telegram.</div>';
+  list.innerHTML=html;
+}
+async function friendAction(action,target,extra){
+  const payload={key:profileKey(),action:action,target:target};
+  if(extra) Object.assign(payload,extra);
+  try{
+    const r=await apiPost('/api/profile',payload);
+    if(r&&r.ok){ applyProfileResp(r); renderFriends(); setFriendMsg(action==='friend_add'?'Заявка отправлена':'Готово',true); }
+    else setFriendMsg(r&&r.error==='not_found'?'Игрок с таким ID не найден':('Ошибка: '+((r&&r.error)||'нет соединения')),false);
+  }catch(e){ setFriendMsg('Нет соединения с сервером',false); }
+}
+function parseFriendKey(raw){
+  const s=String(raw||'').trim().replace(/^#/,'');
+  if(/^\d{1,20}$/.test(s)) return 'tg:'+s;
+  if(/^(tg:\d{1,20}|anon:[A-Za-z0-9_-]{1,40})$/.test(s)) return s;
+  return '';
+}
+function friendAddFromInput(){
+  const inp=$('friendIdInput'); if(!inp) return;
+  const tk=parseFriendKey(inp.value);
+  if(!tk){ setFriendMsg('Введите корректный ID: цифры из Telegram или ключ вида tg:...',false); return; }
+  if(tk===profileKey()){ setFriendMsg('Нельзя добавить самого себя',false); return; }
+  inp.value='';
+  friendAction('friend_add',tk,{});
+}
+$('friendAddBtn').addEventListener('click',()=>friendAddFromInput());
+$('friendIdInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); friendAddFromInput(); } });
+$('friendList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-fact]'); if(!b) return;
+  const k=b.dataset.key, act=b.dataset.fact;
+  if(act==='accept') friendAction('friend_respond',k,{accept:true});
+  else if(act==='decline') friendAction('friend_respond',k,{accept:false});
+  else if(act==='remove') friendAction('friend_remove',k,{});
+});
 
 function showGameLoading(){
   const l=$('gameLoading'); if(!l) return;
