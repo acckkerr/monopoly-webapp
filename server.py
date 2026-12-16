@@ -647,6 +647,11 @@ class Handler(BaseHTTPRequestHandler):
                                               "deals": 0, "purchases": 0, "finished": 0, "total_duration": 0,
                                               "best_property": "", "best_price": 0, "matches": [], "deal_games": [], "buy_games": []}
                 prof["last_seen"] = int(time.time())
+                _now_inv = int(time.time())
+                for _f in ("invites_in", "invites_out"):
+                    _v = prof.get(_f)
+                    if isinstance(_v, list):
+                        prof[_f] = [x for x in _v if isinstance(x, dict) and _now_inv - int(x.get("ts") or 0) <= 600]
                 if action == "name":
                     name = str(data.get("name") or "").strip()[:24]
                     if name:
@@ -751,6 +756,61 @@ class Handler(BaseHTTPRequestHandler):
                         _del(_tf, key); _del(_ti, key); _del(_to, key)
                     prof["friends"] = _mf[-300:]; prof["friend_in"] = _mi[-300:]; prof["friend_out"] = _mo[-300:]
                     _tprof["friends"] = _tf[-300:]; _tprof["friend_in"] = _ti[-300:]; _tprof["friend_out"] = _to[-300:]
+                elif action in ("invite_send", "invite_respond"):
+                    def _il(p, f):
+                        v = p.get(f)
+                        if not isinstance(v, list):
+                            v = []
+                            p[f] = v
+                        return v
+
+                    _now2 = int(time.time())
+                    if action == "invite_send":
+                        _tk = sanitize_profile_key(data.get("target") or data.get("targetKey"))
+                        _code = str(data.get("code") or "").strip().upper()
+                        if not _tk or _tk == key:
+                            return self.send_json({"error": "bad_target"}, 400)
+                        _room = self.get_room(_code)
+                        if not _room:
+                            return self.send_json({"error": "room_not_found"}, 404)
+                        if _room.phase != "waiting":
+                            return self.send_json({"error": "room_started"}, 409)
+                        _tprof = profiles.get(_tk)
+                        _tg = _tk[3:] if _tk.startswith("tg:") else ""
+                        if _tprof is None and not (_tg and _tg in avatars):
+                            return self.send_json({"error": "not_found"}, 404)
+                        if _tk not in (prof.get("friends") or []):
+                            return self.send_json({"error": "not_friend"}, 403)
+                        if _tprof is None:
+                            _tprof = {"name": "", "played": 0, "wins": 0, "played_games": [], "win_games": [],
+                                      "banner": "none", "earnings": 0, "bankruptcies": 0, "bankrupt_games": [],
+                                      "deals": 0, "purchases": 0, "finished": 0, "total_duration": 0,
+                                      "best_property": "", "best_price": 0, "matches": [], "deal_games": [], "buy_games": [],
+                                      "friends": [], "friend_in": [], "friend_out": [], "last_seen": 0}
+                            profiles[_tk] = _tprof
+                        _tin = [x for x in _il(_tprof, "invites_in") if isinstance(x, dict) and _now2 - int(x.get("ts") or 0) <= 600]
+                        _mout = [x for x in _il(prof, "invites_out") if isinstance(x, dict) and _now2 - int(x.get("ts") or 0) <= 600]
+                        if not any(x.get("code") == _code and x.get("from") == key for x in _tin):
+                            _iid = _code + ":" + key + ":" + str(_now2)
+                            _tin.append({"id": _iid, "code": _code, "from": key, "ts": _now2})
+                            _mout.append({"id": _iid, "code": _code, "to": _tk, "ts": _now2})
+                        _tprof["invites_in"] = _tin[-20:]
+                        prof["invites_out"] = _mout[-20:]
+                    else:
+                        _iid2 = str(data.get("inviteId") or "")[:128]
+                        _found = None
+                        _mine = []
+                        for x in _il(prof, "invites_in"):
+                            if isinstance(x, dict) and x.get("id") == _iid2:
+                                _found = x
+                            else:
+                                _mine.append(x)
+                        prof["invites_in"] = _mine
+                        if _found:
+                            _fk = _found.get("from")
+                            _fprof = profiles.get(_fk) if isinstance(_fk, str) else None
+                            if _fprof is not None:
+                                _fprof["invites_out"] = [x for x in _il(_fprof, "invites_out") if not (isinstance(x, dict) and x.get("id") == _iid2)]
                 elif action == "public":
                     _tk = sanitize_profile_key(data.get("target") or data.get("targetKey"))
                     if not _tk:
@@ -799,6 +859,7 @@ class Handler(BaseHTTPRequestHandler):
                                        "bankrupt_games": prof.get("bankrupt_games") or [],
                                        "deal_games": prof.get("deal_games") or [], "buy_games": prof.get("buy_games") or [],
                                        "friends": prof.get("friends") or [], "friend_in": prof.get("friend_in") or [], "friend_out": prof.get("friend_out") or [],
+                                       "invites_in": prof.get("invites_in") or [], "invites_out": prof.get("invites_out") or [],
                                        "friend_profiles": _friend_rows(prof)})
 
         if path == "/api/hostStart":
