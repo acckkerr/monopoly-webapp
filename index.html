@@ -508,8 +508,14 @@
   @media (max-width:560px){
     .friend-row{gap:8px;padding:8px 9px}
     .friend-ava{width:36px;height:36px;font-size:19px}
-    .friend-btn{padding:6px 10px;font-size:12px}
+    #friendList .friend-btn{padding:7px 11px;font-size:0}
+    #friendList .friend-btn::before{font-size:15px;font-weight:900;line-height:1}
+    #friendList .friend-btn:not(.reject):not(.remove)::before{content:'✓'}
+    #friendList .friend-btn.reject::before{content:'✕'}
+    #friendList .friend-btn.remove::before{content:'🗑'}
     .friend-name{font-size:14px}
+    .friend-zone{gap:8px;padding:5px 6px 5px 5px}
+    #friendList .friend-main small{font-size:11px;white-space:normal;overflow:visible}
   }
   .friend-ava{width:42px;height:42px;border-radius:50%;background:rgba(45,212,191,.14);border:2px solid rgba(45,212,191,.45);display:flex;align-items:center;justify-content:center;font-size:22px;position:relative;overflow:hidden;flex:0 0 auto}
   .friend-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -521,6 +527,7 @@
   .friend-btn.reject,.friend-btn.remove{border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.10);color:#fca5a5}
   .friend-row{position:relative;overflow:hidden}
   .friend-banner{position:absolute;inset:0;z-index:0;pointer-events:none}
+  .friend-zone{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:11px;border-radius:12px;padding:5px 8px 5px 5px}
   .friend-row .friend-ava,.friend-row .friend-main,.friend-row .friend-btn{position:relative;z-index:1}
   .friend-row.hasbanner .friend-name{text-shadow:0 1px 6px rgba(0,0,0,.7)}
   body.lt .friend-row.hasbanner .friend-name{color:#fff}
@@ -3672,7 +3679,7 @@ function friendRowHtml(k,btnsHtml){
   const nm=fp.name||friendDisplayId(k);
   let _bs='';
   try{ if(fp.banner&&fp.banner!=='none'){ const _b=bannerById(fp.banner); if(_b&&_b.css) _bs='<span class="friend-banner" style="background:linear-gradient(rgba(4,10,16,.55),rgba(4,10,16,.55)),'+_b.css+'"></span>'; } }catch(e){}
-  return '<div class="friend-row'+(_bs?' hasbanner':'')+'">'+_bs+'<span class="friend-ava">'+avHtml+'</span><span class="friend-main"><span class="friend-name">'+escapeHtml(nm)+'</span><small>ID: '+escapeHtml(friendDisplayId(k))+' • '+(fp.online?'<span class="friend-on"></span>':'')+escapeHtml(fmtLastSeen(fp.last_seen,fp.online))+'</small></span>'+btnsHtml+'</div>';
+  return '<div class="friend-row'+(_bs?' hasbanner':'')+'"><span class="friend-zone">'+_bs+'<span class="friend-ava">'+avHtml+'</span><span class="friend-main"><span class="friend-name">'+escapeHtml(nm)+'</span><small>ID: '+escapeHtml(friendDisplayId(k))+' • '+(fp.online?'<span class="friend-on"></span>':'')+escapeHtml(fmtLastSeen(fp.last_seen,fp.online))+'</small></span></span>'+btnsHtml+'</div>';
 }
 function renderFriends(){
   const list=$('friendList'); if(!list) return;
@@ -3688,7 +3695,7 @@ function renderFriends(){
   }
   if(out.length){
     html+='<div class="friend-sec-title">Отправленные заявки</div>';
-    out.forEach(k=>{ html+=friendRowHtml(k,'<button type="button" class="friend-btn remove" data-fact="remove" data-key="'+escapeHtml(k)+'">Отменить</button>'); });
+    out.forEach(k=>{ html+=friendRowHtml(k,'<button type="button" class="friend-btn reject" data-fact="remove" data-key="'+escapeHtml(k)+'">Отменить</button>'); });
   }
   if(!html) html='<div class="prof-empty">Друзей пока нет. Добавьте игрока по его ID из Telegram.</div>';
   list.innerHTML=html;
