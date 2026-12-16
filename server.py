@@ -756,7 +756,7 @@ class Handler(BaseHTTPRequestHandler):
                         _del(_tf, key); _del(_ti, key); _del(_to, key)
                     prof["friends"] = _mf[-300:]; prof["friend_in"] = _mi[-300:]; prof["friend_out"] = _mo[-300:]
                     _tprof["friends"] = _tf[-300:]; _tprof["friend_in"] = _ti[-300:]; _tprof["friend_out"] = _to[-300:]
-                elif action in ("invite_send", "invite_respond"):
+                elif action in ("invite_send", "invite_respond", "invite_cancel", "notice_ack"):
                     def _il(p, f):
                         v = p.get(f)
                         if not isinstance(v, list):
@@ -796,6 +796,26 @@ class Handler(BaseHTTPRequestHandler):
                             _mout.append({"id": _iid, "code": _code, "to": _tk, "ts": _now2})
                         _tprof["invites_in"] = _tin[-20:]
                         prof["invites_out"] = _mout[-20:]
+                    elif action == "invite_cancel":
+                        _iid3 = str(data.get("inviteId") or "")[:128]
+                        _found3 = None
+                        _mout3 = []
+                        for x in _il(prof, "invites_out"):
+                            if isinstance(x, dict) and x.get("id") == _iid3:
+                                _found3 = x
+                            else:
+                                _mout3.append(x)
+                        prof["invites_out"] = _mout3
+                        if _found3:
+                            _tk3 = _found3.get("to")
+                            _tp3 = profiles.get(_tk3) if isinstance(_tk3, str) else None
+                            if _tp3 is not None:
+                                _tp3["invites_in"] = [x for x in _il(_tp3, "invites_in") if not (isinstance(x, dict) and x.get("id") == _iid3)]
+                    elif action == "notice_ack":
+                        _nid = str(data.get("noticeId") or "")[:128]
+                        _nl2 = prof.get("notices")
+                        if isinstance(_nl2, list):
+                            prof["notices"] = [x for x in _nl2 if not (isinstance(x, dict) and x.get("id") == _nid)]
                     else:
                         _iid2 = str(data.get("inviteId") or "")[:128]
                         _found = None
@@ -811,6 +831,12 @@ class Handler(BaseHTTPRequestHandler):
                             _fprof = profiles.get(_fk) if isinstance(_fk, str) else None
                             if _fprof is not None:
                                 _fprof["invites_out"] = [x for x in _il(_fprof, "invites_out") if not (isinstance(x, dict) and x.get("id") == _iid2)]
+                                if not data.get("accept"):
+                                    _nl = _fprof.get("notices")
+                                    if not isinstance(_nl, list):
+                                        _nl = []
+                                    _nl.append({"id": "n" + str(_now2) + ":" + key, "kind": "declined", "from": key, "code": _found.get("code") or "", "ts": _now2})
+                                    _fprof["notices"] = _nl[-20:]
                 elif action == "public":
                     _tk = sanitize_profile_key(data.get("target") or data.get("targetKey"))
                     if not _tk:
@@ -859,7 +885,7 @@ class Handler(BaseHTTPRequestHandler):
                                        "bankrupt_games": prof.get("bankrupt_games") or [],
                                        "deal_games": prof.get("deal_games") or [], "buy_games": prof.get("buy_games") or [],
                                        "friends": prof.get("friends") or [], "friend_in": prof.get("friend_in") or [], "friend_out": prof.get("friend_out") or [],
-                                       "invites_in": prof.get("invites_in") or [], "invites_out": prof.get("invites_out") or [],
+                                       "invites_in": prof.get("invites_in") or [], "invites_out": prof.get("invites_out") or [], "notices": prof.get("notices") or [],
                                        "friend_profiles": _friend_rows(prof)})
 
         if path == "/api/hostStart":
