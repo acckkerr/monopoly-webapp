@@ -357,7 +357,8 @@
   .modal-ov.show{display:flex}
   .modal-box{width:min(440px,100%);padding:20px;min-width:0}
   #otherProfileModal{align-items:flex-start;overflow-y:auto}
-  #otherProfileModal .modal-box{max-height:calc(100dvh - 32px);overflow-y:auto}
+  #otherProfileModal .modal-box{max-height:calc(100dvh - 32px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .other-close-x{position:sticky;top:10px;margin-left:calc(100% - 46px);width:36px;height:36px;border-radius:50%;background:rgba(4,10,16,.78);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:17px;line-height:1;cursor:pointer;z-index:6;display:flex;align-items:center;justify-content:center;padding:0;font-family:inherit;backdrop-filter:blur(4px)}
   .modal-box h2{margin:0 0 4px;font-size:20px;letter-spacing:1px}
   .avatar-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:4px}
   .avatar-opt{font-size:34px;line-height:1.2;background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 4px;cursor:pointer;font-family:inherit}
@@ -1125,7 +1126,8 @@
 </div>
 
 <div class="modal-ov" id="otherProfileModal" style="z-index:150">
-  <div class="modal-box glass" style="position:relative;overflow:hidden;width:min(540px,94vw);text-align:left;padding:0">
+  <div class="modal-box glass" style="position:relative;width:min(540px,94vw);text-align:left;padding:0">
+    <button type="button" class="other-close-x" id="otherProfileCloseX" aria-label="Закрыть">✕</button>
     <div id="otherBannerBg" style="position:absolute;inset:0 0 auto 0;height:150px;pointer-events:none"></div>
     <div style="position:relative;padding:20px 20px 14px">
       <div class="prof-top">
@@ -3855,6 +3857,7 @@ function closeOtherProfile(){
   if(window._otherProfTimer){ clearInterval(window._otherProfTimer); window._otherProfTimer=null; }
 }
 $('otherProfileClose').addEventListener('click',closeOtherProfile);
+$('otherProfileCloseX').addEventListener('click',closeOtherProfile);
 $('otherProfileModal').addEventListener('click',e=>{ if(e.target.id==='otherProfileModal') closeOtherProfile(); });
 $('waitList').addEventListener('click',e=>{
   const vb=e.target.closest('.prof-view-btn');
