@@ -541,7 +541,10 @@
   .item-big{font-size:64px;line-height:1.2;margin:6px 0;display:flex;justify-content:center}
   .item-big svg{width:76px;height:76px}
   .item-banner-big{height:90px;border-radius:16px;border:1px solid rgba(255,255,255,.2);margin:8px 0}
-  .waitbanner{width:36px;height:22px;border-radius:7px;border:1px solid rgba(255,255,255,.28);flex:0 0 auto;display:inline-block}
+  .waitbanner{position:absolute;inset:0;z-index:0;border-radius:inherit;display:block;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+  #waitList .prow.hasbanner .waitava,#waitList .prow.hasbanner .pn{position:relative;z-index:1}
+  #waitList .prow.hasbanner .pn{text-shadow:0 1px 6px rgba(0,0,0,.65)}
+  body.lt #waitList .prow.hasbanner .pn{color:#fff}
   @media (max-width:820px){
     .prof-wrap{padding:14px 12px 28px}
     .prof-title{font-size:22px}
@@ -699,7 +702,7 @@
   #waiting .lobby-box{padding:22px}
   #waitRoomTitle{color:#9fd8cb;text-transform:none;letter-spacing:.3px;font-size:13px}
   #waitList{background:transparent;display:flex;flex-direction:column;gap:8px}
-  #waitList .prow{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:8px 12px}
+  #waitList .prow{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:8px 12px;position:relative;overflow:hidden}
   #waitLeave{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.16);color:#cfe3dd}
   /* ===== Светлая тема (body.lt) ===== */
   body.lt{background:radial-gradient(950px 520px at 50% -60px,rgba(20,184,166,.18),transparent 62%),radial-gradient(760px 520px at 88% 96%,rgba(16,185,129,.10),transparent 62%),linear-gradient(180deg,#eef4f7,#dce8ee 72%);color:#17323a}
@@ -1403,7 +1406,7 @@ function applyWaiting(st){
   const wc=$('waitCode'); if(wc) wc.textContent=NET.code||'------';
   const wt=$('waitRoomTitle'); if(wt) wt.textContent=(st.title?st.title+' • ':'')+roomModeLabel(st.mode||NET.roomMode);
   const list=$('waitList');
-  if(list) list.innerHTML=st.seats.map(s=>{ let _bs=''; try{ if(s.banner&&s.banner!=='none'&&typeof BANNERS!=='undefined'){ const _b=BANNERS.find(x=>x.id===s.banner); if(_b) _bs='<span class="waitbanner" title="Баннер игрока" style="background:'+_b.css+'"></span>'; } }catch(e){} return '<div class="prow"><span class="waitava" style="background:'+PLAYER_COLORS[s.seat%5]+'">'+seatAvatarInner(s,PLAYER_AVATARS[s.seat%5])+'</span>'+_bs+'<span class="pn">'+escapeHtml(s.name)+(s.seat===0?' 👑':'')+(s.seat===NET.seat?' (вы)':'')+((st.mode||NET.roomMode)==='team'?(s.seat<2?' · команда 1':' · команда 2'):'')+'</span></div>'; }).join('');
+  if(list) list.innerHTML=st.seats.map(s=>{ let _bs=''; try{ if(s.banner&&s.banner!=='none'&&typeof BANNERS!=='undefined'){ const _b=BANNERS.find(x=>x.id===s.banner); if(_b) _bs='<span class="waitbanner" title="Баннер игрока" style="background:linear-gradient(rgba(4,10,16,.55),rgba(4,10,16,.55)),'+_b.css+'"></span>'; } }catch(e){} return '<div class="prow'+(_bs?' hasbanner':'')+'">'+_bs+'<span class="waitava" style="background:'+PLAYER_COLORS[s.seat%5]+'">'+seatAvatarInner(s,PLAYER_AVATARS[s.seat%5])+'</span><span class="pn">'+escapeHtml(s.name)+(s.seat===0?' 👑':'')+(s.seat===NET.seat?' (вы)':'')+((st.mode||NET.roomMode)==='team'?(s.seat<2?' · команда 1':' · команда 2'):'')+'</span></div>'; }).join('');
   const full=st.seats.length>=(st.count||st.seats.length);
   const canStart=NET.mode==='host'&&(full||(st.mode||NET.roomMode)==='bots');
   const ws=$('waitStatus');
