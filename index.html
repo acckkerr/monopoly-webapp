@@ -3815,6 +3815,7 @@ async function openOtherProfile(k){
   const _av0=$('otherAva'); if(_av0) _av0.textContent='🦊';
   const _bg0=$('otherBannerBg'); if(_bg0) _bg0.style.background='none';
   $('otherAchRow').innerHTML='';
+  if(window._otherProfTimer){ clearInterval(window._otherProfTimer); window._otherProfTimer=null; }
   m.classList.add('show');
   haptic('light');
   try{
@@ -3824,7 +3825,7 @@ async function openOtherProfile(k){
     $('otherNameText').textContent=p.name||friendDisplayId(k);
     $('otherIdText').textContent=friendDisplayId(k);
     $('otherCrown').classList.toggle('show',(p.wins||0)>0);
-    $('otherSeenText').textContent=p.online?'В сети':fmtLastSeen(p.last_seen,true);
+    $('otherSeenText').innerHTML=(p.online?'<span class="friend-on"></span>':'')+escapeHtml(fmtLastSeen(p.last_seen,p.online));
     const _av=$('otherAva');
     if(_av){ if(r.avatar) _av.innerHTML=avatarInnerHtml(r.avatar); else _av.innerHTML=emojiSpan('🦊'); }
     const _bg=$('otherBannerBg'); if(_bg){ try{ _bg.style.background=bannerById(p.banner||'none').css; }catch(e){} }
@@ -3840,10 +3841,21 @@ async function openOtherProfile(k){
     else $('othAvgDur').textContent='—';
     $('othBestProp').textContent=p.best_price?((p.best_property||'Объект')+' • '+fmt(p.best_price)):'—';
     renderOtherAchievements(p);
+    window._otherProfTimer=setInterval(async()=>{
+      const mm=$('otherProfileModal'); if(!mm||!mm.classList.contains('show')){ clearInterval(window._otherProfTimer); window._otherProfTimer=null; return; }
+      try{
+        const rr=await apiPost('/api/profile',{key:profileKey(),action:'public',target:k});
+        if(rr&&rr.ok&&rr.profile){ const pp=rr.profile; $('otherSeenText').innerHTML=(pp.online?'<span class="friend-on"></span>':'')+escapeHtml(fmtLastSeen(pp.last_seen,pp.online)); }
+      }catch(e){}
+    },15000);
   }catch(e){ m.classList.remove('show'); }
 }
-$('otherProfileClose').addEventListener('click',()=>$('otherProfileModal').classList.remove('show'));
-$('otherProfileModal').addEventListener('click',e=>{ if(e.target.id==='otherProfileModal') $('otherProfileModal').classList.remove('show'); });
+function closeOtherProfile(){
+  $('otherProfileModal').classList.remove('show');
+  if(window._otherProfTimer){ clearInterval(window._otherProfTimer); window._otherProfTimer=null; }
+}
+$('otherProfileClose').addEventListener('click',closeOtherProfile);
+$('otherProfileModal').addEventListener('click',e=>{ if(e.target.id==='otherProfileModal') closeOtherProfile(); });
 $('waitList').addEventListener('click',e=>{
   const vb=e.target.closest('.prof-view-btn');
   if(vb&&vb.dataset.pkey){ openOtherProfile(vb.dataset.pkey); return; }
