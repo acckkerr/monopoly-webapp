@@ -3970,12 +3970,14 @@ function checkNewNotices(){
   const nm=fp.name||friendDisplayId(n.from);
   $('noticeText').innerHTML='Игрок <b>'+escapeHtml(nm)+'</b> отменил приглашение в лобби <b>'+escapeHtml(n.code||'')+'</b>.';
   $('noticeModal').classList.add('show');
+  try{ renderInviteFriendsList(); }catch(e){}
   haptic('medium');
 }
 function closeNoticeModal(){
   $('noticeModal').classList.remove('show');
   const pend=pendingNotices; pendingNotices=[];
-  pend.forEach(x=>{ apiPost('/api/profile',{key:profileKey(),action:'notice_ack',noticeId:x.id}).then(r=>{ if(r&&r.ok) applyProfileResp(r); }).catch(()=>{}); });
+  try{ renderInviteFriendsList(); }catch(e){}
+  pend.forEach(x=>{ apiPost('/api/profile',{key:profileKey(),action:'notice_ack',noticeId:x.id}).then(r=>{ if(r&&r.ok){ applyProfileResp(r); try{ renderInviteFriendsList(); }catch(e){} } }).catch(()=>{}); });
 }
 $('noticeOkBtn').addEventListener('click',closeNoticeModal);
 $('noticeModal').addEventListener('click',e=>{ if(e.target.id==='noticeModal') closeNoticeModal(); });
@@ -3989,6 +3991,7 @@ setInterval(()=>{
       if(Array.isArray(r.notices)) myProfile.notices=r.notices;
       try{ checkNewInvites(); }catch(e){}
       try{ checkNewNotices(); }catch(e){}
+      try{ if($('inviteFriendsModal')&&$('inviteFriendsModal').classList.contains('show')) renderInviteFriendsList(); }catch(e){}
       const _fp=$('profPaneFriends'); if(_fp&&_fp.style.display!=='none') renderFriends();
     }
   }).catch(()=>{});
