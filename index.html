@@ -508,11 +508,7 @@
   @media (max-width:560px){
     .friend-row{gap:8px;padding:8px 9px}
     .friend-ava{width:36px;height:36px;font-size:19px}
-    #friendList .friend-btn{padding:7px 11px;font-size:0}
-    #friendList .friend-btn::before{font-size:15px;font-weight:900;line-height:1}
-    #friendList .friend-btn:not(.reject):not(.remove)::before{content:'✓'}
-    #friendList .friend-btn.reject::before{content:'✕'}
-    #friendList .friend-btn.remove::before{content:'🗑'}
+    #friendList .friend-btn{padding:6px 10px;font-size:12px}
     .friend-name{font-size:14px}
     .friend-zone{gap:8px;padding:5px 6px 5px 5px}
     #friendList .friend-main small{font-size:11px;white-space:normal;overflow:visible}
@@ -3695,7 +3691,7 @@ function renderFriends(){
   }
   if(out.length){
     html+='<div class="friend-sec-title">Отправленные заявки</div>';
-    out.forEach(k=>{ html+=friendRowHtml(k,'<button type="button" class="friend-btn reject" data-fact="remove" data-key="'+escapeHtml(k)+'">Отменить</button>'); });
+    out.forEach(k=>{ html+=friendRowHtml(k,'<button type="button" class="friend-btn remove" data-fact="remove" data-key="'+escapeHtml(k)+'">Отменить</button>'); });
   }
   if(!html) html='<div class="prof-empty">Друзей пока нет. Добавьте игрока по его ID из Telegram.</div>';
   list.innerHTML=html;
