@@ -3680,7 +3680,7 @@ function friendRowHtml(k,btnsHtml){
   const nm=fp.name||friendDisplayId(k);
   let _bs='';
   try{ if(fp.banner&&fp.banner!=='none'){ const _b=bannerById(fp.banner); if(_b&&_b.css) _bs='<span class="friend-banner" style="background:linear-gradient(rgba(4,10,16,.55),rgba(4,10,16,.55)),'+_b.css+'"></span>'; } }catch(e){}
-  return '<div class="friend-row'+(_bs?' hasbanner':'')+'"><span class="friend-zone">'+_bs+'<span class="friend-ava">'+avHtml+'</span><span class="friend-main"><span class="friend-name">'+escapeHtml(nm)+'</span><small>ID: '+escapeHtml(friendDisplayId(k))+' • '+(fp.online?'<span class="friend-on"></span>':'')+escapeHtml(fmtLastSeen(fp.last_seen,fp.online))+'</small></span></span>'+btnsHtml+'</div>';
+  return '<div class="friend-row'+(_bs?' hasbanner':'')+'">'+_bs+'<span class="friend-ava">'+avHtml+'</span><span class="friend-main"><span class="friend-name">'+escapeHtml(nm)+'</span><small>ID: '+escapeHtml(friendDisplayId(k))+' • '+(fp.online?'<span class="friend-on"></span>':'')+escapeHtml(fmtLastSeen(fp.last_seen,fp.online))+'</small></span>'+btnsHtml+'</div>';
 }
 function renderFriends(){
   const list=$('friendList'); if(!list) return;
