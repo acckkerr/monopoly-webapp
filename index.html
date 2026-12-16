@@ -1198,7 +1198,7 @@
     <div id="waitList"></div>
     <div id="waitStatus" style="color:#9fd8cb;text-align:center;margin:12px 0 4px;font-size:13px"></div>
     <button class="bigbtn" id="waitStart" style="display:none;margin-top:10px">Начать игру</button>
-    <button class="tbtn" id="waitInviteBtn" style="width:100%;margin-top:10px">Пригласить..</button>
+    <button class="tbtn" id="waitInviteBtn" style="width:100%;margin-top:10px">Пригласить игрока</button>
     <button class="tbtn" id="waitLeave" style="width:100%;margin-top:10px">Покинуть комнату</button>
   </div>
 </div>
@@ -3736,13 +3736,14 @@ function setFriendMsg(txt,ok){
   const m=$('friendMsg'); if(!m) return;
   m.textContent=txt||''; m.classList.toggle('ok',!!ok);
 }
-function friendRowHtml(k,btnsHtml){
+function friendRowHtml(k,btnsHtml,opts){
   const fp=(myProfile.friend_profiles||{})[k]||{};
   const avHtml=fp.avatar?avatarInnerHtml(fp.avatar):'🦊';
   const nm=fp.name||friendDisplayId(k);
   let _bs='';
   try{ if(fp.banner&&fp.banner!=='none'){ const _b=bannerById(fp.banner); if(_b&&_b.css) _bs='<span class="friend-banner" style="background:linear-gradient(rgba(4,10,16,.55),rgba(4,10,16,.55)),'+_b.css+'"></span>'; } }catch(e){}
-  return '<div class="friend-row'+(_bs?' hasbanner':'')+'" data-pkey="'+escapeHtml(k)+'">'+_bs+'<span class="friend-ava">'+avHtml+'</span><span class="friend-main"><span class="friend-name">'+escapeHtml(nm)+'</span><small>ID: '+escapeHtml(friendDisplayId(k))+' • '+(fp.online?'<span class="friend-on"></span>':'')+escapeHtml(fmtLastSeen(fp.last_seen,fp.online))+'</small></span><button type="button" class="friend-btn prof-view-btn" data-fact="view" data-key="'+escapeHtml(k)+'">Профиль</button>'+btnsHtml+'</div>';
+  const _vb=(!opts||opts.viewBtn!==false)?'<button type="button" class="friend-btn prof-view-btn" data-fact="view" data-key="'+escapeHtml(k)+'">Профиль</button>':'';
+  return '<div class="friend-row'+(_bs?' hasbanner':'')+'" data-pkey="'+escapeHtml(k)+'">'+_bs+'<span class="friend-ava">'+avHtml+'</span><span class="friend-main"><span class="friend-name">'+escapeHtml(nm)+'</span><small>ID: '+escapeHtml(friendDisplayId(k))+' • '+(fp.online?'<span class="friend-on"></span>':'')+escapeHtml(fmtLastSeen(fp.last_seen,fp.online))+'</small></span>'+_vb+btnsHtml+'</div>';
 }
 function renderFriends(){
   const list=$('friendList'); if(!list) return;
@@ -3970,7 +3971,7 @@ function renderInviteFriendsList(){
     const btns=iv
       ?'<button type="button" class="friend-btn reject" data-invact="cancel" data-key="'+escapeHtml(k)+'" data-iid="'+escapeHtml(iv.id)+'">Отменить</button>'
       :'<button type="button" class="friend-btn invite-btn" data-invact="send" data-key="'+escapeHtml(k)+'">Пригласить</button>';
-    return friendRowHtml(k,btns);
+    return friendRowHtml(k,btns,{viewBtn:false});
   }).join('');
 }
 async function openInviteFriendsModal(){
