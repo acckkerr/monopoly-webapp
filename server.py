@@ -56,14 +56,14 @@ def sanitize_banner(v):
 
 
 class Room:
-    def __init__(self, code, count, host_name, title=None, mode="online", public=True, avatar=None, banner=None):
+    def __init__(self, code, count, host_name, title=None, mode="online", public=True, avatar=None, banner=None, pkey=None):
         self.code = code
         self.mode = mode if mode in ("online", "team", "bots") else "online"
         self.count = 4 if self.mode == "team" else max(2, min(5, int(count or 4)))
         self.title = ((title or "").strip()[:40]) or ("Лобби " + (host_name or "Игрок")[:24])
         self.public = bool(public)
         self.phase = "waiting"
-        self.seats = [{"name": (host_name or "Игрок")[:24], "seat": 0, "pid": new_pid(), "banner": sanitize_banner(banner),
+        self.seats = [{"name": (host_name or "Игрок")[:24], "seat": 0, "pid": new_pid(), "banner": sanitize_banner(banner), "pkey": sanitize_profile_key(pkey),
                        "avatar": avatar or {"kind": "emoji", "emoji": ALLOWED_EMOJIS[0]}}]
         self.state = self.waiting_snapshot()
         self.version = 1
@@ -470,7 +470,7 @@ class Handler(BaseHTTPRequestHandler):
                 lobbies.append({
                     "code": room.code, "title": room.title, "mode": room.mode,
                     "count": room.count, "created": room.created,
-                    "seats": [{"name": s["name"], "seat": s["seat"], "banner": s.get("banner") or "none",
+                    "seats": [{"name": s["name"], "seat": s["seat"], "banner": s.get("banner") or "none", "pkey": s.get("pkey") or "",
                                "avatar": s.get("avatar") or {"kind": "emoji", "emoji": ALLOWED_EMOJIS[s.get("seat", 0) % 4]}}
                               for s in room.seats],
                 })
@@ -549,7 +549,8 @@ class Handler(BaseHTTPRequestHandler):
             code = make_code()
             room = Room(code, data.get("count", 4), data.get("name") or "Игрок",
                         title=data.get("title"), mode=data.get("mode") or "online",
-                        public=data.get("public", True), avatar=resolve_avatar(data, 0), banner=data.get("banner"))
+                        public=data.get("public", True), avatar=resolve_avatar(data, 0), banner=data.get("banner"),
+                        pkey=data.get("pkey") or (("tg:" + sanitize_tg_id(data.get("tg_id"))) if sanitize_tg_id(data.get("tg_id")) else ""))
             with rooms_lock:
                 rooms[code] = room
             return self.send_json({"code": code, "seat": 0, "pid": room.seats[0]["pid"], "seats": room.seats,
@@ -570,7 +571,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"error": "room_full"}, 409)
                 seat = len(room.seats)
                 pid = new_pid()
-                room.seats.append({"name": (data.get("name") or "Игрок")[:24], "seat": seat, "pid": pid, "banner": sanitize_banner(data.get("banner")), "avatar": avatar})
+                _pk = sanitize_profile_key(data.get("pkey")) or (("tg:" + sanitize_tg_id(data.get("tg_id"))) if sanitize_tg_id(data.get("tg_id")) else "")
+                room.seats.append({"name": (data.get("name") or "Игрок")[:24], "seat": seat, "pid": pid, "banner": sanitize_banner(data.get("banner")), "pkey": _pk, "avatar": avatar})
                 room.state = room.waiting_snapshot()
                 room.version += 1
                 room.cond.notify_all()
@@ -749,6 +751,28 @@ class Handler(BaseHTTPRequestHandler):
                         _del(_tf, key); _del(_ti, key); _del(_to, key)
                     prof["friends"] = _mf[-300:]; prof["friend_in"] = _mi[-300:]; prof["friend_out"] = _mo[-300:]
                     _tprof["friends"] = _tf[-300:]; _tprof["friend_in"] = _ti[-300:]; _tprof["friend_out"] = _to[-300:]
+                elif action == "public":
+                    _tk = sanitize_profile_key(data.get("target") or data.get("targetKey"))
+                    if not _tk:
+                        return self.send_json({"error": "bad_target"}, 400)
+                    _tp = profiles.get(_tk) or {}
+                    _tg = _tk[3:] if _tk.startswith("tg:") else ""
+                    _av = binding_to_desc(avatars.get(_tg), _tg) if _tg and _tg in avatars else None
+                    try:
+                        _ls = int(_tp.get("last_seen") or 0)
+                    except Exception:
+                        _ls = 0
+                    return self.send_json({"ok": True, "target": _tk, "avatar": _av, "profile": {
+                        "name": str(_tp.get("name") or "")[:24], "banner": _tp.get("banner") or "none",
+                        "played": int(_tp.get("played") or 0), "wins": int(_tp.get("wins") or 0),
+                        "earnings": int(_tp.get("earnings") or 0), "bankruptcies": int(_tp.get("bankruptcies") or 0),
+                        "deals": int(_tp.get("deals") or 0), "purchases": int(_tp.get("purchases") or 0),
+                        "finished": int(_tp.get("finished") or 0), "total_duration": int(_tp.get("total_duration") or 0),
+                        "best_property": str(_tp.get("best_property") or "")[:40], "best_price": int(_tp.get("best_price") or 0),
+                        "matches": (_tp.get("matches") or [])[-10:],
+                        "played_games": _tp.get("played_games") or [], "win_games": _tp.get("win_games") or [],
+                        "bankrupt_games": _tp.get("bankrupt_games") or [], "deal_games": _tp.get("deal_games") or [], "buy_games": _tp.get("buy_games") or [],
+                        "last_seen": _ls, "online": bool(_ls and int(time.time()) - _ls <= 100)}})
                 elif action == "result":
                     gid = str(data.get("gameId") or "")[:64]
                     if gid:
