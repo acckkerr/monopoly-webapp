@@ -649,7 +649,12 @@
   .tile.trade-pickable{cursor:pointer}
   @media (max-width:900px){
     .menu-panels{grid-template-columns:1fr}
-    .menu-title h1{font-size:clamp(24px,6vw,36px);letter-spacing:3px}
+    .menu-top{grid-template-columns:1fr auto;grid-template-areas:"user gear" "title title";row-gap:4px;margin-bottom:14px}
+    .user-chip{grid-area:user}
+    .gear-btn{grid-area:gear}
+    .menu-title{grid-area:title;width:100%}
+    .menu-title h1{font-size:clamp(26px,8vw,36px);letter-spacing:3px;white-space:nowrap}
+    .menu-title .tag{font-size:11px;letter-spacing:1.6px;line-height:1.5}
     .dice-logo{width:64px;height:64px}
   }
   @media (max-width:560px){
