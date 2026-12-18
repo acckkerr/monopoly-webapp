@@ -24,6 +24,7 @@ API (JSON, CORS включён — годится и для статики с Gi
 """
 import json
 import os
+import re
 import random
 import threading
 import time
@@ -47,7 +48,8 @@ def new_pid():
     return "".join(random.choice("0123456789abcdef") for _ in range(12))
 
 
-ALLOWED_BANNERS = ("none", "aurora", "sunset", "royal", "ice", "forest")
+ALLOWED_BANNERS = ("none", "aurora", "sunset", "royal", "ice", "forest",
+                   "snow", "blackhole", "sakura", "maple", "cats", "mask", "galaxy", "neon", "gaze", "jelly")
 
 
 def sanitize_banner(v):
@@ -518,6 +520,51 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "image/png")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "public, max-age=86400")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
+        if path.startswith("/banners/"):
+            _name = os.path.basename(path)
+            if not re.fullmatch(r"banner-\d{2}\.(mp4|jpg)", _name or ""):
+                return self.send_json({"error": "not_found"}, 404)
+            fpath = os.path.join(BASE_DIR, "banners", _name)
+            if not os.path.exists(fpath):
+                return self.send_json({"error": "not_found"}, 404)
+            if _name.endswith(".jpg"):
+                with open(fpath, "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/jpeg")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "public, max-age=604800")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            size = os.path.getsize(fpath)
+            range_hdr = self.headers.get("Range") or ""
+            start, end, status = 0, size - 1, 200
+            if range_hdr.startswith("bytes="):
+                try:
+                    lo, hi = range_hdr[6:].split("-", 1)
+                    start = int(lo) if lo else 0
+                    end = int(hi) if hi else size - 1
+                    status = 206
+                except Exception:
+                    start, end, status = 0, size - 1, 200
+            end = min(end, size - 1)
+            with open(fpath, "rb") as f:
+                f.seek(start)
+                body = f.read(end - start + 1)
+            self.send_response(status)
+            self.send_header("Content-Type", "video/mp4")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Accept-Ranges", "bytes")
+            if status == 206:
+                self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, size))
+            self.send_header("Cache-Control", "public, max-age=604800")
             self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             self.wfile.write(body)
