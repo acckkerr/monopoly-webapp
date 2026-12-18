@@ -588,7 +588,7 @@
   .inv-name{font-size:12.5px;font-weight:700;color:#e6f0f7;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
   .inv-rarity{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.4px}
   .prof-empty{color:#7d93a8;font-size:14px;padding:20px 6px;text-align:center;line-height:1.55}
-  .prof-save{margin-top:4px}
+  .prof-save{margin:14px 0 18px}
   .prof-close{width:100%;text-align:center;margin-top:12px;background:none;border:none;color:#a9b8cf;font-size:15px;font-weight:700;cursor:pointer;padding:6px;font-family:inherit}
   .prof-close:hover{color:#2ee6c8}
   .item-big{font-size:64px;line-height:1.2;margin:6px 0;display:flex;justify-content:center}
@@ -3555,7 +3555,7 @@ function bannerLockedHint(b){
   return 'Недоступно';
 }
 function bannerBgCss(b){
-  if(b&&b.video&&b.poster) return 'url("'+b.poster+'") center/cover no-repeat';
+  if(b&&b.video&&b.poster) return "url('"+b.poster+"') center/cover no-repeat";
   return b?b.css:'';
 }
 function setBannerEl(el,id){
