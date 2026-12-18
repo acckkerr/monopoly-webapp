@@ -484,7 +484,7 @@
   .case-prize-prev{height:120px;border-radius:14px;overflow:hidden;margin:12px 0;position:relative;background:#0a141e}
   .case-prize-prev video{width:100%;height:100%;object-fit:cover;display:block}
   #caseOpenModal .modal-box{position:relative;overflow:hidden}
-  .case-rays{position:absolute;inset:-45%;background:repeating-conic-gradient(from 0deg,rgba(250,204,21,.20) 0deg 10deg,transparent 10deg 22deg);animation:caseRaySpin 9s linear infinite;pointer-events:none;display:none}
+  .case-rays{position:absolute;inset:-45%;background:repeating-conic-gradient(from 0deg,var(--case-ray,rgba(250,204,21,.20)) 0deg 10deg,transparent 10deg 22deg);animation:caseRaySpin 9s linear infinite;pointer-events:none;display:none}
   #caseOpenModal.rare-reveal .case-rays{display:block}
   #caseOpenModal.legendary-reveal .case-rays{animation-duration:4s}
   @keyframes caseRaySpin{to{transform:rotate(360deg)}}
@@ -1170,7 +1170,7 @@
           <h3><span class="prof-sec-ico gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M12 10H7.2a2.6 2.6 0 1 1 0-5.2C9 4.8 12 10 12 10Zm0 0h4.8a2.6 2.6 0 1 0 0-5.2C15 4.8 12 10 12 10Z"/></svg></span>Кейсы</h3>
           <span class="case-coins">🪙 <span id="caseCoins">0</span></span>
         </div>
-        <div class="prof-ava-note">Монеты начисляются за игры: +25 за партию и +75 за победу. В кейсах выпадают баннеры профиля навсегда; дубликат превращается в монеты.</div>
+        <div class="prof-ava-note">Монеты начисляются за игры: +25 за партию и +75 за победу. В кейсах выпадают баннеры профиля навсегда; если выпал уже имеющийся баннер, монеты за дубликат не начисляются.</div>
         <div class="case-grid" id="caseGrid"></div>
         <div class="friend-msg" id="caseMsg"></div>
         <h4 class="prof-subhead">История открытий · открыто: <b id="caseOpenedCount">0</b></h4>
@@ -3866,6 +3866,8 @@ function spawnConfetti(n,legend){
 }
 function celebratePrize(b){
   const modal=$('caseOpenModal'); if(!modal||!b) return;
+  const RAY_COLORS={'Обычная':'rgba(159,216,203,.20)','Редкая':'rgba(96,165,250,.22)','Эпическая':'rgba(192,132,252,.22)','Легендарная':'rgba(250,204,21,.22)'};
+  modal.style.setProperty('--case-ray',RAY_COLORS[b.rarity]||RAY_COLORS['Легендарная']);
   const rare=(b.rarity==='Редкая'||b.rarity==='Эпическая'||b.rarity==='Легендарная');
   const legend=b.rarity==='Легендарная';
   const prev=document.querySelector('#casePrizeBody .case-prize-prev');
@@ -3885,6 +3887,7 @@ async function openCase(id){
   const modal=$('caseOpenModal'), icon=$('caseOpenIcon'), title=$('caseOpenTitle'), body=$('casePrizeBody'), closeBtn=$('caseOpenClose');
   icon.textContent=c.icon; icon.classList.remove('shake'); icon.style.display='none';
   modal.classList.remove('rare-reveal','legendary-reveal');
+  modal.style.removeProperty('--case-ray');
   title.classList.remove('case-title-legendary');
   const _cf0=$('caseConfetti'); if(_cf0) _cf0.innerHTML='';
   title.textContent='Открываем '+c.name.toLowerCase()+'…';
@@ -3934,7 +3937,7 @@ async function openCase(id){
       const pr=r.case_prize||{}; const b=pr.banner?bannerById(pr.banner):null;
       if(b){
         const prev=b.video?'<div class="case-prize-prev"><video src="'+b.video+'" poster="'+(b.poster||'')+'" autoplay muted loop playsinline></video></div>':'<div class="case-prize-prev" style="background:'+b.css+'"></div>';
-        const sub=pr.duplicate?('Дубликат превратился в <b>+'+pr.refund+' 🪙</b>'):('Новый баннер добавлен в инвентарь — выбрать можно в «Профиль → Баннер» или в окне «Показать больше» ниже по вкладке Инвентарь');
+        const sub=pr.duplicate?('Этот баннер у вас уже есть — монеты за дубликат не начисляются'):('Новый баннер добавлен в инвентарь — выбрать можно в «Профиль → Баннер» или в окне «Показать больше» ниже по вкладке Инвентарь');
         const slot=reel.children[PRIZE_IDX];
         if(slot){ slot.innerHTML=(b.video?'<img src="'+b.poster+'" alt="">':'<div class="case-reel-grad" style="background:'+b.css+'"></div>')+'<div class="case-reel-name">'+escapeHtml(b.name)+'</div>'; slot.style.borderBottomColor=rarityColor(b.rarity); slot.classList.add('win'); }
         const _det=document.createElement('div');
