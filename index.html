@@ -3571,8 +3571,12 @@ function fmtEarn(n){ return Math.round(Number(n)||0).toLocaleString('ru-RU'); }
 function bannerById(id){ return BANNERS.find(b=>b.id===id)||BANNERS[0]; }
 function sortedBanners(){
   const none=BANNERS.find(b=>b.id==='none');
-  const rest=BANNERS.filter(b=>b.id!=='none').slice().sort((a,b)=>a.name.localeCompare(b.name,'ru'));
-  return none?[none,...rest]:rest;
+  const byName=(a,b)=>a.name.localeCompare(b.name,'ru');
+  const rest=BANNERS.filter(b=>b.id!=='none');
+  const colored=rest.filter(b=>!b.video).slice().sort(byName);
+  const videos=rest.filter(b=>b.video).slice().sort(byName);
+  const ordered=[...colored,...videos];
+  return none?[none,...ordered]:ordered;
 }
 function bannerUnlocked(b){
   if(!b) return false;
