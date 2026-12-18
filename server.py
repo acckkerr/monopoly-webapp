@@ -694,6 +694,13 @@ class Handler(BaseHTTPRequestHandler):
                                               "deals": 0, "purchases": 0, "finished": 0, "total_duration": 0,
                                               "best_property": "", "best_price": 0, "matches": [], "deal_games": [], "buy_games": []}
                 prof["last_seen"] = int(time.time())
+                if "coins" not in prof:
+                    prof["coins"] = 100
+                if not isinstance(prof.get("case_grants"), list):
+                    prof["case_grants"] = []
+                if not isinstance(prof.get("case_history"), list):
+                    prof["case_history"] = []
+                _case_prize = None
                 _now_inv = int(time.time())
                 for _f in ("invites_in", "invites_out"):
                     _v = prof.get(_f)
@@ -757,6 +764,47 @@ class Handler(BaseHTTPRequestHandler):
                             prof["total_duration"] = int(prof.get("total_duration") or 0) + _dur
                             _matches.append({"g": gid, "won": bool(data.get("won")), "d": _dur})
                             prof["matches"] = _matches[-50:]
+                elif action == "case_open":
+                    _cases = {
+                        "bronze": (50, [("snow", 20), ("cats", 20), ("sakura", 18), ("sunset", 18), ("ice", 12), ("forest", 12)], 30),
+                        "silver": (150, [("blackhole", 22), ("maple", 22), ("galaxy", 20), ("neon", 18), ("mask", 18)], 75),
+                        "gold": (400, [("gaze", 34), ("jelly", 34), ("royal", 32)], 200),
+                    }
+                    _cid = str(data.get("caseId") or "")
+                    _spec = _cases.get(_cid)
+                    if not _spec:
+                        return self.send_json({"error": "bad_case"}, 400)
+                    _price, _pool, _refund = _spec
+                    _bal = int(prof.get("coins") or 0)
+                    if _bal < _price:
+                        return self.send_json({"error": "insufficient_coins", "coins": _bal}, 400)
+
+                    def _already(_bid):
+                        if _bid in (prof.get("case_grants") or []):
+                            return True
+                        if _bid in ("none", "aurora", "snow", "cats"):
+                            return True
+                        _pd = int(prof.get("played") or 0); _wn = int(prof.get("wins") or 0); _dl = int(prof.get("deals") or 0)
+                        _need = {"sakura": _pd >= 10, "blackhole": _wn >= 5, "mask": _pd >= 25, "galaxy": _wn >= 15,
+                                 "maple": _wn >= 10, "neon": _dl >= 10, "gaze": _wn >= 25, "jelly": _pd >= 50}
+                        return bool(_need.get(_bid))
+
+                    _pick = random.choices([x[0] for x in _pool], weights=[x[1] for x in _pool], k=1)[0]
+                    _dup = _already(_pick)
+                    _bal -= _price
+                    if _dup:
+                        _bal += _refund
+                    else:
+                        _gr = prof.get("case_grants") or []
+                        if _pick not in _gr:
+                            _gr.append(_pick)
+                        prof["case_grants"] = _gr[-100:]
+                    prof["coins"] = _bal
+                    prof["cases_opened"] = int(prof.get("cases_opened") or 0) + 1
+                    _hist = prof.get("case_history") or []
+                    _hist.append({"case": _cid, "banner": _pick, "duplicate": _dup, "refund": (_refund if _dup else 0), "ts": _now_inv})
+                    prof["case_history"] = _hist[-50:]
+                    _case_prize = {"case": _cid, "banner": _pick, "duplicate": _dup, "refund": (_refund if _dup else 0), "price": _price, "coins": _bal}
                 elif action in ("friend_add", "friend_respond", "friend_remove"):
                     def _fl(p, f):
                         v = p.get(f)
@@ -916,16 +964,18 @@ class Handler(BaseHTTPRequestHandler):
                             prof["played"] = int(prof.get("played") or 0) + 1
                             pg.append(gid)
                             prof["played_games"] = pg[-300:]
+                            prof["coins"] = int(prof.get("coins") or 0) + 25
                         if data.get("won"):
                             wg = prof.get("win_games") or []
                             if gid not in wg:
                                 prof["wins"] = int(prof.get("wins") or 0) + 1
                                 wg.append(gid)
                                 prof["win_games"] = wg[-300:]
+                                prof["coins"] = int(prof.get("coins") or 0) + 75
                 profiles[key] = prof
                 save_profiles()
                 return self.send_json({"ok": True, "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
-                                       "banner": prof.get("banner") or "none", "banner_all": bool(prof.get("banner_all")), "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
+                                       "banner": prof.get("banner") or "none", "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
                                        "deals": int(prof.get("deals") or 0), "purchases": int(prof.get("purchases") or 0),
                                        "finished": int(prof.get("finished") or 0), "total_duration": int(prof.get("total_duration") or 0),
                                        "best_property": str(prof.get("best_property") or "")[:40], "best_price": int(prof.get("best_price") or 0),
