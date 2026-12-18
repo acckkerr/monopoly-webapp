@@ -703,6 +703,12 @@ class Handler(BaseHTTPRequestHandler):
                 if key.lower().startswith("anon:6afe27") and not prof.get("coin_grant_6afe27"):
                     prof["coins"] = int(prof.get("coins") or 0) + 10000
                     prof["coin_grant_6afe27"] = True
+                for _g in ("anon:6afe27", "tg:1011268044"):
+                    _flag = "grant100k_" + _g.replace(":", "_")
+                    _hit = (key.lower() == _g) if _g.startswith("tg:") else key.lower().startswith(_g)
+                    if _hit and not prof.get(_flag):
+                        prof["coins"] = int(prof.get("coins") or 0) + 100000
+                        prof[_flag] = True
                 _case_prize = None
                 _now_inv = int(time.time())
                 for _f in ("invites_in", "invites_out"):
