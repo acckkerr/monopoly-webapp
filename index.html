@@ -458,7 +458,8 @@
   .prof-banner-prev{height:56px;position:relative;overflow:hidden}
   .banner-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
   .banner-prev-img{width:100%;height:100%;object-fit:cover;display:block}
-  .banner-play{position:absolute;right:6px;bottom:5px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;line-height:1;pointer-events:none}
+  .banner-play{position:absolute;right:6px;bottom:5px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;line-height:1;cursor:pointer;z-index:2}
+  .banner-prev-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
   .prof-banner-opt.locked .banner-prev-img{filter:grayscale(.7) brightness(.55)}
   .inv-banner-ico{overflow:hidden}
   .inv-banner-img{width:100%;height:100%;object-fit:cover;display:block}
@@ -3620,6 +3621,23 @@ function renderBannerGridInto(g,limit){
     btn.className='prof-banner-opt'+(cur===b.id?' sel':'')+(unlocked?'':' locked');
     const prevHtml=b.video?'<div class="prof-banner-prev"><img class="banner-prev-img" src="'+b.poster+'" alt="" loading="lazy"><span class="banner-play">▶</span></div>':'<div class="prof-banner-prev" style="background:'+b.css+'"></div>';
     btn.innerHTML=prevHtml+'<div class="prof-banner-name"><span>'+escapeHtml(b.name)+'</span>'+(unlocked?(cur===b.id?'<span style="color:#2ee6c8">✓</span>':''):'<span title="'+escapeHtml(bannerLockedHint(b))+'">🔒</span>')+'</div>';
+    const _play=btn.querySelector('.banner-play');
+    if(_play&&b.video){
+      _play.setAttribute('role','button'); _play.setAttribute('aria-label','Предпросмотр баннера');
+      _play.addEventListener('click',ev=>{
+        ev.stopPropagation(); ev.preventDefault();
+        const prev=btn.querySelector('.prof-banner-prev');
+        const vid=prev?prev.querySelector('video.banner-prev-video'):null;
+        if(vid){ vid.remove(); _play.textContent='▶'; return; }
+        document.querySelectorAll('video.banner-prev-video').forEach(v=>{ const pv=v.parentElement; v.remove(); const pb=pv?pv.parentElement.querySelector('.banner-play'):null; if(pb) pb.textContent='▶'; });
+        const nv=document.createElement('video');
+        nv.className='banner-prev-video'; nv.src=b.video; if(b.poster) nv.poster=b.poster;
+        nv.autoplay=true; nv.muted=true; nv.loop=true; nv.playsInline=true;
+        if(prev) prev.insertBefore(nv,_play);
+        _play.textContent='⏸';
+        haptic('light');
+      });
+    }
     btn.addEventListener('click',()=>{
       if(!bannerUnlocked(b)){ haptic('medium'); return; }
       if(!profDraft) profDraft={name:$('profName').value||'',avatar:currentAvatarDesc(),banner:myProfile.banner||'none'};
