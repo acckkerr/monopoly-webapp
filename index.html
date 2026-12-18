@@ -1409,7 +1409,33 @@ function applyProfileResp(r){
     invites_in:Array.isArray(r.invites_in)?r.invites_in:[],invites_out:Array.isArray(r.invites_out)?r.invites_out:[],notices:Array.isArray(r.notices)?r.notices:[]};
   try{ const _cp=$('profPaneCases'); if(_cp&&_cp.style.display!=='none') renderCases(); }catch(e){}
 }
+let _mergeAnonPromise=null;
+function ensureAnonMerged(){
+  if(_mergeAnonPromise) return _mergeAnonPromise;
+  _mergeAnonPromise=(async()=>{
+    try{
+      const u=tgUserObj(); if(!u||!u.id) return;
+      const tgKey='tg:'+u.id;
+      let anonId=''; try{ anonId=localStorage.getItem('mono_anon_id')||''; }catch(e){}
+      if(!anonId||anonId===tgKey||anonId.indexOf('anon:')!==0) return;
+      let done=''; try{ done=localStorage.getItem('mono_merged_'+tgKey)||''; }catch(e){}
+      if(done===anonId){ try{ localStorage.removeItem('mono_anon_id'); }catch(e){} return; }
+      const r=await apiPost('/api/profile',{key:tgKey,action:'merge_anon',fromKey:anonId});
+      if(r&&r.ok){
+        try{ localStorage.setItem('mono_merged_'+tgKey,anonId); localStorage.removeItem('mono_anon_id'); }catch(e){}
+        try{ const av=localStorage.getItem('mono_avatar_'+anonId); if(av) localStorage.setItem('mono_avatar_'+tgKey,av); }catch(e){}
+        try{
+          const pa=parseInt(localStorage.getItem('mono_earn_pending_'+anonId)||'0',10)||0;
+          if(pa>0){ pendingEarn+=pa; localStorage.setItem('mono_earn_pending_'+tgKey,String(pendingEarn)); localStorage.removeItem('mono_earn_pending_'+anonId); }
+        }catch(e){}
+      }
+    }catch(e){}
+  })();
+  _mergeAnonPromise.then(()=>{ _mergeAnonPromise=null; },()=>{ _mergeAnonPromise=null; });
+  return _mergeAnonPromise;
+}
 async function fetchMyProfile(){
+  try{ await ensureAnonMerged(); }catch(e){}
   let _local=''; try{ _local=localStorage.getItem('mono_name_'+profileKey())||''; }catch(e){}
   try{
     const r=await apiPost('/api/profile',{key:profileKey()});
