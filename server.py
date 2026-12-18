@@ -769,9 +769,9 @@ class Handler(BaseHTTPRequestHandler):
                             prof["matches"] = _matches[-50:]
                 elif action == "case_open":
                     _cases = {
-                        "bronze": (50, [("snow", 20), ("cats", 20), ("sakura", 18), ("sunset", 18), ("ice", 12), ("forest", 12)], 0),
-                        "silver": (150, [("blackhole", 22), ("maple", 22), ("galaxy", 20), ("neon", 18), ("mask", 18)], 0),
-                        "gold": (400, [("gaze", 34), ("jelly", 34), ("royal", 32)], 0),
+                        "bronze": (50, [("snow", 20), ("cats", 20), ("sakura", 18), ("sunset", 18), ("ice", 12), ("forest", 12)], 30),
+                        "silver": (150, [("blackhole", 22), ("maple", 22), ("galaxy", 20), ("neon", 18), ("mask", 18)], 75),
+                        "gold": (400, [("gaze", 34), ("jelly", 34), ("royal", 32)], 200),
                     }
                     _cid = str(data.get("caseId") or "")
                     _spec = _cases.get(_cid)
@@ -795,7 +795,9 @@ class Handler(BaseHTTPRequestHandler):
                     _pick = random.choices([x[0] for x in _pool], weights=[x[1] for x in _pool], k=1)[0]
                     _dup = _already(_pick)
                     _bal -= _price
-                    if not _dup:
+                    if _dup:
+                        _bal += _refund
+                    else:
                         _gr = prof.get("case_grants") or []
                         if _pick not in _gr:
                             _gr.append(_pick)
