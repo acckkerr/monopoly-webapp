@@ -483,6 +483,39 @@
   .case-big-icon.shake{animation:caseShake .45s ease-in-out infinite}
   .case-prize-prev{height:120px;border-radius:14px;overflow:hidden;margin:12px 0;position:relative;background:#0a141e}
   .case-prize-prev video{width:100%;height:100%;object-fit:cover;display:block}
+  #caseOpenModal .modal-box{position:relative;overflow:hidden}
+  .case-rays{position:absolute;inset:-45%;background:repeating-conic-gradient(from 0deg,rgba(250,204,21,.20) 0deg 10deg,transparent 10deg 22deg);animation:caseRaySpin 9s linear infinite;pointer-events:none;display:none}
+  #caseOpenModal.rare-reveal .case-rays{display:block}
+  #caseOpenModal.legendary-reveal .case-rays{animation-duration:4s}
+  @keyframes caseRaySpin{to{transform:rotate(360deg)}}
+  .case-flash{position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(250,204,21,.35) 45%,transparent 70%);opacity:0;pointer-events:none;z-index:6}
+  .case-flash.go{animation:caseFlash .8s ease-out}
+  @keyframes caseFlash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+  .case-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+  .case-confetti i{position:absolute;top:38%;left:50%;width:9px;height:14px;border-radius:2px;opacity:0}
+  .case-confetti i.go{animation:caseConfetti var(--dur,1.6s) cubic-bezier(.15,.7,.3,1) forwards}
+  @keyframes caseConfetti{0%{opacity:1;transform:translate(-50%,-50%) rotate(0) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(.7)}}
+  @keyframes prizeIn{0%{transform:scale(.5) rotate(-4deg);opacity:0}60%{transform:scale(1.12) rotate(2deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+  .case-prize-prev.pop{animation:prizeIn .7s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes prizeLegendary{0%{transform:scale(.25) rotate(-10deg);opacity:0}45%{transform:scale(1.25) rotate(4deg);opacity:1}70%{transform:scale(.95) rotate(-2deg)}100%{transform:scale(1.08) rotate(0);opacity:1}}
+  .case-prize-prev.legendary{animation:prizeLegendary 1s cubic-bezier(.2,1.4,.4,1);box-shadow:0 0 34px rgba(250,204,21,.75),0 0 90px rgba(236,72,153,.45)}
+  #caseOpenModal.rare-reveal .modal-box{animation:caseGlowPulse 1s ease-in-out infinite alternate}
+  @keyframes caseGlowPulse{from{box-shadow:0 0 0 rgba(45,212,191,0),0 18px 50px rgba(0,0,0,.5)}to{box-shadow:0 0 34px rgba(45,212,191,.55),0 18px 50px rgba(0,0,0,.5)}}
+  #caseOpenModal.legendary-reveal .modal-box{animation:caseLegendPulse .7s ease-in-out infinite alternate}
+  @keyframes caseLegendPulse{from{box-shadow:0 0 18px rgba(250,204,21,.5),0 0 60px rgba(236,72,153,.25)}to{box-shadow:0 0 42px rgba(250,204,21,.95),0 0 110px rgba(236,72,153,.55)}}
+  .case-title-legendary{text-shadow:0 0 18px rgba(250,204,21,.9),0 0 42px rgba(236,72,153,.6);animation:caseTitlePulse .6s ease-in-out infinite alternate}
+  @keyframes caseTitlePulse{from{transform:scale(1)}to{transform:scale(1.07)}}
+  .case-reel-wrap{position:relative;overflow:hidden;margin:14px 0 6px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.12);padding:14px 0}
+  .case-reel-marker{position:absolute;left:50%;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#facc15;box-shadow:0 0 12px rgba(250,204,21,.8);z-index:3;pointer-events:none}
+  .case-reel-marker:before,.case-reel-marker:after{content:'';position:absolute;left:50%;transform:translateX(-50%);border-left:8px solid transparent;border-right:8px solid transparent}
+  .case-reel-marker:before{top:0;border-top:10px solid #facc15}
+  .case-reel-marker:after{bottom:0;border-bottom:10px solid #facc15}
+  .case-reel{display:flex;gap:8px;padding:0 8px;will-change:transform}
+  .case-reel-item{flex:0 0 96px;height:96px;border-radius:12px;overflow:hidden;position:relative;background:#0d1822;border-bottom:4px solid #888}
+  .case-reel-item img{width:100%;height:70px;object-fit:cover;display:block}
+  .case-reel-grad{height:70px}
+  .case-reel-name{font-size:10px;font-weight:700;text-align:center;padding:3px 2px;color:#e6eef5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .case-reel-item.win{box-shadow:0 0 0 3px #facc15,0 0 22px rgba(250,204,21,.75);transform:scale(1.06)}
   @media (max-width:560px){.case-grid{grid-template-columns:1fr}}
   .prof-banner-name{font-size:12.5px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:4px}
   .prof-tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0 16px}
@@ -1188,6 +1221,9 @@
 
 <div class="modal-ov" id="caseOpenModal" style="z-index:158">
   <div class="modal-box glass" style="width:min(400px,92vw);text-align:center">
+    <div class="case-rays"></div>
+    <div class="case-flash" id="caseFlash"></div>
+    <div class="case-confetti" id="caseConfetti"></div>
     <div class="case-big-icon" id="caseOpenIcon">📦</div>
     <h2 id="caseOpenTitle" style="margin:4px 0 2px">Открываем кейс…</h2>
     <div id="casePrizeBody"></div>
@@ -3778,9 +3814,9 @@ function openItemDetail(item){
 }
 /* --- кейсы: монеты за игры, призы-баннеры навсегда, дубликаты в монеты --- */
 const CASES=[
-  {id:'bronze',name:'Бронзовый кейс',icon:'📦',price:50,poolText:'Снежный путь · Коты в саду · Сакура · Закат · Лёд · Лес'},
-  {id:'silver',name:'Серебряный кейс',icon:'🎁',price:150,poolText:'Чёрная дыра · Алый клён · Галактика · Розовый неон · Маска'},
-  {id:'gold',name:'Золотой кейс',icon:'👑',price:400,poolText:'Розовый взгляд · Медузы · Королевский'}
+  {id:'bronze',name:'Бронзовый кейс',icon:'📦',price:50,pool:['snow','cats','sakura','sunset','ice','forest'],poolText:'Снежный путь · Коты в саду · Сакура · Закат · Лёд · Лес'},
+  {id:'silver',name:'Серебряный кейс',icon:'🎁',price:150,pool:['blackhole','maple','galaxy','neon','mask'],poolText:'Чёрная дыра · Алый клён · Галактика · Розовый неон · Маска'},
+  {id:'gold',name:'Золотой кейс',icon:'👑',price:400,pool:['gaze','jelly','royal'],poolText:'Розовый взгляд · Медузы · Королевский'}
 ];
 let caseOpening=false;
 function setCaseMsg(txt,ok){ const m=$('caseMsg'); if(!m) return; m.textContent=txt||''; m.classList.toggle('ok',!!ok); }
@@ -3810,30 +3846,103 @@ function renderCases(){
   try{ renderProfBanners(); }catch(e){}
   try{ renderProfInventory(currentProfCat); }catch(e){}
 }
+function spawnConfetti(n,legend){
+  const box=$('caseConfetti'); if(!box) return;
+  const colors=['#2ee6c8','#facc15','#ec4899','#60a5fa','#a78bfa','#ffffff'];
+  for(let i=0;i<n;i++){
+    const s=document.createElement('i');
+    const ang=Math.random()*Math.PI*2;
+    const dist=(legend?180:120)+Math.random()*(legend?260:170);
+    s.style.background=colors[Math.floor(Math.random()*colors.length)];
+    s.style.setProperty('--dx',Math.round(Math.cos(ang)*dist)+'px');
+    s.style.setProperty('--dy',Math.round(Math.sin(ang)*dist-60)+'px');
+    s.style.setProperty('--rot',(Math.floor(Math.random()*540)-270)+'deg');
+    s.style.setProperty('--dur',(1.3+Math.random()*1.1).toFixed(2)+'s');
+    if(Math.random()<.4) s.style.borderRadius='50%';
+    box.appendChild(s);
+    requestAnimationFrame(()=>s.classList.add('go'));
+    setTimeout(()=>s.remove(),2800);
+  }
+}
+function celebratePrize(b){
+  const modal=$('caseOpenModal'); if(!modal||!b) return;
+  const rare=(b.rarity==='Редкая'||b.rarity==='Эпическая'||b.rarity==='Легендарная');
+  const legend=b.rarity==='Легендарная';
+  const prev=document.querySelector('#casePrizeBody .case-prize-prev');
+  if(prev&&rare){ prev.classList.add('pop'); if(legend) prev.classList.add('legendary'); }
+  if(!rare) return;
+  modal.classList.add('rare-reveal');
+  if(legend){
+    modal.classList.add('legendary-reveal');
+    const title=$('caseOpenTitle'); if(title) title.classList.add('case-title-legendary');
+    const fl=$('caseFlash'); if(fl){ fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); }
+  }
+  spawnConfetti(legend?70:36,legend);
+  if(legend) setTimeout(()=>{ if(modal.classList.contains('show')) spawnConfetti(50,true); },650);
+}
 async function openCase(id){
   const c=CASES.find(x=>x.id===id); if(!c||caseOpening) return; caseOpening=true;
   const modal=$('caseOpenModal'), icon=$('caseOpenIcon'), title=$('caseOpenTitle'), body=$('casePrizeBody'), closeBtn=$('caseOpenClose');
-  icon.textContent=c.icon; icon.classList.add('shake');
+  icon.textContent=c.icon; icon.classList.remove('shake'); icon.style.display='none';
+  modal.classList.remove('rare-reveal','legendary-reveal');
+  title.classList.remove('case-title-legendary');
+  const _cf0=$('caseConfetti'); if(_cf0) _cf0.innerHTML='';
   title.textContent='Открываем '+c.name.toLowerCase()+'…';
   body.innerHTML='';
   closeBtn.style.display='none';
   modal.classList.add('show');
   setCaseMsg('',true);
+  const reelWrap=document.createElement('div');
+  reelWrap.className='case-reel-wrap';
+  reelWrap.innerHTML='<div class="case-reel-marker"></div><div class="case-reel"></div>';
+  body.appendChild(reelWrap);
+  const reel=reelWrap.querySelector('.case-reel');
+  const pool=(c.pool||[]).map(bannerById).filter(Boolean);
+  const REEL_N=44, PRIZE_IDX=36;
+  for(let i=0;i<REEL_N;i++){
+    const b=pool[Math.floor(Math.random()*pool.length)]||BANNERS[0];
+    const it=document.createElement('div');
+    it.className='case-reel-item';
+    it.style.borderBottomColor=rarityColor(b.rarity);
+    it.innerHTML=(b.video?'<img src="'+b.poster+'" alt="">':'<div class="case-reel-grad" style="background:'+b.css+'"></div>')+'<div class="case-reel-name">'+escapeHtml(b.name)+'</div>';
+    reel.appendChild(it);
+  }
+  const apiPromise=apiPost('/api/profile',{key:profileKey(),action:'case_open',caseId:id}).catch(()=>null);
+  let spinDone=null;
   try{
-    await sleep(1400);
-    const r=await apiPost('/api/profile',{key:profileKey(),action:'case_open',caseId:id});
-    icon.classList.remove('shake');
+    await sleep(60);
+    const wrapW=reelWrap.clientWidth||320;
+    const cardW=104;
+    const jitter=Math.floor((Math.random()*40)-20);
+    const finalX=-(PRIZE_IDX*cardW+48-wrapW/2+jitter);
+    reel.style.transition='none';
+    reel.style.transform='translateX(0)';
+    void reel.offsetWidth;
+    reel.style.transition='transform 5.6s cubic-bezier(.12,.8,.08,1)';
+    reel.style.transform='translateX('+finalX+'px)';
+    spinDone=sleep(5750);
+    const r=await apiPromise;
+    if(!r||!r.ok){ reel.style.transition='none'; reel.style.transform='translateX(0)'; throw {caseError:true,r:r}; }
+    await spinDone;
+    icon.style.display='';
     if(r&&r.ok){
       applyProfileResp(r); renderCases();
       const pr=r.case_prize||{}; const b=pr.banner?bannerById(pr.banner):null;
       if(b){
         const prev=b.video?'<div class="case-prize-prev"><video src="'+b.video+'" poster="'+(b.poster||'')+'" autoplay muted loop playsinline></video></div>':'<div class="case-prize-prev" style="background:'+b.css+'"></div>';
         const sub=pr.duplicate?('Дубликат превратился в <b>+'+pr.refund+' 🪙</b>'):('Новый баннер добавлен в инвентарь — выбрать можно в «Профиль → Баннер» или в окне «Показать больше» ниже по вкладке Инвентарь');
-        body.innerHTML=prev+'<div style="font-weight:800;font-size:18px">'+escapeHtml(b.name)+'</div><div style="color:'+rarityColor(b.rarity)+';font-weight:700;font-size:13px;margin:3px 0 6px">'+escapeHtml(b.rarity)+'</div><div style="color:#a9b8cf;font-size:13.5px;line-height:1.5">'+sub+'</div>';
+        const slot=reel.children[PRIZE_IDX];
+        if(slot){ slot.innerHTML=(b.video?'<img src="'+b.poster+'" alt="">':'<div class="case-reel-grad" style="background:'+b.css+'"></div>')+'<div class="case-reel-name">'+escapeHtml(b.name)+'</div>'; slot.style.borderBottomColor=rarityColor(b.rarity); slot.classList.add('win'); }
+        const _det=document.createElement('div');
+        _det.innerHTML=prev+'<div style="font-weight:800;font-size:18px">'+escapeHtml(b.name)+'</div><div style="color:'+rarityColor(b.rarity)+';font-weight:700;font-size:13px;margin:3px 0 6px">'+escapeHtml(b.rarity)+'</div><div style="color:#a9b8cf;font-size:13.5px;line-height:1.5">'+sub+'</div>';
+        body.appendChild(_det);
+        celebratePrize(b);
         title.textContent=pr.duplicate?'Дубликат!':'Новый баннер!';
       } else {
         title.textContent='Готово';
-        body.innerHTML='<div style="color:#a9b8cf;font-size:14px;line-height:1.5">Приз начислен: <b style="color:#fde68a">+'+(pr.refund||0)+' 🪙</b></div>';
+        const _det2=document.createElement('div');
+        _det2.innerHTML='<div style="color:#a9b8cf;font-size:14px;line-height:1.5">Приз начислен: <b style="color:#fde68a">+'+(pr.refund||0)+' 🪙</b></div>';
+        body.appendChild(_det2);
       }
       closeBtn.style.display='block';
       haptic('medium');
@@ -3843,9 +3952,10 @@ async function openCase(id){
       haptic('medium');
     }
   }catch(e){
-    icon.classList.remove('shake');
+    icon.classList.remove('shake'); icon.style.display='';
     modal.classList.remove('show');
-    setCaseMsg('Нет соединения с сервером',false);
+    if(e&&e.caseError){ const _er=e.r||{}; setCaseMsg(_er.error==='insufficient_coins'?'Не хватает монет. Играйте партии: +25 за игру и +75 за победу.':('Ошибка: '+(_er.error||'нет соединения')),false); }
+    else setCaseMsg('Нет соединения с сервером',false);
   }
   caseOpening=false;
 }
