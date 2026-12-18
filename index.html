@@ -465,6 +465,25 @@
   .inv-banner-img{width:100%;height:100%;object-fit:cover;display:block}
   .item-banner-big{overflow:hidden}
   .item-banner-img,.item-banner-video{width:100%;height:100%;object-fit:cover;display:block}
+  .case-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  .case-card{border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:16px 12px;text-align:center;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02))}
+  .case-gold{border-color:rgba(250,204,21,.65);box-shadow:0 0 18px rgba(250,204,21,.18)}
+  .case-silver{border-color:rgba(148,197,255,.55)}
+  .case-bronze{border-color:rgba(217,164,65,.5)}
+  .case-icon{font-size:52px;line-height:1.1}
+  .case-name{font-weight:800;font-size:15px;margin-top:6px}
+  .case-pool{color:#8fa3ad;font-size:12px;line-height:1.45;margin:7px 0 12px;min-height:52px}
+  .case-open-btn{width:100%;background:linear-gradient(135deg,#2ee6c8,#10b981);color:#03302a;border:none;border-radius:12px;padding:11px 8px;font-size:14px;font-weight:800;cursor:pointer;font-family:inherit}
+  .case-open-btn:disabled{background:#24313a;color:#7d8aa0;cursor:not-allowed}
+  .case-coins{display:inline-flex;align-items:center;gap:6px;background:rgba(250,204,21,.14);border:1px solid rgba(250,204,21,.4);color:#fde68a;border-radius:999px;padding:6px 14px;font-weight:800;font-size:14px;white-space:nowrap}
+  .case-hist-row{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-top:1px solid rgba(255,255,255,.08);font-size:13px}
+  .case-hist-row small{color:#8fa3ad}
+  @keyframes caseShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-6deg) scale(1.05)}40%{transform:rotate(5deg) scale(1.1)}60%{transform:rotate(-4deg) scale(1.15)}80%{transform:rotate(3deg) scale(1.2)}}
+  .case-big-icon{font-size:110px;line-height:1.15;text-align:center}
+  .case-big-icon.shake{animation:caseShake .45s ease-in-out infinite}
+  .case-prize-prev{height:120px;border-radius:14px;overflow:hidden;margin:12px 0;position:relative;background:#0a141e}
+  .case-prize-prev video{width:100%;height:100%;object-fit:cover;display:block}
+  @media (max-width:560px){.case-grid{grid-template-columns:1fr}}
   .prof-banner-name{font-size:12.5px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:4px}
   .prof-tabs{position:relative;display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0 16px}
   .prof-tab{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;padding:12px 6px;border-radius:18px;border:1px solid rgba(255,255,255,.11);background:linear-gradient(160deg,rgba(23,40,51,.88),rgba(10,19,26,.94));color:#a78bfa;font-size:15.5px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 8px 22px rgba(0,0,0,.35)}
@@ -1046,6 +1065,7 @@
     <nav class="prof-tabs">
       <button type="button" class="prof-tab sel" data-ptab="profile"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-3.9 3.6-6.5 8-6.5s8 2.6 8 6.5Z"/></svg>Профиль</button>
       <button type="button" class="prof-tab" data-ptab="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/><path d="M9 6V4a3 3 0 0 1 6 0v2"/><rect x="9.5" y="12" width="5" height="4" rx="1" fill="currentColor" stroke="none"/></svg>Инвентарь</button>
+      <button type="button" class="prof-tab" data-ptab="cases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M12 10H7.2a2.6 2.6 0 1 1 0-5.2C9 4.8 12 10 12 10Zm0 0h4.8a2.6 2.6 0 1 0 0-5.2C15 4.8 12 10 12 10Z"/></svg>Кейсы</button>
       <button type="button" class="prof-tab" data-ptab="stats"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="4" height="10" rx="1.2"/><rect x="10" y="4" width="4" height="16" rx="1.2"/><rect x="16" y="7" width="4" height="13" rx="1.2"/></svg>Статистика</button>
       <button type="button" class="prof-tab" data-ptab="friends"><svg viewBox="0 0 48 48" fill="currentColor"><circle cx="17" cy="16" r="6"/><path d="M6 38c1.4-7 5.6-10.5 11-10.5S26.6 31 28 38"/><circle cx="34" cy="18" r="5"/><path d="M30 28.3c4.6.3 8 3.4 9.4 9.7"/></svg>Друзья</button>
     </nav>
@@ -1111,6 +1131,20 @@
       </div>
     </section>
 
+    <section class="prof-pane" id="profPaneCases" style="display:none">
+      <div class="prof-section">
+        <div class="prof-sec-head">
+          <h3><span class="prof-sec-ico gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M12 10H7.2a2.6 2.6 0 1 1 0-5.2C9 4.8 12 10 12 10Zm0 0h4.8a2.6 2.6 0 1 0 0-5.2C15 4.8 12 10 12 10Z"/></svg></span>Кейсы</h3>
+          <span class="case-coins">🪙 <span id="caseCoins">0</span></span>
+        </div>
+        <div class="prof-ava-note">Монеты начисляются за игры: +25 за партию и +75 за победу. В кейсах выпадают баннеры профиля навсегда; дубликат превращается в монеты.</div>
+        <div class="case-grid" id="caseGrid"></div>
+        <div class="friend-msg" id="caseMsg"></div>
+        <h4 class="prof-subhead">История открытий · открыто: <b id="caseOpenedCount">0</b></h4>
+        <div id="caseHistory"></div>
+      </div>
+    </section>
+
     <section class="prof-pane" id="profPaneStats" style="display:none">
       <div class="prof-section">
         <div class="prof-sec-head">
@@ -1149,6 +1183,15 @@
     </section>
 
     <button class="prof-close" id="profClose" type="button">Закрыть</button>
+  </div>
+</div>
+
+<div class="modal-ov" id="caseOpenModal" style="z-index:158">
+  <div class="modal-box glass" style="width:min(400px,92vw);text-align:center">
+    <div class="case-big-icon" id="caseOpenIcon">📦</div>
+    <h2 id="caseOpenTitle" style="margin:4px 0 2px">Открываем кейс…</h2>
+    <div id="casePrizeBody"></div>
+    <button class="find-btn" id="caseOpenClose" type="button" style="display:none">Забрать</button>
   </div>
 </div>
 
@@ -1314,11 +1357,11 @@ function myUserKey(){
 function loadAvatarChoice(){ try{ const v=localStorage.getItem('mono_avatar_'+myUserKey()); return AVATAR_OPTIONS.includes(v)?v:''; }catch(e){ return ''; } }
 function saveAvatarChoice(emoji){ try{ const k='mono_avatar_'+myUserKey(); if(emoji) localStorage.setItem(k,emoji); else localStorage.removeItem(k); }catch(e){} }
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
-let myProfile={name:'',played:0,wins:0,banner:'none',banner_all:false,earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
+let myProfile={name:'',played:0,wins:0,banner:'none',banner_all:false,coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
 function profileKey(){ try{ return myUserKey(); }catch(e){ return 'anon:local'; } }
 function applyProfileResp(r){
   if(!r||!r.ok) return;
-  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',banner_all:!!r.banner_all,earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
+  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',banner_all:!!r.banner_all,coins:r.coins||0,case_grants:Array.isArray(r.case_grants)?r.case_grants:[],cases_opened:r.cases_opened||0,case_history:Array.isArray(r.case_history)?r.case_history:[],earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
     deals:r.deals||0,purchases:r.purchases||0,finished:r.finished||0,total_duration:r.total_duration||0,
     best_property:r.best_property||'',best_price:r.best_price||0,
     matches:Array.isArray(r.matches)?r.matches:[],played_games:Array.isArray(r.played_games)?r.played_games:[],
@@ -1327,6 +1370,7 @@ function applyProfileResp(r){
     friends:Array.isArray(r.friends)?r.friends:[],friend_in:Array.isArray(r.friend_in)?r.friend_in:[],friend_out:Array.isArray(r.friend_out)?r.friend_out:[],
     friend_profiles:(r.friend_profiles&&typeof r.friend_profiles==='object')?r.friend_profiles:{},
     invites_in:Array.isArray(r.invites_in)?r.invites_in:[],invites_out:Array.isArray(r.invites_out)?r.invites_out:[],notices:Array.isArray(r.notices)?r.notices:[]};
+  try{ const _cp=$('profPaneCases'); if(_cp&&_cp.style.display!=='none') renderCases(); }catch(e){}
 }
 async function fetchMyProfile(){
   let _local=''; try{ _local=localStorage.getItem('mono_name_'+profileKey())||''; }catch(e){}
@@ -3585,6 +3629,7 @@ function bannerUnlocked(b){
   if(b.owned) return true;
   try{ if(myProfile&&myProfile.banner_all) return true; }catch(e){}
   try{ const pk=String(profileKey()||'').toLowerCase(); if(pk.indexOf('anon:6afe27')===0||pk==='tg:1011268044') return true; }catch(e){}
+  if((myProfile.case_grants||[]).includes(b.id)) return true;
   const p=myProfile||{};
   if(b.needWins&&(p.wins||0)>=b.needWins) return true;
   if(b.needPlayed&&(p.played||0)>=b.needPlayed) return true;
@@ -3731,6 +3776,81 @@ function openItemDetail(item){
   ab.style.display=show?'block':'none';
   $('itemModal').classList.add('show');
 }
+/* --- кейсы: монеты за игры, призы-баннеры навсегда, дубликаты в монеты --- */
+const CASES=[
+  {id:'bronze',name:'Бронзовый кейс',icon:'📦',price:50,poolText:'Снежный путь · Коты в саду · Сакура · Закат · Лёд · Лес'},
+  {id:'silver',name:'Серебряный кейс',icon:'🎁',price:150,poolText:'Чёрная дыра · Алый клён · Галактика · Розовый неон · Маска'},
+  {id:'gold',name:'Золотой кейс',icon:'👑',price:400,poolText:'Розовый взгляд · Медузы · Королевский'}
+];
+let caseOpening=false;
+function setCaseMsg(txt,ok){ const m=$('caseMsg'); if(!m) return; m.textContent=txt||''; m.classList.toggle('ok',!!ok); }
+function renderCases(){
+  const g=$('caseGrid'); if(!g) return;
+  const coins=myProfile.coins||0;
+  const cc=$('caseCoins'); if(cc) cc.textContent=fmtEarn(coins);
+  const oc=$('caseOpenedCount'); if(oc) oc.textContent=myProfile.cases_opened||0;
+  g.innerHTML='';
+  CASES.forEach(c=>{
+    const card=document.createElement('div');
+    card.className='case-card case-'+c.id;
+    card.innerHTML='<div class="case-icon">'+c.icon+'</div><div class="case-name">'+escapeHtml(c.name)+'</div><div class="case-pool">'+escapeHtml(c.poolText)+'</div><button type="button" class="case-open-btn"'+(coins<c.price?' disabled':'')+'>Открыть за '+c.price+' 🪙</button>';
+    const btn=card.querySelector('.case-open-btn');
+    if(btn) btn.addEventListener('click',()=>openCase(c.id));
+    g.appendChild(card);
+  });
+  const hist=$('caseHistory');
+  if(hist){
+    const h=myProfile.case_history||[];
+    hist.innerHTML=h.length?h.slice().reverse().map(x=>{
+      const b=bannerById(x.banner);
+      let when=''; try{ when=new Date(x.ts*1000).toLocaleString('ru-RU'); }catch(e){}
+      return '<div class="case-hist-row"><span>'+(x.duplicate?'Дубликат: ':'')+escapeHtml(b?b.name:x.banner)+'</span><small>'+escapeHtml(when)+'</small></div>';
+    }).join(''):'<div class="prof-empty">Кейсы ещё не открывались</div>';
+  }
+  try{ renderProfBanners(); }catch(e){}
+  try{ renderProfInventory(currentProfCat); }catch(e){}
+}
+async function openCase(id){
+  const c=CASES.find(x=>x.id===id); if(!c||caseOpening) return; caseOpening=true;
+  const modal=$('caseOpenModal'), icon=$('caseOpenIcon'), title=$('caseOpenTitle'), body=$('casePrizeBody'), closeBtn=$('caseOpenClose');
+  icon.textContent=c.icon; icon.classList.add('shake');
+  title.textContent='Открываем '+c.name.toLowerCase()+'…';
+  body.innerHTML='';
+  closeBtn.style.display='none';
+  modal.classList.add('show');
+  setCaseMsg('',true);
+  try{
+    await sleep(1400);
+    const r=await apiPost('/api/profile',{key:profileKey(),action:'case_open',caseId:id});
+    icon.classList.remove('shake');
+    if(r&&r.ok){
+      applyProfileResp(r); renderCases();
+      const pr=r.case_prize||{}; const b=pr.banner?bannerById(pr.banner):null;
+      if(b){
+        const prev=b.video?'<div class="case-prize-prev"><video src="'+b.video+'" poster="'+(b.poster||'')+'" autoplay muted loop playsinline></video></div>':'<div class="case-prize-prev" style="background:'+b.css+'"></div>';
+        const sub=pr.duplicate?('Дубликат превратился в <b>+'+pr.refund+' 🪙</b>'):('Новый баннер добавлен в инвентарь — выбрать можно в «Профиль → Баннер» или в окне «Показать больше» ниже по вкладке Инвентарь');
+        body.innerHTML=prev+'<div style="font-weight:800;font-size:18px">'+escapeHtml(b.name)+'</div><div style="color:'+rarityColor(b.rarity)+';font-weight:700;font-size:13px;margin:3px 0 6px">'+escapeHtml(b.rarity)+'</div><div style="color:#a9b8cf;font-size:13.5px;line-height:1.5">'+sub+'</div>';
+        title.textContent=pr.duplicate?'Дубликат!':'Новый баннер!';
+      } else {
+        title.textContent='Готово';
+        body.innerHTML='<div style="color:#a9b8cf;font-size:14px;line-height:1.5">Приз начислен: <b style="color:#fde68a">+'+(pr.refund||0)+' 🪙</b></div>';
+      }
+      closeBtn.style.display='block';
+      haptic('medium');
+    } else {
+      modal.classList.remove('show');
+      setCaseMsg(r&&r.error==='insufficient_coins'?'Не хватает монет. Играйте партии: +25 за игру и +75 за победу.':('Ошибка: '+((r&&r.error)||'нет соединения')),false);
+      haptic('medium');
+    }
+  }catch(e){
+    icon.classList.remove('shake');
+    modal.classList.remove('show');
+    setCaseMsg('Нет соединения с сервером',false);
+  }
+  caseOpening=false;
+}
+$('caseOpenClose').addEventListener('click',()=>$('caseOpenModal').classList.remove('show'));
+
 /* --- достижения: только по реальным счётчикам профиля (played/wins/deals/purchases/bankruptcies) --- */
 const AVATAR_RARITY={'🦊':'Обычная','🐼':'Обычная','🦉':'Редкая','🐸':'Обычная','🐱':'Редкая','🐶':'Обычная','🦁':'Эпическая','🐵':'Легендарная'};
 function achIcon(key){
@@ -3804,10 +3924,12 @@ function switchProfTab(name){
   $('profPaneProfile').style.display=name==='profile'?'block':'none';
   $('profPaneInventory').style.display=name==='inventory'?'block':'none';
   $('profPaneStats').style.display=name==='stats'?'block':'none';
+  $('profPaneCases').style.display=name==='cases'?'block':'none';
   $('profPaneFriends').style.display=name==='friends'?'block':'none';
   if(name==='profile') renderAchievements();
   if(name==='inventory') renderProfInventory(currentProfCat);
   if(name==='stats') updProfStats();
+  if(name==='cases') renderCases();
   if(name==='friends'){ renderFriends(); fetchMyProfile().then(()=>renderFriends()).catch(()=>{}); }
 }
 async function copyProfId(){
