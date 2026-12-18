@@ -3840,7 +3840,7 @@ function renderCases(){
     hist.innerHTML=h.length?h.slice().reverse().map(x=>{
       const b=bannerById(x.banner);
       let when=''; try{ when=new Date(x.ts*1000).toLocaleString('ru-RU'); }catch(e){}
-      return '<div class="case-hist-row"><span>'+(x.duplicate?'Дубликат: ':'')+escapeHtml(b?b.name:x.banner)+'</span><small>'+escapeHtml(when)+'</small></div>';
+      return '<div class="case-hist-row"><span style="color:'+(b?rarityColor(b.rarity):'#dbe7f5')+';font-weight:700">'+(x.duplicate?'Дубликат: ':'')+escapeHtml(b?b.name:x.banner)+'</span><small>'+escapeHtml(when)+'</small></div>';
     }).join(''):'<div class="prof-empty">Кейсы ещё не открывались</div>';
   }
   try{ renderProfBanners(); }catch(e){}
