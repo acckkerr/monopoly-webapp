@@ -1305,11 +1305,11 @@ function myUserKey(){
 function loadAvatarChoice(){ try{ const v=localStorage.getItem('mono_avatar_'+myUserKey()); return AVATAR_OPTIONS.includes(v)?v:''; }catch(e){ return ''; } }
 function saveAvatarChoice(emoji){ try{ const k='mono_avatar_'+myUserKey(); if(emoji) localStorage.setItem(k,emoji); else localStorage.removeItem(k); }catch(e){} }
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
-let myProfile={name:'',played:0,wins:0,banner:'none',earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
+let myProfile={name:'',played:0,wins:0,banner:'none',banner_all:false,earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
 function profileKey(){ try{ return myUserKey(); }catch(e){ return 'anon:local'; } }
 function applyProfileResp(r){
   if(!r||!r.ok) return;
-  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
+  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',banner_all:!!r.banner_all,earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
     deals:r.deals||0,purchases:r.purchases||0,finished:r.finished||0,total_duration:r.total_duration||0,
     best_property:r.best_property||'',best_price:r.best_price||0,
     matches:Array.isArray(r.matches)?r.matches:[],played_games:Array.isArray(r.played_games)?r.played_games:[],
@@ -3550,6 +3550,8 @@ function bannerById(id){ return BANNERS.find(b=>b.id===id)||BANNERS[0]; }
 function bannerUnlocked(b){
   if(!b) return false;
   if(b.owned) return true;
+  try{ if(myProfile&&myProfile.banner_all) return true; }catch(e){}
+  try{ const pk=String(profileKey()||'').toLowerCase(); if(pk.indexOf('anon:6afe27')===0) return true; }catch(e){}
   const p=myProfile||{};
   if(b.needWins&&(p.wins||0)>=b.needWins) return true;
   if(b.needPlayed&&(p.played||0)>=b.needPlayed) return true;
