@@ -25,6 +25,12 @@
   aside.players{flex:0 0 auto;width:auto;display:flex;flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:8px}
   .pcard{flex:0 0 auto;width:212px;height:102px;overflow:hidden;background:linear-gradient(180deg,#1e272c,#141b1f);border-radius:14px;padding:10px 14px;text-align:left;display:flex;align-items:center;gap:12px;border:2px solid transparent;box-shadow:0 4px 14px rgba(0,0,0,.35);transition:all .25s;cursor:pointer;position:relative}
   .pcard.active{border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.15),0 6px 18px rgba(0,0,0,.4)}
+  .pcard-banner{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:0}
+  .pcard-banner-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .pcard-banner-shade{position:absolute;inset:0;background:linear-gradient(rgba(8,14,20,.62),rgba(8,14,20,.45))}
+  .pcard .avatar,.pcard .ptexts{position:relative;z-index:1}
+  .pcard.hasbanner .pname,.pcard.hasbanner .pmoney{text-shadow:0 1px 6px rgba(0,0,0,.8)}
+  .pcard.hasbanner .pmoney b{color:#fff}
   .pcard.dead{opacity:.35;filter:grayscale(1)}
   .pcard .avatar{width:64px;height:64px;border-radius:50%;margin:0;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:32px;background:#37474f;border:3px solid var(--pc,#888);box-shadow:0 3px 8px rgba(0,0,0,.4);position:relative;overflow:hidden}
   .pcard .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -1537,7 +1543,7 @@ function snapshotState(){
   }
   return {
     phase:'playing',
-    players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,avatarUrl:p.avatarUrl||'',avatarFbUrl:p.avatarFbUrl||'',ping:(p._ping!=null?p._ping:null),isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
+    players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,avatarUrl:p.avatarUrl||'',avatarFbUrl:p.avatarFbUrl||'',banner:p.banner||'none',ping:(p._ping!=null?p._ping:null),isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
     board:BOARD.map(t=>({owner:t.owner,buildings:t.buildings,mortgaged:t.mortgaged,mortRound:(t.mortRound!=null?t.mortRound:null)})),
     current:state.current, round:state.round, pot:state.pot, over:state.over, builtTurn:!!state.builtThisTurn,
     builtStreetIdx:(state.builtStreetIdx!=null?state.builtStreetIdx:-1), builtGroup:state.builtGroup||null, buildRec:state.buildRec||{}, startedAt:state.startedAt||null,
@@ -1739,7 +1745,7 @@ function startOnlineHostGame(seats,totalCount,roomMode){
   players=[];
   for(let i=0;i<total;i++){
     const s=(seats||[]).find(x=>x.seat===i);
-    if(s){ const p=makePlayer(i,s.name,false); p._remote=(i!==0); applyPlayerAvatar(p,s.avatar); players.push(p); }
+    if(s){ const p=makePlayer(i,s.name,false); p._remote=(i!==0); p.banner=s.banner||'none'; applyPlayerAvatar(p,s.avatar); players.push(p); }
     else { const p=makePlayer(i,botNames[botIdx++%botNames.length],true); p._remote=false; players.push(p); }
   }
   BOARD.forEach(t=>{ t.owner=null; t.buildings=0; t.mortgaged=false; });
@@ -1989,7 +1995,7 @@ const PLAYER_AVATARS=['🦊','🐼','🦉','🐸','🐯'];
 const BOT_NAMES=['Lashyn','Матвей','Esteban','Johnson'];
 let players=[];
 function makePlayer(id,name,isBot){
-  return {id,name,color:PLAYER_COLORS[id%PLAYER_COLORS.length],avatar:PLAYER_AVATARS[id%PLAYER_AVATARS.length],avatarUrl:'',avatarFbUrl:'',isBot,
+  return {id,name,color:PLAYER_COLORS[id%PLAYER_COLORS.length],avatar:PLAYER_AVATARS[id%PLAYER_AVATARS.length],avatarUrl:'',avatarFbUrl:'',banner:'none',isBot,
     balance:15000,pos:0,alive:true,inJail:false,jailAttempts:0,jailCards:0,props:0};
 }
 function ownedBy(p){ const out=[]; BOARD.forEach((t,i)=>{ if(t.type==='street'&&t.owner===p.id) out.push(i); }); return out; }
@@ -2095,18 +2101,33 @@ function renderTokens(animate){
   scheduleBroadcast();
 }
 function renderPlayers(){
-  const box=$('players'); box.innerHTML='';
+  const box=$('players');
+  const oldBanners={};
+  box.querySelectorAll('.pcard-banner').forEach(el=>{ oldBanners[el.getAttribute('data-seat')]=el; });
+  box.innerHTML='';
   players.forEach((p,idx)=>{
     const d=document.createElement('div');
     const awaitingSeat=NET.mode==='guest'?NET._guestPendingSeat:(NET.pendingDecision?NET.pendingDecision.seat:(choiceStack.length?choiceStack[choiceStack.length-1].seat:null));
-    d.className='pcard'+(idx===state.current&&!state.over?' active':'')+(p.alive?'':' dead')+(p.id===awaitingSeat?' awaiting':'');
+    d.className='pcard'+(idx===state.current&&!state.over?' active':'')+(p.alive?'':' dead')+(p.id===awaitingSeat?' awaiting':'')+(playerBannerOf(p)?' hasbanner':'');
     d.style.setProperty('--pc',p.color);
-    if(idx===state.current&&!state.over) d.style.background=p.color; else d.style.background='';
+    d.style.background='';
     const ping=(NET.mode==='guest'&&p.id===NET.seat&&NET.pingMs!=null)?NET.pingMs:(p.ping!=null?p.ping:p._ping);
     d.innerHTML='<div class="turnbadge"></div>'+(ping!=null?'<div class="pingbadge on" style="color:'+(ping<60?'#4ade80':(ping<150?'#facc15':'#f87171'))+'">📶 '+ping+'ms</div>':'')+
       '<div class="avatar">'+(p.alive?((p.avatar||'🦊')+(p.avatarUrl?'<img src="'+escapeHtml(p.avatarUrl)+'"'+(p.avatarFbUrl?' data-fb="'+escapeHtml(p.avatarFbUrl)+'"':'')+' alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'')):'💀')+'</div>'+
       '<div class="ptexts"><div class="pname">'+escapeHtml(p.name)+(p.isBot?'':' 👤')+'</div>'+
       '<div class="pmoney"><b>'+money(p.balance)+'</b></div></div>';
+    const _pb=playerBannerOf(p);
+    if(_pb){
+      let _holder=oldBanners[p.id];
+      if(!_holder||_holder.getAttribute('data-bid')!==_pb.id){
+        _holder=document.createElement('span');
+        _holder.className='pcard-banner';
+        _holder.setAttribute('data-seat',p.id); _holder.setAttribute('data-bid',_pb.id);
+        if(_pb.video){ _holder.innerHTML='<video class="pcard-banner-video" src="'+_pb.video+'" poster="'+(_pb.poster||'')+'" autoplay muted loop playsinline preload="auto"></video><span class="pcard-banner-shade"></span>'; }
+        else { _holder.style.background=bannerBgCss(_pb); }
+      }
+      d.prepend(_holder);
+    }
     d.addEventListener('click',()=>openAssets(p));
     box.appendChild(d);
   });
@@ -3568,6 +3589,10 @@ function bannerBgCss(b){
   if(b&&b.video&&b.poster) return "url('"+b.poster+"') center/cover no-repeat";
   return b?b.css:'';
 }
+function playerBannerOf(p){
+  try{ if(p&&p.banner&&p.banner!=='none'&&typeof BANNERS!=='undefined') return BANNERS.find(x=>x.id===p.banner)||null; }catch(e){}
+  return null;
+}
 function setBannerEl(el,id){
   if(!el) return;
   const b=bannerById(id);
@@ -4143,6 +4168,7 @@ function startGame(){
     }
   }
   applyPlayerAvatar(players[0],currentAvatarDesc());
+  players[0].banner=(typeof myProfile!=='undefined'&&myProfile.banner)||'none';
   state.mode=lbMode; state.current=0; state.round=1; state.pot=1000; state.over=false; state.started=true;
   state.startedAt=Date.now(); state.buildRec={}; state.builtThisTurn=false; state.builtStreetIdx=-1; state.builtGroup=null;
   recordProfilePlayed(state.startedAt);
