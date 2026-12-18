@@ -548,7 +548,9 @@
   .prof-view-btn{display:none}
   @media (min-width:561px){ .prof-view-btn{display:inline-flex;align-items:center} }
   .friend-row{position:relative;overflow:hidden}
-  .friend-banner{position:absolute;inset:0;z-index:0;pointer-events:none}
+  .friend-banner{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+  .friend-banner-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+  .friend-banner-shade{position:absolute;inset:0;background:linear-gradient(rgba(4,10,16,.55),rgba(4,10,16,.55))}
   .friend-zone{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:11px;border-radius:12px;padding:5px 8px 5px 5px;max-width:100%}
   .friend-row .friend-ava,.friend-row .friend-main,.friend-row .friend-btn{position:relative;z-index:1}
   .friend-row.hasbanner .friend-name{text-shadow:0 1px 6px rgba(0,0,0,.7)}
@@ -3897,12 +3899,35 @@ function friendRowHtml(k,btnsHtml,opts){
   const avHtml=fp.avatar?avatarInnerHtml(fp.avatar):'🦊';
   const nm=fp.name||friendDisplayId(k);
   let _bs='';
-  try{ if(fp.banner&&fp.banner!=='none'){ const _b=bannerById(fp.banner); if(_b&&(_b.css||_b.video)) _bs='<span class="friend-banner" style="background:linear-gradient(rgba(4,10,16,.55),rgba(4,10,16,.55)),'+bannerBgCss(_b)+'"></span>'; } }catch(e){}
+  try{ if(fp.banner&&fp.banner!=='none'){ const _b=bannerById(fp.banner); if(_b&&_b.video){ _bs='<span class="friend-banner"><video class="friend-banner-video" data-src="'+_b.video+'" poster="'+(_b.poster||'')+'" muted loop playsinline preload="none"></video><span class="friend-banner-shade"></span></span>'; } else if(_b&&_b.css){ _bs='<span class="friend-banner" style="background:linear-gradient(rgba(4,10,16,.55),rgba(4,10,16,.55)),'+bannerBgCss(_b)+'"></span>'; } } }catch(e){}
   const _vb=(!opts||opts.viewBtn!==false)?'<button type="button" class="friend-btn prof-view-btn" data-fact="view" data-key="'+escapeHtml(k)+'">Профиль</button>':'';
   return '<div class="friend-row'+(_bs?' hasbanner':'')+'" data-pkey="'+escapeHtml(k)+'">'+_bs+'<span class="friend-ava">'+avHtml+'</span><span class="friend-main"><span class="friend-name">'+escapeHtml(nm)+'</span><small>ID: '+escapeHtml(friendDisplayId(k))+' • '+(fp.online?'<span class="friend-on"></span>':'')+escapeHtml(fmtLastSeen(fp.last_seen,fp.online))+'</small></span>'+_vb+btnsHtml+'</div>';
 }
+let friendBannerObserver=null;
+function observeFriendBanners(){
+  const vids=document.querySelectorAll('#friendList video.friend-banner-video');
+  if(!vids.length) return;
+  try{
+    if(!friendBannerObserver){
+      friendBannerObserver=new IntersectionObserver(entries=>{
+        entries.forEach(en=>{
+          const v=en.target;
+          if(en.isIntersecting){
+            if(!v.getAttribute('src')) v.src=v.getAttribute('data-src');
+            const pr=v.play(); if(pr&&pr.catch) pr.catch(()=>{});
+          } else { v.pause(); }
+        });
+      },{threshold:0.05});
+    }
+    vids.forEach(v=>friendBannerObserver.observe(v));
+  }catch(e){}
+}
 function renderFriends(){
   const list=$('friendList'); if(!list) return;
+  const _fsig=JSON.stringify([myProfile.friends||[],myProfile.friend_in||[],myProfile.friend_out||[],myProfile.invites_in||[],myProfile.friend_profiles||{}]);
+  if(list._friendSig===_fsig){ observeFriendBanners(); return; }
+  list._friendSig=_fsig;
+  if(friendBannerObserver) friendBannerObserver.disconnect();
   const inc=myProfile.friend_in||[], out=myProfile.friend_out||[], fr=myProfile.friends||[];
   let html='';
   const invs=myProfile.invites_in||[];
@@ -3924,6 +3949,7 @@ function renderFriends(){
   }
   if(!html) html='<div class="prof-empty">Друзей пока нет. Добавьте игрока по его ID из Telegram.</div>';
   list.innerHTML=html;
+  observeFriendBanners();
 }
 async function friendAction(action,target,extra){
   const payload={key:profileKey(),action:action,target:target};
