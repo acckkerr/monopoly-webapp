@@ -3912,9 +3912,11 @@ async function openCase(id){
   try{
     await sleep(60);
     const wrapW=reelWrap.clientWidth||320;
-    const cardW=104;
-    const jitter=Math.floor((Math.random()*40)-20);
-    const finalX=-(PRIZE_IDX*cardW+48-wrapW/2+jitter);
+    const _c0=reel.children[0], _c1=reel.children[1], _slot=reel.children[PRIZE_IDX];
+    const cardW=(_c0&&_c1)?(_c1.offsetLeft-_c0.offsetLeft):104;
+    const targetCenter=(_slot?_slot.offsetLeft:PRIZE_IDX*cardW)+((_slot?_slot.offsetWidth:96)/2);
+    const jitter=Math.floor((Math.random()*28)-14);
+    const finalX=wrapW/2-targetCenter+jitter;
     reel.style.transition='none';
     reel.style.transform='translateX(0)';
     void reel.offsetWidth;
@@ -3923,6 +3925,8 @@ async function openCase(id){
     spinDone=sleep(5750);
     const r=await apiPromise;
     if(!r||!r.ok){ reel.style.transition='none'; reel.style.transform='translateX(0)'; throw {caseError:true,r:r}; }
+    { const _pr=r.case_prize||{}; const _pb=_pr.banner?bannerById(_pr.banner):null; const _pslot=reel.children[PRIZE_IDX];
+      if(_pslot&&_pb){ _pslot.innerHTML=(_pb.video?'<img src="'+_pb.poster+'" alt="">':'<div class="case-reel-grad" style="background:'+_pb.css+'"></div>')+'<div class="case-reel-name">'+escapeHtml(_pb.name)+'</div>'; _pslot.style.borderBottomColor=rarityColor(_pb.rarity); } }
     await spinDone;
     icon.style.display='';
     if(r&&r.ok){
