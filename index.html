@@ -1170,7 +1170,7 @@
           <h3><span class="prof-sec-ico gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M12 10H7.2a2.6 2.6 0 1 1 0-5.2C9 4.8 12 10 12 10Zm0 0h4.8a2.6 2.6 0 1 0 0-5.2C15 4.8 12 10 12 10Z"/></svg></span>Кейсы</h3>
           <span class="case-coins">🪙 <span id="caseCoins">0</span></span>
         </div>
-        <div class="prof-ava-note">Монеты начисляются за игры: +25 за партию и +75 за победу. В кейсах выпадают баннеры профиля навсегда; если выпал уже имеющийся баннер, монеты за дубликат не начисляются.</div>
+        <div class="prof-ava-note">Монеты начисляются за игры: +25 за партию и +75 за победу. В кейсах выпадают баннеры профиля навсегда; дубликат превращается в монеты.</div>
         <div class="case-grid" id="caseGrid"></div>
         <div class="friend-msg" id="caseMsg"></div>
         <h4 class="prof-subhead">История открытий · открыто: <b id="caseOpenedCount">0</b></h4>
@@ -3937,7 +3937,7 @@ async function openCase(id){
       const pr=r.case_prize||{}; const b=pr.banner?bannerById(pr.banner):null;
       if(b){
         const prev=b.video?'<div class="case-prize-prev"><video src="'+b.video+'" poster="'+(b.poster||'')+'" autoplay muted loop playsinline></video></div>':'<div class="case-prize-prev" style="background:'+b.css+'"></div>';
-        const sub=pr.duplicate?('Этот баннер у вас уже есть — монеты за дубликат не начисляются'):('Новый баннер добавлен в инвентарь — выбрать можно в «Профиль → Баннер» или в окне «Показать больше» ниже по вкладке Инвентарь');
+        const sub=pr.duplicate?('Дубликат превратился в <b>+'+pr.refund+' 🪙</b>'):('Новый баннер добавлен в инвентарь — выбрать можно в «Профиль → Баннер» или в окне «Показать больше» ниже по вкладке Инвентарь');
         const slot=reel.children[PRIZE_IDX];
         if(slot){ slot.innerHTML=(b.video?'<img src="'+b.poster+'" alt="">':'<div class="case-reel-grad" style="background:'+b.css+'"></div>')+'<div class="case-reel-name">'+escapeHtml(b.name)+'</div>'; slot.style.borderBottomColor=rarityColor(b.rarity); slot.classList.add('win'); }
         const _det=document.createElement('div');
