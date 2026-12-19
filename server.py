@@ -284,6 +284,55 @@ def cache_avatar_photo(tg_id, url):
         return ""
 
 
+def _bot_token():
+    t = (os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("BOT_TOKEN") or "").strip()
+    if t:
+        return t
+    try:
+        with open(os.path.join(BASE_DIR, "token.txt"), encoding="utf-8") as f:
+            return f.read().strip()
+    except Exception:
+        return ""
+
+
+def fetch_tg_photo_binding(tg_id):
+    tok = _bot_token()
+    if not tok:
+        return None
+    try:
+        req = urllib.request.Request(
+            "https://api.telegram.org/bot%s/getUserProfilePhotos?user_id=%s&limit=1" % (tok, tg_id),
+            headers={"User-Agent": "MonopolyServer/1.0"})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            data = json.loads(r.read().decode("utf-8"))
+        photos = ((data or {}).get("result") or {}).get("photos") or []
+        if not photos or not photos[0]:
+            return None
+        file_id = photos[0][-1].get("file_id")
+        if not file_id:
+            return None
+        req2 = urllib.request.Request(
+            "https://api.telegram.org/bot%s/getFile?file_id=%s" % (tok, file_id),
+            headers={"User-Agent": "MonopolyServer/1.0"})
+        with urllib.request.urlopen(req2, timeout=8) as r2:
+            fdata = json.loads(r2.read().decode("utf-8"))
+        file_path = ((fdata or {}).get("result") or {}).get("file_path")
+        if not file_path:
+            return None
+        try:
+            os.remove(os.path.join(AVATAR_CACHE_DIR, tg_id + ".img"))
+        except Exception:
+            pass
+        ct = cache_avatar_photo(tg_id, "https://api.telegram.org/file/bot%s/%s" % (tok, file_path))
+        if not ct:
+            return None
+        avatars[tg_id] = {"kind": "photo", "photo_url": "", "content_type": ct, "updated": int(time.time())}
+        save_avatars()
+        return photo_desc(tg_id)
+    except Exception:
+        return None
+
+
 def photo_desc(tg_id, fallback=""):
     d = {"kind": "photo", "tg_id": tg_id, "url": "/api/avatar/" + tg_id}
     if fallback:
@@ -306,8 +355,12 @@ def binding_to_desc(binding, tg_id):
         e = sanitize_emoji(binding.get("emoji"))
         if e:
             return {"kind": "emoji", "emoji": e, "explicit": True}
-    if binding.get("kind") == "photo" and sanitize_photo_url(binding.get("photo_url")):
-        return photo_desc(tg_id, sanitize_photo_url(binding.get("photo_url")))
+    if binding.get("kind") == "photo":
+        _u = sanitize_photo_url(binding.get("photo_url"))
+        if _u:
+            return photo_desc(tg_id, _u)
+        if os.path.exists(os.path.join(AVATAR_CACHE_DIR, tg_id + ".img")):
+            return photo_desc(tg_id)
     return None
 
 
@@ -670,6 +723,11 @@ class Handler(BaseHTTPRequestHandler):
             kind = str(data.get("avatar_kind") or data.get("kind") or "")
             emoji = sanitize_emoji(data.get("emoji") or data.get("avatar_emoji"))
             photo = sanitize_photo_url(data.get("photo_url"))
+            if kind == "fetch_photo":
+                _desc = fetch_tg_photo_binding(tg_id) or binding_to_desc(avatars.get(tg_id), tg_id)
+                if _desc:
+                    return self.send_json({"ok": True, "avatar": _desc})
+                return self.send_json({"error": "no_photo"}, 404)
             if kind == "emoji" and emoji:
                 avatars[tg_id] = {"kind": "emoji", "emoji": emoji, "updated": int(time.time())}
                 save_avatars()
@@ -710,8 +768,6 @@ class Handler(BaseHTTPRequestHandler):
                         prof["coins"] = int(prof.get("coins") or 0) + 100000
                         prof[_flag] = True
                 _case_prize = None
-                _merge_result = None
-                _linked_tg = None
                 _now_inv = int(time.time())
                 for _f in ("invites_in", "invites_out"):
                     _v = prof.get(_f)
@@ -719,109 +775,7 @@ class Handler(BaseHTTPRequestHandler):
                         prof[_f] = [x for x in _v if isinstance(x, dict) and _now_inv - int(x.get("ts") or 0) <= 600]
                 if action == "invites_poll":
                     return self.send_json({"ok": True, "invites_in": prof.get("invites_in") or [], "invites_out": prof.get("invites_out") or [], "notices": prof.get("notices") or []})
-                def _do_merge(prof, key, _from):
-                    _src = profiles.get(_from)
-                    if _src and _from not in (prof.get("merged_anons") or []):
-                        for _f in ("played", "wins", "earnings", "bankruptcies", "deals", "purchases", "finished", "total_duration", "coins", "cases_opened"):
-                            prof[_f] = int(prof.get(_f) or 0) + int(_src.get(_f) or 0)
-                        for _f in ("played_games", "win_games", "bankrupt_games", "deal_games", "buy_games", "case_grants"):
-                            _merged = list(prof.get(_f) or [])
-                            for _x in (_src.get(_f) or []):
-                                if _x not in _merged:
-                                    _merged.append(_x)
-                            prof[_f] = _merged[-300:]
-                        _mm = list(prof.get("matches") or [])
-                        _seen = {x.get("g") for x in _mm if isinstance(x, dict)}
-                        for _x in (_src.get("matches") or []):
-                            if isinstance(_x, dict) and _x.get("g") not in _seen:
-                                _mm.append(_x); _seen.add(_x.get("g"))
-                        prof["matches"] = _mm[-50:]
-                        _hh = list(prof.get("case_history") or []) + list(_src.get("case_history") or [])
-                        _hh.sort(key=lambda x: (x.get("ts") or 0) if isinstance(x, dict) else 0)
-                        prof["case_history"] = _hh[-50:]
-                        if int(_src.get("best_price") or 0) > int(prof.get("best_price") or 0):
-                            prof["best_price"] = _src.get("best_price")
-                            prof["best_property"] = _src.get("best_property") or ""
-                        if not prof.get("name") and _src.get("name"):
-                            prof["name"] = _src.get("name")
-                        if (not prof.get("banner") or prof.get("banner") == "none") and _src.get("banner"):
-                            prof["banner"] = _src.get("banner")
-                        prof["banner_all"] = bool(prof.get("banner_all") or _src.get("banner_all"))
-
-                        def _remap(_lst):
-                            _out = []
-                            for _x in _lst or []:
-                                _y = key if _x == _from else _x
-                                if _y != key and _y not in _out:
-                                    _out.append(_y)
-                            return _out
-
-                        _mirror = {"friends": "friends", "friend_in": "friend_out", "friend_out": "friend_in"}
-                        for _f in ("friends", "friend_in", "friend_out"):
-                            prof[_f] = _remap(list(prof.get(_f) or []) + list(_src.get(_f) or []))
-                            for _rel in (_src.get(_f) or []):
-                                if _rel == key:
-                                    continue
-                                _cp = profiles.get(_rel)
-                                if not _cp:
-                                    continue
-                                _mf = _mirror[_f]
-                                _lst = _cp.get(_mf) or []
-                                _new = []
-                                for _x in _lst:
-                                    _y = key if _x == _from else _x
-                                    if _y != key and _y not in _new:
-                                        _new.append(_y)
-                                if _from in _lst and key not in _new:
-                                    _new.append(key)
-                                _cp[_mf] = _new[-300:]
-                                profiles[_rel] = _cp
-                        for _f in ("invites_in", "invites_out", "notices"):
-                            _merged = list(prof.get(_f) or [])
-                            _ids = {x.get("id") for x in _merged if isinstance(x, dict)}
-                            for _x in (_src.get(_f) or []):
-                                if isinstance(_x, dict) and _x.get("id") not in _ids:
-                                    _merged.append(_x); _ids.add(_x.get("id"))
-                            prof[_f] = _merged[-20:]
-                        _ma = prof.get("merged_anons") or []
-                        if _from not in _ma:
-                            _ma.append(_from)
-                        prof["merged_anons"] = _ma[-20:]
-                        del profiles[_from]
-                        return True
-                    else:
-                        return False
-                if action == "merge_anon":
-                    _from = sanitize_profile_key(data.get("fromKey"))
-                    if not _from or not _from.startswith("anon:") or _from == key or not key.startswith("tg:"):
-                        return self.send_json({"error": "bad_merge"}, 400)
-                    _merged_ok = _do_merge(prof, key, _from)
-                    _merge_result = {"mergedFrom": _from if _merged_ok else None}
-                elif action == "link_code_create":
-                    if not key.startswith("tg:"):
-                        return self.send_json({"error": "not_tg"}, 400)
-                    _code = "%06d" % random.randint(0, 999999)
-                    prof["link_code"] = _code
-                    prof["link_exp"] = int(time.time()) + 600
-                elif action == "link_code_redeem":
-                    if not key.startswith("anon:"):
-                        return self.send_json({"error": "bad_link"}, 400)
-                    _code = str(data.get("code") or "").strip()
-                    _tk = None; _tprof = None
-                    for _k, _p in list(profiles.items()):
-                        if _k.startswith("tg:") and _p.get("link_code") == _code and int(_p.get("link_exp") or 0) >= int(time.time()):
-                            _tk = _k; _tprof = _p; break
-                    if not _tk:
-                        return self.send_json({"error": "bad_code"}, 400)
-                    _src_key = key
-                    _merged_ok = _do_merge(_tprof, _tk, _src_key)
-                    _tprof.pop("link_code", None); _tprof.pop("link_exp", None)
-                    profiles[_tk] = _tprof
-                    prof = _tprof
-                    key = _tk
-                    _linked_tg = _tk
-                    _merge_result = {"mergedFrom": _src_key if _merged_ok else None}
-                elif action == "name":
+                if action == "name":
                     name = str(data.get("name") or "").strip()[:24]
                     if name:
                         prof["name"] = name
@@ -1088,7 +1042,7 @@ class Handler(BaseHTTPRequestHandler):
                 profiles[key] = prof
                 save_profiles()
                 return self.send_json({"ok": True, "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
-                                       "banner": prof.get("banner") or "none", "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "merged_from": (_merge_result or {}).get("mergedFrom"), "linked_tg": _linked_tg, "link_code": prof.get("link_code") or "", "link_exp": prof.get("link_exp") or 0, "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
+                                       "banner": prof.get("banner") or "none", "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
                                        "deals": int(prof.get("deals") or 0), "purchases": int(prof.get("purchases") or 0),
                                        "finished": int(prof.get("finished") or 0), "total_duration": int(prof.get("total_duration") or 0),
                                        "best_property": str(prof.get("best_property") or "")[:40], "best_price": int(prof.get("best_price") or 0),
