@@ -1081,6 +1081,7 @@
     <label class="menu-label" for="setApi">Адрес сервера</label>
     <input class="menu-input" type="text" id="setApi" placeholder="Оставьте пустым, если игра загружена с сервера" style="padding-right:14px">
     <button class="find-btn" id="setSave" type="button" style="text-transform:none;letter-spacing:.3px">Сохранить</button>
+    <button type="button" id="logoutBtn" style="width:100%;margin-top:12px;background:rgba(220,38,38,.12);border:1px solid rgba(248,113,113,.55);color:#fca5a5;border-radius:12px;padding:12px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit">Выйти из аккаунта</button>
     <div style="text-align:center;margin-top:8px"><button class="ghost-link" id="setClose" type="button">Закрыть</button></div>
   </div>
 </div>
@@ -1494,8 +1495,21 @@ document.getElementById('firstRunRedeemBtn').addEventListener('click',async()=>{
         localStorage.setItem('mono_linked_key',r.linked_key);
         localStorage.setItem('mono_seen_choice','1');
         localStorage.setItem('mono_merged_'+r.linked_key,beforeKey);
+        localStorage.removeItem('mono_avatar_'+beforeKey);
       }catch(e){}
       applyProfileResp(r);
+      try{
+        const _pk2=profileKey();
+        $('profNameText').textContent=myProfile.name||'Игрок';
+        $('profName').value=myProfile.name||'';
+        $('profIdText').textContent=friendDisplayId(_pk2);
+        $('profBind').textContent=_pk2.indexOf('tg:')===0?'Привязано к вашему Telegram-аккаунту':'Профиль хранится на этом устройстве';
+        $('topUserName').textContent=myProfile.name||'Игрок';
+        if(profDraft){ profDraft.name=myProfile.name||''; profDraft.banner=myProfile.banner||'none'; }
+        applyBanner(myProfile.banner||'none');
+        const _av2=await bindAvatarToServer({preserve_existing:true});
+        if(_av2){ syncTopFromServerAvatar(_av2); setProfAvatar(_av2); }
+      }catch(e){}
       try{ renderSyncCodeRow(); }catch(e){}
       setFirstRunMsg('Аккаунты объединены! Теперь здесь тот же аккаунт.',true);
       haptic('medium');
@@ -3678,6 +3692,19 @@ $('profSave').addEventListener('click',async()=>{
   haptic('medium');
 });
 $('setSave').addEventListener('click',()=>{ try{ const api=($('setApi').value||'').trim(); if(api) localStorage.setItem('mono_api',api); else localStorage.removeItem('mono_api'); }catch(e){} $('settingsModal').classList.remove('show'); refreshLobbies(); });
+$('logoutBtn').addEventListener('click',()=>{
+  try{
+    const beforeKey=profileKey();
+    const deviceAnon=localStorage.getItem('mono_anon_id')||'';
+    localStorage.removeItem('mono_linked_key');
+    localStorage.removeItem('mono_seen_choice');
+    localStorage.removeItem('mono_anon_id');
+    if(beforeKey){ localStorage.removeItem('mono_avatar_'+beforeKey); localStorage.removeItem('mono_name_'+beforeKey); }
+    if(deviceAnon&&deviceAnon!==beforeKey){ localStorage.removeItem('mono_avatar_'+deviceAnon); }
+  }catch(e){}
+  try{ sessionStorage.setItem('mono_skip_intro','1'); }catch(e){}
+  location.reload();
+});
 document.querySelectorAll('#setTheme button').forEach(b=>b.addEventListener('click',()=>{ document.querySelectorAll('#setTheme button').forEach(x=>x.classList.toggle('sel',x===b)); const t=b.dataset.th; try{ localStorage.setItem('mono_theme',t); }catch(e){} applyTheme(t); haptic('medium'); }));
 /* --- выбор аватарки --- */
 function renderAvatarGrid(){
