@@ -953,6 +953,16 @@
   <div class="load-status">Начинаем игру…</div>
 </div>
 
+<div id="tgOnlyOverlay" style="display:none;position:fixed;inset:0;z-index:400;background:radial-gradient(950px 520px at 50% -60px,rgba(20,184,166,.30),transparent 62%),linear-gradient(180deg,#0c1823,#060f16 72%);align-items:center;justify-content:center;padding:20px">
+  <div class="glass" style="max-width:420px;width:100%;text-align:center;padding:28px 22px">
+    <div style="display:flex;justify-content:center;margin-bottom:6px"><img class="logo-pic" src="logo.png" alt="" style="width:84px;height:84px;object-fit:contain"></div>
+    <h2 style="margin:6px 0 8px;font-size:22px">Играть можно только через Telegram</h2>
+    <p style="color:#a9b8cf;font-size:14.5px;line-height:1.55;margin:0 0 18px">Откройте эту игру из приложения Telegram на телефоне или компьютере — тогда на всех устройствах у вас будет один и тот же аккаунт: статистика, друзья, монеты и баннеры.</p>
+    <a href="https://t.me/monopolyhellhall" target="_blank" rel="noopener" class="find-btn" style="display:flex;text-decoration:none">Открыть в Telegram</a>
+    <p style="color:#7d94a0;font-size:12px;margin:14px 0 0">Гостевой вход в браузере отключён, чтобы не было нескольких аккаунтов.</p>
+  </div>
+</div>
+
 <div id="lobby">
   <div class="menu-wrap">
     <div class="menu-top">
@@ -1396,6 +1406,7 @@ function saveAvatarChoice(emoji){ try{ const k='mono_avatar_'+myUserKey(); if(em
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
 let myProfile={name:'',played:0,wins:0,banner:'none',banner_all:false,coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
 function profileKey(){ try{ return myUserKey(); }catch(e){ return 'anon:local'; } }
+let _tgGateBlocked=false;
 function applyProfileResp(r){
   if(!r||!r.ok) return;
   myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',banner_all:!!r.banner_all,coins:r.coins||0,case_grants:Array.isArray(r.case_grants)?r.case_grants:[],cases_opened:r.cases_opened||0,case_history:Array.isArray(r.case_history)?r.case_history:[],earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
@@ -1410,6 +1421,7 @@ function applyProfileResp(r){
   try{ const _cp=$('profPaneCases'); if(_cp&&_cp.style.display!=='none') renderCases(); }catch(e){}
 }
 async function fetchMyProfile(){
+  if(_tgGateBlocked) return myProfile;
   let _local=''; try{ _local=localStorage.getItem('mono_name_'+profileKey())||''; }catch(e){}
   try{
     const r=await apiPost('/api/profile',{key:profileKey()});
@@ -4496,6 +4508,19 @@ $('lbCode').addEventListener('input',e=>{ e.target.value=e.target.value.toUpperC
 $('waitStart').addEventListener('click',async()=>{ if($('waitStart').disabled) return; try{ await apiPost('/api/hostStart',{code:NET.code,seat:NET.seat}); }catch(e){} });
 $('waitLeave').addEventListener('click',()=>exitLobby());
 $('hostLeftOk').addEventListener('click',()=>location.reload());
+function checkTelegramGate(){
+  try{
+    const ov=$('tgOnlyOverlay');
+    const u=tgUserObj();
+    let demo=false; try{ demo=new URLSearchParams(location.search).get('demo')==='1'; }catch(e){}
+    if((u&&u.id)||demo){ _tgGateBlocked=false; if(ov) ov.style.display='none'; return false; }
+    _tgGateBlocked=true;
+    if(ov) ov.style.display='flex';
+    const l=$('loader'); if(l) l.classList.add('done');
+    return true;
+  }catch(e){ return false; }
+}
+checkTelegramGate();
 const tgName=tgUserName(); if(tgName){ $('lbName').value=tgName; $('topUserName').textContent=tgName; }
 fetchMyProfile().then(p=>{ if(p&&p.name){ $('lbName').value=p.name; $('topUserName').textContent=p.name; } }).catch(()=>{});
 setInterval(()=>{ if(document.visibilityState!=='hidden') fetchMyProfile().then(()=>{ const _fp=$('profPaneFriends'); if(_fp&&_fp.style.display!=='none') renderFriends(); }).catch(()=>{}); },45000);
