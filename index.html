@@ -1117,7 +1117,6 @@
           <div><span class="prof-presence" id="profPresence"><span class="prof-presence-dot"></span><span id="profPresenceText">В сети</span></span></div>
           <div class="prof-bind" id="profBind">Профиль игрока</div>
           <div class="prof-syncrow"><span>Код синхронизации: <b id="profSyncCode">••••••••</b></span><button type="button" class="prof-eye-btn" id="profSyncEyeBtn" aria-label="Показать код" title="Показать код">👁</button></div>
-          <div style="margin-top:6px"><button type="button" class="ghost-link" id="profLoginByCodeBtn" style="margin-top:0;font-size:13px">Войти по коду другого аккаунта</button></div>
         </div>
         <button type="button" class="prof-banner-btn" id="profBannerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>Изменить баннер</button>
       </div>
@@ -1709,6 +1708,7 @@ async function refreshAvatarFromServerForProfile(){
     if(!usable) return av;
     try{ if(profDraft) profDraft.avatar=av; }catch(e){}
     try{ setProfAvatar(av); }catch(e){}
+    try{ renderAvatarGrid(); }catch(e){}
     return av;
   }catch(e){ return null; }
 }
@@ -3736,10 +3736,11 @@ $('profSave').addEventListener('click',async()=>{
   const n=($('profName').value||'').trim();
   if(n){ $('lbName').value=n; $('topUserName').textContent=n; $('profNameText').textContent=n; await saveMyName(n); }
   if(profDraft){
+    let _savedAv=null;
     if(profDraft.avatar&&profDraft.avatar.kind==='emoji'&&profDraft.avatar.emoji) chooseAvatarEmoji(profDraft.avatar.emoji);
-    else if(profDraft.avatar&&profDraft.avatar.kind==='photo') await useTelegramPhotoNow();
+    else if(profDraft.avatar&&profDraft.avatar.kind==='photo') _savedAv=await useTelegramPhotoNow();
     await saveMyBanner(profDraft.banner||'none');
-    profDraft.avatar=currentAvatarDesc(); profDraft.name=n||profDraft.name;
+    profDraft.avatar=_savedAv||currentAvatarDesc(); profDraft.name=n||profDraft.name;
   }
   renderAvatarGrid(); renderProfBanners(); renderProfInventoryPreview(); renderProfInventory(currentProfCat);
   if(btnText){ btnText.textContent='Сохранено ✓'; setTimeout(()=>{ btnText.textContent=oldTxt||'Сохранить изменения'; },1400); }
@@ -3747,7 +3748,6 @@ $('profSave').addEventListener('click',async()=>{
 });
 $('setSave').addEventListener('click',()=>{ try{ const api=($('setApi').value||'').trim(); if(api) localStorage.setItem('mono_api',api); else localStorage.removeItem('mono_api'); }catch(e){} $('settingsModal').classList.remove('show'); refreshLobbies(); });
 document.getElementById('setLoginByCodeBtn').addEventListener('click',openCodeLoginManual);
-document.getElementById('profLoginByCodeBtn').addEventListener('click',openCodeLoginManual);
 $('logoutBtn').addEventListener('click',()=>{
   try{
     const beforeKey=profileKey();
