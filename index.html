@@ -3796,11 +3796,11 @@ async function profDraftUsePhoto(){
       if(r&&r.ok&&r.avatar&&r.avatar.kind==='photo'){
         profDraft.avatar={kind:'photo',emoji:AVATAR_OPTIONS[0],tg_id:uid,photo_url:'',url:r.avatar.url||('/api/avatar/'+uid)};
       } else {
-        await showInfo('Фото из Telegram','Не удалось получить ваше фото из Telegram. На десктопной версии Telegram может не передавать фото, а сервер не смог его запросить через Bot API. Попробуйте открыть игру с телефона или установить фото в профиле Telegram.','Понятно');
+        await showInfo('Фото из Telegram','Не удалось получить ваше фото из Telegram. В обычном браузере фото не передаётся в игру — его запрашивает сервер через Bot API, и сейчас это не удалось. Попробуйте открыть игру с телефона через Telegram или установить фото в профиле Telegram.','Понятно');
         return;
       }
     }catch(e){
-      await showInfo('Фото из Telegram','Не удалось получить ваше фото из Telegram. На десктопной версии Telegram может не передавать фото, а сервер не смог его запросить через Bot API. Попробуйте открыть игру с телефона или установить фото в профиле Telegram.','Понятно');
+      await showInfo('Фото из Telegram','Не удалось получить ваше фото из Telegram. В обычном браузере фото не передаётся в игру — его запрашивает сервер через Bot API, и сейчас это не удалось. Попробуйте открыть игру с телефона через Telegram или установить фото в профиле Telegram.','Понятно');
       return;
     }
   } else {
