@@ -1396,7 +1396,19 @@ function tgUserName(){
 }
 /* ================= Аватары (Telegram / локальный выбор) ================= */
 const AVATAR_OPTIONS=['🦊','🐼','🦉','🐸','🐱','🐶','🦁','🐵'];
-function tgUserObj(){ try{ return (TG&&TG.initDataUnsafe&&TG.initDataUnsafe.user)||null; }catch(e){ return null; } }
+function tgUserObj(){
+  try{
+    const W=(typeof window!=='undefined'&&window.Telegram&&window.Telegram.WebApp)||TG;
+    const u=(W&&W.initDataUnsafe&&W.initDataUnsafe.user)||null;
+    if(u&&u.id) return u;
+    const raw=(W&&W.initData)||(TG&&TG.initData)||'';
+    if(raw){
+      const m=String(raw).match(/(?:^|&)user=([^&]+)/);
+      if(m){ const uj=JSON.parse(decodeURIComponent(m[1])); if(uj&&uj.id) return uj; }
+    }
+    return u;
+  }catch(e){ return null; }
+}
 function myUserKey(){
   const u=tgUserObj(); if(u&&u.id) return 'tg:'+u.id;
   try{ let a=localStorage.getItem('mono_anon_id'); if(!a){ const buf=new Uint8Array(8); if(window.crypto&&crypto.getRandomValues) crypto.getRandomValues(buf); else for(let i=0;i<8;i++) buf[i]=Math.floor(Math.random()*256); a='anon:'+[...buf].map(b=>b.toString(16).padStart(2,'0')).join(''); localStorage.setItem('mono_anon_id',a); } return a; }catch(e){ return 'anon:local'; }
@@ -4517,6 +4529,14 @@ function checkTelegramGate(){
     _tgGateBlocked=true;
     if(ov) ov.style.display='flex';
     const l=$('loader'); if(l) l.classList.add('done');
+    if(!window._tgGateTimer){
+      window._tgGateTimer=setInterval(()=>{
+        if(!checkTelegramGate()){
+          clearInterval(window._tgGateTimer); window._tgGateTimer=null;
+          fetchMyProfile().then(p=>{ if(p&&p.name){ $('lbName').value=p.name; $('topUserName').textContent=p.name; } }).catch(()=>{});
+        }
+      },700);
+    }
     return true;
   }catch(e){ return false; }
 }
