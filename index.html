@@ -1081,6 +1081,7 @@
     <label class="menu-label" for="setApi">Адрес сервера</label>
     <input class="menu-input" type="text" id="setApi" placeholder="Оставьте пустым, если игра загружена с сервера" style="padding-right:14px">
     <button class="find-btn" id="setSave" type="button" style="text-transform:none;letter-spacing:.3px">Сохранить</button>
+    <button type="button" id="setLoginByCodeBtn" style="width:100%;margin-top:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:#e8f4f2;border-radius:12px;padding:12px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit">Войти по коду с другого устройства</button>
     <button type="button" id="logoutBtn" style="width:100%;margin-top:12px;background:rgba(220,38,38,.12);border:1px solid rgba(248,113,113,.55);color:#fca5a5;border-radius:12px;padding:12px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit">Выйти из аккаунта</button>
     <div style="text-align:center;margin-top:8px"><button class="ghost-link" id="setClose" type="button">Закрыть</button></div>
   </div>
@@ -1116,6 +1117,7 @@
           <div><span class="prof-presence" id="profPresence"><span class="prof-presence-dot"></span><span id="profPresenceText">В сети</span></span></div>
           <div class="prof-bind" id="profBind">Профиль игрока</div>
           <div class="prof-syncrow"><span>Код синхронизации: <b id="profSyncCode">••••••••</b></span><button type="button" class="prof-eye-btn" id="profSyncEyeBtn" aria-label="Показать код" title="Показать код">👁</button></div>
+          <div style="margin-top:6px"><button type="button" class="ghost-link" id="profLoginByCodeBtn" style="margin-top:0;font-size:13px">Войти по коду другого аккаунта</button></div>
         </div>
         <button type="button" class="prof-banner-btn" id="profBannerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>Изменить баннер</button>
       </div>
@@ -1433,8 +1435,8 @@ function saveAvatarChoice(emoji){ try{ const k='mono_avatar_'+myUserKey(); if(em
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
 let myProfile={name:'',played:0,wins:0,banner:'none',banner_all:false,sync_code:'',coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
 function profileKey(){
-  try{ const u=tgUserObj(); if(u&&u.id) return 'tg:'+u.id; }catch(e){}
   try{ const lk=localStorage.getItem('mono_linked_key')||''; if(/^tg:\d+$/.test(lk)||/^anon:[A-Za-z0-9_-]+$/.test(lk)) return lk; }catch(e){}
+  try{ const u=tgUserObj(); if(u&&u.id) return 'tg:'+u.id; }catch(e){}
   try{ return myUserKey(); }catch(e){ return 'anon:local'; }
 }
 function applyProfileResp(r){
@@ -1450,7 +1452,7 @@ function applyProfileResp(r){
     invites_in:Array.isArray(r.invites_in)?r.invites_in:[],invites_out:Array.isArray(r.invites_out)?r.invites_out:[],notices:Array.isArray(r.notices)?r.notices:[]};
   try{ const _cp=$('profPaneCases'); if(_cp&&_cp.style.display!=='none') renderCases(); }catch(e){}
   try{ renderSyncCodeRow(); }catch(e){}
-  try{ const _u2=tgUserObj(); if(_u2&&_u2.id){ const _fm=$('firstRunModal'); if(_fm) _fm.classList.remove('show'); } }catch(e){}
+  try{ const _u2=tgUserObj(); if(_u2&&_u2.id&&!window._codeLoginManual){ const _fm=$('firstRunModal'); if(_fm) _fm.classList.remove('show'); } }catch(e){}
 }
 let _syncShown=false;
 function renderSyncCodeRow(){
@@ -1462,7 +1464,20 @@ document.getElementById('profSyncEyeBtn').addEventListener('click',()=>{ _syncSh
 function setFirstRunMsg(txt,ok){ const m=document.getElementById('firstRunMsg'); if(!m) return; m.textContent=txt||''; m.classList.toggle('ok',!!ok); }
 function firstRunDone(){
   try{ localStorage.setItem('mono_seen_choice','1'); }catch(e){}
+  window._codeLoginManual=false;
   const m=document.getElementById('firstRunModal'); if(m) m.classList.remove('show');
+}
+function openCodeLoginManual(){
+  window._codeLoginManual=true;
+  try{ $('settingsModal').classList.remove('show'); }catch(e){}
+  try{
+    const ch=document.getElementById('firstRunChoice'), cb=document.getElementById('firstRunCodeBox');
+    if(ch) ch.style.display='none'; if(cb) cb.style.display='block';
+    setFirstRunMsg('',true);
+    const m=document.getElementById('firstRunModal'); if(m) m.classList.add('show');
+    const inp=document.getElementById('firstRunCodeInput'); if(inp) inp.focus();
+  }catch(e){}
+  haptic('light');
 }
 function checkFirstRun(){
   try{
@@ -1511,7 +1526,7 @@ document.getElementById('firstRunRedeemBtn').addEventListener('click',async()=>{
         if(_av2){ syncTopFromServerAvatar(_av2); setProfAvatar(_av2); }
       }catch(e){}
       try{ renderSyncCodeRow(); }catch(e){}
-      setFirstRunMsg('Аккаунты объединены! Теперь здесь тот же аккаунт.',true);
+      setFirstRunMsg('Вход выполнен! Теперь здесь аккаунт с другого устройства — со всей его статистикой.',true);
       haptic('medium');
       setTimeout(()=>firstRunDone(),900);
     } else setFirstRunMsg(r&&r.error==='locked'?'Слишком много неверных попыток. Подождите минуту и попробуйте снова.':(r&&r.error==='bad_code'?'Код неверный. Проверьте код в профиле аккаунта на другом устройстве.':('Ошибка: '+((r&&r.error)||'нет соединения'))),false);
@@ -3692,6 +3707,8 @@ $('profSave').addEventListener('click',async()=>{
   haptic('medium');
 });
 $('setSave').addEventListener('click',()=>{ try{ const api=($('setApi').value||'').trim(); if(api) localStorage.setItem('mono_api',api); else localStorage.removeItem('mono_api'); }catch(e){} $('settingsModal').classList.remove('show'); refreshLobbies(); });
+document.getElementById('setLoginByCodeBtn').addEventListener('click',openCodeLoginManual);
+document.getElementById('profLoginByCodeBtn').addEventListener('click',openCodeLoginManual);
 $('logoutBtn').addEventListener('click',()=>{
   try{
     const beforeKey=profileKey();
