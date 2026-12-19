@@ -22,6 +22,7 @@ API (JSON, CORS включён — годится и для статики с Gi
 гости шлют интенты (решения, действия с полями, чат, обмен, сдача). Комнаты приватные
 по коду из 6 символов; это не hardened-auth (initData проверяется на клиенте для имени).
 """
+import base64
 import json
 import os
 import re
@@ -295,6 +296,17 @@ def _bot_token():
         return ""
 
 
+def _cached_photo_b64(tg_id):
+    try:
+        _p = os.path.join(AVATAR_CACHE_DIR, tg_id + ".img")
+        if os.path.exists(_p) and os.path.getsize(_p) <= 512 * 1024:
+            with open(_p, "rb") as f:
+                return base64.b64encode(f.read()).decode("ascii")
+    except Exception:
+        pass
+    return ""
+
+
 def fetch_tg_photo_binding(tg_id):
     tok = _bot_token()
     if not tok:
@@ -326,7 +338,11 @@ def fetch_tg_photo_binding(tg_id):
         ct = cache_avatar_photo(tg_id, "https://api.telegram.org/file/bot%s/%s" % (tok, file_path))
         if not ct:
             return None
-        avatars[tg_id] = {"kind": "photo", "photo_url": "", "content_type": ct, "updated": int(time.time())}
+        _b = {"kind": "photo", "photo_url": "", "content_type": ct, "updated": int(time.time())}
+        _b64 = _cached_photo_b64(tg_id)
+        if _b64:
+            _b["photo_b64"] = _b64
+        avatars[tg_id] = _b
         save_avatars()
         return photo_desc(tg_id)
     except Exception:
@@ -342,8 +358,12 @@ def photo_desc(tg_id, fallback=""):
 
 def store_photo_binding(tg_id, url):
     ct = cache_avatar_photo(tg_id, url)
-    avatars[tg_id] = {"kind": "photo", "photo_url": url,
-                      "content_type": ct or "image/jpeg", "updated": int(time.time())}
+    _b = {"kind": "photo", "photo_url": url,
+          "content_type": ct or "image/jpeg", "updated": int(time.time())}
+    _b64 = _cached_photo_b64(tg_id)
+    if _b64:
+        _b["photo_b64"] = _b64
+    avatars[tg_id] = _b
     save_avatars()
     return photo_desc(tg_id, url)
 
@@ -356,6 +376,8 @@ def binding_to_desc(binding, tg_id):
         if e:
             return {"kind": "emoji", "emoji": e, "explicit": True}
     if binding.get("kind") == "photo":
+        if binding.get("photo_b64"):
+            return photo_desc(tg_id)
         _u = sanitize_photo_url(binding.get("photo_url"))
         if _u:
             return photo_desc(tg_id, _u)
@@ -502,6 +524,19 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            if binding.get("photo_b64"):
+                try:
+                    body = base64.b64decode(binding.get("photo_b64"))
+                    self.send_response(200)
+                    self.send_header("Content-Type", binding.get("content_type") or "image/jpeg")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.send_header("Cache-Control", "public, max-age=86400")
+                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                except Exception:
+                    pass
             url = sanitize_photo_url(binding.get("photo_url"))
             if url:
                 self.send_response(302)
@@ -513,7 +548,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"error": "not_found"}, 404)
 
         if path == "/api/ping":
-            return self.send_json({"ok": True})
+            return self.send_json({"ok": True, "photo_fetch": bool(_bot_token())})
 
         if path == "/api/lobbies":
             with rooms_lock:
