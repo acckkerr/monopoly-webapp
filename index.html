@@ -1430,8 +1430,23 @@ function myUserKey(){
   const u=tgUserObj(); if(u&&u.id) return 'tg:'+u.id;
   try{ let a=localStorage.getItem('mono_anon_id'); if(!a){ const buf=new Uint8Array(8); if(window.crypto&&crypto.getRandomValues) crypto.getRandomValues(buf); else for(let i=0;i<8;i++) buf[i]=Math.floor(Math.random()*256); a='anon:'+[...buf].map(b=>b.toString(16).padStart(2,'0')).join(''); localStorage.setItem('mono_anon_id',a); } return a; }catch(e){ return 'anon:local'; }
 }
-function loadAvatarChoice(){ try{ const v=localStorage.getItem('mono_avatar_'+myUserKey()); return AVATAR_OPTIONS.includes(v)?v:''; }catch(e){ return ''; } }
-function saveAvatarChoice(emoji){ try{ const k='mono_avatar_'+myUserKey(); if(emoji) localStorage.setItem(k,emoji); else localStorage.removeItem(k); }catch(e){} }
+function loadAvatarChoice(){
+  try{
+    const keys=[];
+    try{ keys.push(profileKey()); }catch(e){}
+    try{ const mk=myUserKey(); if(keys.indexOf(mk)<0) keys.push(mk); }catch(e){}
+    for(let i=0;i<keys.length;i++){ const v=localStorage.getItem('mono_avatar_'+keys[i]); if(AVATAR_OPTIONS.includes(v)) return v; }
+  }catch(e){}
+  return '';
+}
+function saveAvatarChoice(emoji){
+  try{
+    const ks=[];
+    try{ ks.push(profileKey()); }catch(e){}
+    try{ const mk=myUserKey(); if(ks.indexOf(mk)<0) ks.push(mk); }catch(e){}
+    ks.forEach(k=>{ if(emoji) localStorage.setItem('mono_avatar_'+k,emoji); else localStorage.removeItem('mono_avatar_'+k); });
+  }catch(e){}
+}
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
 let myProfile={name:'',played:0,wins:0,banner:'none',banner_all:false,sync_code:'',coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
 function profileKey(){
@@ -1667,13 +1682,29 @@ function applyTopAvatar(desc){
 }
 function syncTopFromServerAvatar(desc){
   if(!desc) return;
+  let _choice=''; try{ _choice=loadAvatarChoice(); }catch(e){}
   if(desc.kind==='emoji'&&desc.emoji){
     if(desc.explicit){ saveAvatarChoice(desc.emoji); applyTopAvatar(desc); try{ if(players&&players[0]) applyPlayerAvatar(players[0],desc); }catch(e){} }
+    else if(_choice){ applyTopAvatar(currentAvatarDesc()); }
     else if(currentAvatarDesc().kind!=='photo'){ applyTopAvatar(desc); }
     return;
   }
+  if(_choice){ applyTopAvatar(currentAvatarDesc()); return; }
   applyTopAvatar(desc);
   try{ if(players&&players[0]) applyPlayerAvatar(players[0],desc); }catch(e){}
+}
+async function refreshAvatarFromServerForProfile(){
+  try{
+    if(loadAvatarChoice()) return null;
+    const av=await bindAvatarToServer({preserve_existing:true});
+    if(!av||loadAvatarChoice()) return av||null;
+    syncTopFromServerAvatar(av);
+    const _cur=currentAvatarDesc();
+    if(!(av.kind==='photo'||av.explicit||_cur.kind!=='photo')) return av;
+    try{ if(profDraft) profDraft.avatar=av; }catch(e){}
+    try{ setProfAvatar(av); }catch(e){}
+    return av;
+  }catch(e){ return null; }
 }
 function sendResultToBot(payload){ try{ if(TG && TG.sendData) TG.sendData(JSON.stringify(payload)); }catch(e){} }
 function applyTheme(t){ document.body.classList.toggle('lt',t==='light'); }
@@ -3683,6 +3714,7 @@ function openProfile(){
       if(p.name&&document.activeElement!==$('profName')){ $('profName').value=p.name; $('profNameText').textContent=p.name; profDraft.name=p.name; }
       if(p.banner&&!profBannerTouched){ profDraft.banner=p.banner; applyBanner(p.banner); renderProfBanners(); }
     }
+    try{ refreshAvatarFromServerForProfile(); }catch(e){}
     updProfStats(); renderAchievements(); renderProfInventory(currentProfCat); renderFriends();
   }).catch(()=>{});
 }
@@ -4640,8 +4672,10 @@ fetchMyProfile().then(p=>{ if(p&&p.name){ $('lbName').value=p.name; $('topUserNa
 setInterval(()=>{ if(document.visibilityState!=='hidden') fetchMyProfile().then(()=>{ const _fp=$('profPaneFriends'); if(_fp&&_fp.style.display!=='none') renderFriends(); }).catch(()=>{}); },45000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') fetchMyProfile().catch(()=>{}); });
 applyTopAvatar();
-try{ const _tu=tgUserObj(); if(_tu&&_tu.id&&_tu.photo_url&&!loadAvatarChoice()){
-  bindAvatarToServer({avatar_kind:'photo',photo_url:_tu.photo_url,preserve_existing:true}).then(av=>{ if(av) syncTopFromServerAvatar(av); else applyTopAvatar(); });
+try{ const _tu=tgUserObj(); const _pk0=profileKey(); const _tid0=(_tu&&_tu.id)?String(_tu.id):((_pk0.indexOf('tg:')===0)?_pk0.slice(3):'');
+if(_tid0&&!loadAvatarChoice()){
+  const _pl0=(_tu&&_tu.photo_url)?{avatar_kind:'photo',photo_url:_tu.photo_url,preserve_existing:true}:{preserve_existing:true};
+  bindAvatarToServer(_pl0).then(av=>{ if(av) syncTopFromServerAvatar(av); else applyTopAvatar(); });
 } }catch(e){}
 /* адрес сервера — из localStorage mono_api (apiBase), настраивается шестерёнкой в меню */
 
