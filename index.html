@@ -3715,6 +3715,7 @@ function openProfile(){
       if(p.banner&&!profBannerTouched){ profDraft.banner=p.banner; applyBanner(p.banner); renderProfBanners(); }
     }
     try{ refreshAvatarFromServerForProfile(); }catch(e){}
+    try{ updateProfUsePhotoBtn(); }catch(e){}
     updProfStats(); renderAchievements(); renderProfInventory(currentProfCat); renderFriends();
   }).catch(()=>{});
 }
@@ -3756,6 +3757,11 @@ $('logoutBtn').addEventListener('click',()=>{
 });
 document.querySelectorAll('#setTheme button').forEach(b=>b.addEventListener('click',()=>{ document.querySelectorAll('#setTheme button').forEach(x=>x.classList.toggle('sel',x===b)); const t=b.dataset.th; try{ localStorage.setItem('mono_theme',t); }catch(e){} applyTheme(t); haptic('medium'); }));
 /* --- выбор аватарки --- */
+function updateProfUsePhotoBtn(){
+  let show=false;
+  try{ const u=tgUserObj(); show=!!((u&&u.id)||/^tg:\d+$/.test(profileKey()||'')); }catch(e){}
+  const b=document.getElementById('profUsePhoto'); if(b) b.style.display=show?'block':'none';
+}
 function renderAvatarGrid(){
   const cur=(profDraft&&profDraft.avatar)?profDraft.avatar:currentAvatarDesc();
   const g=$('profAvatarGrid'); if(!g) return; g.innerHTML='';
@@ -3764,7 +3770,7 @@ function renderAvatarGrid(){
     b.addEventListener('click',()=>profPickEmoji(em));
     g.appendChild(b);
   });
-  const u=tgUserObj(); $('profUsePhoto').style.display=(u&&u.id)?'block':'none';
+  updateProfUsePhotoBtn();
 }
 function profPickEmoji(em){
   if(!profDraft) profDraft={name:$('profName').value||'',avatar:currentAvatarDesc(),banner:myProfile.banner||'none'};
