@@ -711,6 +711,7 @@ class Handler(BaseHTTPRequestHandler):
                         prof[_flag] = True
                 _case_prize = None
                 _merge_result = None
+                _linked_tg = None
                 _now_inv = int(time.time())
                 for _f in ("invites_in", "invites_out"):
                     _v = prof.get(_f)
@@ -718,10 +719,7 @@ class Handler(BaseHTTPRequestHandler):
                         prof[_f] = [x for x in _v if isinstance(x, dict) and _now_inv - int(x.get("ts") or 0) <= 600]
                 if action == "invites_poll":
                     return self.send_json({"ok": True, "invites_in": prof.get("invites_in") or [], "invites_out": prof.get("invites_out") or [], "notices": prof.get("notices") or []})
-                if action == "merge_anon":
-                    _from = sanitize_profile_key(data.get("fromKey"))
-                    if not _from or not _from.startswith("anon:") or _from == key or not key.startswith("tg:"):
-                        return self.send_json({"error": "bad_merge"}, 400)
+                def _do_merge(prof, key, _from):
                     _src = profiles.get(_from)
                     if _src and _from not in (prof.get("merged_anons") or []):
                         for _f in ("played", "wins", "earnings", "bankruptcies", "deals", "purchases", "finished", "total_duration", "coins", "cases_opened"):
@@ -790,9 +788,39 @@ class Handler(BaseHTTPRequestHandler):
                             _ma.append(_from)
                         prof["merged_anons"] = _ma[-20:]
                         del profiles[_from]
-                        _merge_result = {"mergedFrom": _from}
+                        return True
                     else:
-                        _merge_result = {"mergedFrom": None}
+                        return False
+                if action == "merge_anon":
+                    _from = sanitize_profile_key(data.get("fromKey"))
+                    if not _from or not _from.startswith("anon:") or _from == key or not key.startswith("tg:"):
+                        return self.send_json({"error": "bad_merge"}, 400)
+                    _merged_ok = _do_merge(prof, key, _from)
+                    _merge_result = {"mergedFrom": _from if _merged_ok else None}
+                elif action == "link_code_create":
+                    if not key.startswith("tg:"):
+                        return self.send_json({"error": "not_tg"}, 400)
+                    _code = "%06d" % random.randint(0, 999999)
+                    prof["link_code"] = _code
+                    prof["link_exp"] = int(time.time()) + 600
+                elif action == "link_code_redeem":
+                    if not key.startswith("anon:"):
+                        return self.send_json({"error": "bad_link"}, 400)
+                    _code = str(data.get("code") or "").strip()
+                    _tk = None; _tprof = None
+                    for _k, _p in list(profiles.items()):
+                        if _k.startswith("tg:") and _p.get("link_code") == _code and int(_p.get("link_exp") or 0) >= int(time.time()):
+                            _tk = _k; _tprof = _p; break
+                    if not _tk:
+                        return self.send_json({"error": "bad_code"}, 400)
+                    _src_key = key
+                    _merged_ok = _do_merge(_tprof, _tk, _src_key)
+                    _tprof.pop("link_code", None); _tprof.pop("link_exp", None)
+                    profiles[_tk] = _tprof
+                    prof = _tprof
+                    key = _tk
+                    _linked_tg = _tk
+                    _merge_result = {"mergedFrom": _src_key if _merged_ok else None}
                 elif action == "name":
                     name = str(data.get("name") or "").strip()[:24]
                     if name:
@@ -1060,7 +1088,7 @@ class Handler(BaseHTTPRequestHandler):
                 profiles[key] = prof
                 save_profiles()
                 return self.send_json({"ok": True, "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
-                                       "banner": prof.get("banner") or "none", "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "merged_from": (_merge_result or {}).get("mergedFrom"), "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
+                                       "banner": prof.get("banner") or "none", "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "merged_from": (_merge_result or {}).get("mergedFrom"), "linked_tg": _linked_tg, "link_code": prof.get("link_code") or "", "link_exp": prof.get("link_exp") or 0, "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
                                        "deals": int(prof.get("deals") or 0), "purchases": int(prof.get("purchases") or 0),
                                        "finished": int(prof.get("finished") or 0), "total_duration": int(prof.get("total_duration") or 0),
                                        "best_property": str(prof.get("best_property") or "")[:40], "best_price": int(prof.get("best_price") or 0),
