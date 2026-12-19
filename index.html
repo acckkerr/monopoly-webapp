@@ -440,6 +440,12 @@
   .prof-presence.offline{color:#a9b8cf}
   .prof-presence.offline .prof-presence-dot{background:#7d8aa0;box-shadow:none}
   .prof-bind{margin-top:7px;font-size:12px;color:#7fb8aa}
+  .prof-link-box{margin-top:12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px}
+  .prof-link-title{font-weight:800;font-size:14px;margin-bottom:6px}
+  .prof-link-code{font-size:32px;font-weight:900;letter-spacing:10px;color:#2ee6c8;text-align:center;margin:10px 0;text-shadow:0 0 18px rgba(45,212,191,.5)}
+  .prof-link-row{display:flex;gap:8px;margin-top:8px}
+  .prof-link-row .menu-input{flex:1;min-width:0}
+  .prof-link-input{letter-spacing:6px;font-weight:800;text-align:center}
   .prof-banner-btn{flex:0 0 auto;display:flex;align-items:center;gap:8px;background:rgba(8,17,25,.82);border:1px solid rgba(255,255,255,.20);color:#eef6fb;border-radius:999px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 6px 16px rgba(0,0,0,.4);position:absolute;top:14px;right:14px;z-index:3}
   .prof-head-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
   .prof-head-actions .prof-banner-btn{margin-left:0}
@@ -1091,6 +1097,27 @@
           <div class="prof-idrow"><span>ID: <span id="profIdText">#—</span></span><button type="button" class="prof-copy" id="profCopyId" title="Копировать ID" aria-label="Копировать ID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><span class="prof-copy-hint" id="profCopyHint">ID скопирован</span></div>
           <div><span class="prof-presence" id="profPresence"><span class="prof-presence-dot"></span><span id="profPresenceText">В сети</span></span></div>
           <div class="prof-bind" id="profBind">Профиль игрока</div>
+          <div class="prof-link-box" id="profLinkBox" style="display:none">
+            <div class="prof-link-title">Синхронизация устройств</div>
+            <div id="profLinkTgBox" style="display:none">
+              <div class="prof-ava-note" style="margin-top:0">На другом устройстве (компьютер или телефон без Telegram) откройте профиль и введите этот код — аккаунты объединятся:</div>
+              <div class="prof-link-code" id="profLinkCode" style="display:none"></div>
+              <button type="button" class="tbtn" id="profLinkCreateBtn">Создать код</button>
+              <div class="prof-ava-note">Код действует 10 минут.</div>
+            </div>
+            <div id="profLinkAnonBox" style="display:none">
+              <div class="prof-ava-note" style="margin-top:0">Введите код с вашего телефона (из Telegram), чтобы использовать этот же аккаунт здесь:</div>
+              <div class="prof-link-row">
+                <input class="menu-input prof-link-input" type="text" id="profLinkCodeInput" maxlength="6" inputmode="numeric" placeholder="Код">
+                <button type="button" class="tbtn" id="profLinkRedeemBtn">Привязать</button>
+              </div>
+            </div>
+            <div id="profLinkDoneBox" style="display:none">
+              <div class="prof-ava-note" style="margin-top:0" id="profLinkDoneText">Аккаунт синхронизирован.</div>
+              <button type="button" class="tbtn" id="profLinkUnlinkBtn">Отвязать это устройство</button>
+            </div>
+            <div class="friend-msg" id="profLinkMsg"></div>
+          </div>
         </div>
         <button type="button" class="prof-banner-btn" id="profBannerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>Изменить баннер</button>
       </div>
@@ -1394,11 +1421,15 @@ function myUserKey(){
 function loadAvatarChoice(){ try{ const v=localStorage.getItem('mono_avatar_'+myUserKey()); return AVATAR_OPTIONS.includes(v)?v:''; }catch(e){ return ''; } }
 function saveAvatarChoice(emoji){ try{ const k='mono_avatar_'+myUserKey(); if(emoji) localStorage.setItem(k,emoji); else localStorage.removeItem(k); }catch(e){} }
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
-let myProfile={name:'',played:0,wins:0,banner:'none',banner_all:false,coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
-function profileKey(){ try{ return myUserKey(); }catch(e){ return 'anon:local'; } }
+let myProfile={name:'',played:0,wins:0,banner:'none',banner_all:false,link_code:'',link_exp:0,coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
+function profileKey(){
+  try{ const u=tgUserObj(); if(u&&u.id) return 'tg:'+u.id; }catch(e){}
+  try{ const lt=localStorage.getItem('mono_linked_tg')||''; if(/^tg:\d+$/.test(lt)) return lt; }catch(e){}
+  try{ return myUserKey(); }catch(e){ return 'anon:local'; }
+}
 function applyProfileResp(r){
   if(!r||!r.ok) return;
-  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',banner_all:!!r.banner_all,coins:r.coins||0,case_grants:Array.isArray(r.case_grants)?r.case_grants:[],cases_opened:r.cases_opened||0,case_history:Array.isArray(r.case_history)?r.case_history:[],earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
+  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',banner_all:!!r.banner_all,link_code:r.link_code||'',link_exp:r.link_exp||0,coins:r.coins||0,case_grants:Array.isArray(r.case_grants)?r.case_grants:[],cases_opened:r.cases_opened||0,case_history:Array.isArray(r.case_history)?r.case_history:[],earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
     deals:r.deals||0,purchases:r.purchases||0,finished:r.finished||0,total_duration:r.total_duration||0,
     best_property:r.best_property||'',best_price:r.best_price||0,
     matches:Array.isArray(r.matches)?r.matches:[],played_games:Array.isArray(r.played_games)?r.played_games:[],
@@ -1408,6 +1439,7 @@ function applyProfileResp(r){
     friend_profiles:(r.friend_profiles&&typeof r.friend_profiles==='object')?r.friend_profiles:{},
     invites_in:Array.isArray(r.invites_in)?r.invites_in:[],invites_out:Array.isArray(r.invites_out)?r.invites_out:[],notices:Array.isArray(r.notices)?r.notices:[]};
   try{ const _cp=$('profPaneCases'); if(_cp&&_cp.style.display!=='none') renderCases(); }catch(e){}
+  try{ renderLinkBox(); }catch(e){}
 }
 let _mergeAnonPromise=null;
 function ensureAnonMerged(){
@@ -1419,7 +1451,7 @@ function ensureAnonMerged(){
       let anonId=''; try{ anonId=localStorage.getItem('mono_anon_id')||''; }catch(e){}
       if(!anonId||anonId===tgKey||anonId.indexOf('anon:')!==0) return;
       let done=''; try{ done=localStorage.getItem('mono_merged_'+tgKey)||''; }catch(e){}
-      if(done===anonId){ try{ localStorage.removeItem('mono_anon_id'); }catch(e){} return; }
+      if(done===anonId){ try{ const av0=localStorage.getItem('mono_avatar_'+anonId); if(av0) localStorage.setItem('mono_avatar_'+tgKey,av0); localStorage.removeItem('mono_anon_id'); }catch(e){} return; }
       const r=await apiPost('/api/profile',{key:tgKey,action:'merge_anon',fromKey:anonId});
       if(r&&r.ok){
         try{ localStorage.setItem('mono_merged_'+tgKey,anonId); localStorage.removeItem('mono_anon_id'); }catch(e){}
@@ -1434,6 +1466,77 @@ function ensureAnonMerged(){
   _mergeAnonPromise.then(()=>{ _mergeAnonPromise=null; },()=>{ _mergeAnonPromise=null; });
   return _mergeAnonPromise;
 }
+function setLinkMsg(txt,ok){ const m=$('profLinkMsg'); if(!m) return; m.textContent=txt||''; m.classList.toggle('ok',!!ok); }
+function renderLinkBox(){
+  const box=$('profLinkBox'); if(!box) return;
+  const u=tgUserObj();
+  let lt=''; try{ lt=localStorage.getItem('mono_linked_tg')||''; }catch(e){}
+  box.style.display='block';
+  const tgBox=$('profLinkTgBox'), doneBox=$('profLinkDoneBox'), anonBox=$('profLinkAnonBox');
+  if(tgBox) tgBox.style.display=u?'block':'none';
+  if(doneBox) doneBox.style.display=(!u&&lt)?'block':'none';
+  if(anonBox) anonBox.style.display=(!u&&!lt)?'block':'none';
+  if(lt&&!u){ const dt=$('profLinkDoneText'); if(dt) dt.textContent='Аккаунт синхронизирован с Telegram: #'+lt.slice(3)+'. Статистика, друзья, монеты и баннеры одинаковые на всех устройствах.'; }
+  const codeEl=$('profLinkCode');
+  if(codeEl&&u){
+    const code=myProfile.link_code||'';
+    const exp=myProfile.link_exp||0;
+    if(code&&exp>Date.now()/1000){ codeEl.textContent=code; codeEl.style.display='block'; }
+    else codeEl.style.display='none';
+  }
+}
+document.getElementById('profLinkCreateBtn').addEventListener('click',async()=>{
+  try{
+    const r=await apiPost('/api/profile',{key:profileKey(),action:'link_code_create'});
+    if(r&&r.ok){ applyProfileResp(r); renderLinkBox(); setLinkMsg('Код создан — введите его на другом устройстве в течение 10 минут.',true); }
+    else setLinkMsg('Ошибка: '+((r&&r.error)||'нет соединения'),false);
+  }catch(e){ setLinkMsg('Нет соединения с сервером',false); }
+  haptic('light');
+});
+document.getElementById('profLinkRedeemBtn').addEventListener('click',async()=>{
+  const inp=$('profLinkCodeInput'); const code=((inp&&inp.value)||'').trim();
+  if(!/^\d{6}$/.test(code)){ setLinkMsg('Введите 6-значный код с телефона.',false); return; }
+  try{
+    const r=await apiPost('/api/profile',{key:profileKey(),action:'link_code_redeem',code:code});
+    if(r&&r.ok&&r.linked_tg){
+      try{
+        const _beforeKey=profileKey();
+        localStorage.setItem('mono_linked_tg',r.linked_tg);
+        localStorage.setItem('mono_merged_'+r.linked_tg,_beforeKey);
+      }catch(e){}
+      applyProfileResp(r);
+      try{
+        const _pk2=profileKey();
+        $('profNameText').textContent=myProfile.name||'Игрок';
+        $('profName').value=myProfile.name||'';
+        $('profIdText').textContent=friendDisplayId(_pk2);
+        $('profBind').textContent=_pk2.indexOf('tg:')===0?'Привязано к вашему Telegram-аккаунту':'Профиль хранится на этом устройстве';
+        $('topUserName').textContent=myProfile.name||'Игрок';
+        if(profDraft){ profDraft.name=myProfile.name||''; profDraft.banner=myProfile.banner||'none'; }
+        applyBanner(myProfile.banner||'none');
+      }catch(e){}
+      renderLinkBox(); renderCases(); renderProfBanners(); renderFriends(); updProfStats();
+      setLinkMsg('Аккаунты объединены! Теперь здесь тот же аккаунт, что и в Telegram.',true);
+      haptic('medium');
+    } else setLinkMsg(r&&r.error==='bad_code'?'Код неверный или истёк. Создайте новый на телефоне.':('Ошибка: '+((r&&r.error)||'нет соединения')),false);
+  }catch(e){ setLinkMsg('Нет соединения с сервером',false); }
+});
+document.getElementById('profLinkUnlinkBtn').addEventListener('click',()=>{
+  try{ localStorage.removeItem('mono_linked_tg'); }catch(e){}
+  fetchMyProfile().then(p=>{
+    try{
+      const _pk3=profileKey();
+      $('profNameText').textContent=(p&&p.name)||'Игрок';
+      $('profName').value=(p&&p.name)||'';
+      $('profIdText').textContent=friendDisplayId(_pk3);
+      $('profBind').textContent=_pk3.indexOf('tg:')===0?'Привязано к вашему Telegram-аккаунту':'Профиль хранится на этом устройстве';
+      $('topUserName').textContent=(p&&p.name)||'Игрок';
+      if(profDraft){ profDraft.name=(p&&p.name)||''; profDraft.banner=(p&&p.banner)||'none'; }
+      applyBanner((p&&p.banner)||'none');
+    }catch(e){}
+    renderLinkBox(); setLinkMsg('Устройство отвязано. Данные Telegram-аккаунта остались на сервере.',true);
+  }).catch(()=>{});
+});
 async function fetchMyProfile(){
   try{ await ensureAnonMerged(); }catch(e){}
   let _local=''; try{ _local=localStorage.getItem('mono_name_'+profileKey())||''; }catch(e){}
