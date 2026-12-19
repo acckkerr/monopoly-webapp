@@ -4525,7 +4525,8 @@ function checkTelegramGate(){
     const ov=$('tgOnlyOverlay');
     const u=tgUserObj();
     let demo=false; try{ demo=new URLSearchParams(location.search).get('demo')==='1'; }catch(e){}
-    if((u&&u.id)||demo){ _tgGateBlocked=false; if(ov) ov.style.display='none'; return false; }
+    let plat=''; try{ const W=(typeof window!=='undefined'&&window.Telegram&&window.Telegram.WebApp)||TG; plat=(W&&W.platform)||''; }catch(e){}
+    if((u&&u.id)||demo||(plat&&plat!=='unknown')){ _tgGateBlocked=false; if(ov) ov.style.display='none'; return false; }
     _tgGateBlocked=true;
     if(ov) ov.style.display='flex';
     const l=$('loader'); if(l) l.classList.add('done');
