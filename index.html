@@ -1637,9 +1637,10 @@ function currentAvatarDesc(){
 }
 function myAvatarPayload(){
   const u=tgUserObj(); const choice=loadAvatarChoice(); const banner=(myProfile.banner||'none'); const pk=profileKey();
-  if(choice) return {tg_id:u&&u.id?String(u.id):'',avatar_kind:'emoji',emoji:choice,photo_url:'',banner:banner,pkey:pk};
-  if(u&&u.photo_url) return {tg_id:u.id?String(u.id):'',avatar_kind:'photo',emoji:'',photo_url:u.photo_url,banner:banner,pkey:pk};
-  return {tg_id:u&&u.id?String(u.id):'',avatar_kind:'',emoji:'',photo_url:'',banner:banner,pkey:pk};
+  const tid=(u&&u.id)?String(u.id):((pk.indexOf('tg:')===0)?pk.slice(3):'');
+  if(tid) return {tg_id:tid,avatar_kind:'',emoji:'',photo_url:'',banner:banner,pkey:pk};
+  if(choice) return {tg_id:'',avatar_kind:'emoji',emoji:choice,photo_url:'',banner:banner,pkey:pk};
+  return {tg_id:tid,avatar_kind:'',emoji:'',photo_url:'',banner:banner,pkey:pk};
 }
 function avatarDescUrls(d){
   if(!d||d.kind!=='photo') return {primary:'',fallback:''};
@@ -1689,18 +1690,23 @@ function syncTopFromServerAvatar(desc){
     else if(currentAvatarDesc().kind!=='photo'){ applyTopAvatar(desc); }
     return;
   }
-  if(_choice){ applyTopAvatar(currentAvatarDesc()); return; }
+  saveAvatarChoice('');
   applyTopAvatar(desc);
   try{ if(players&&players[0]) applyPlayerAvatar(players[0],desc); }catch(e){}
 }
 async function refreshAvatarFromServerForProfile(){
   try{
-    if(loadAvatarChoice()) return null;
+    let fp0=''; try{ fp0=profDraft?JSON.stringify(profDraft.avatar):''; }catch(e){}
     const av=await bindAvatarToServer({preserve_existing:true});
-    if(!av||loadAvatarChoice()) return av||null;
+    if(!av) return null;
+    let fp1=''; try{ fp1=profDraft?JSON.stringify(profDraft.avatar):''; }catch(e){}
+    if(fp0&&fp1&&fp0!==fp1) return av;
+    if(av.kind==='photo') saveAvatarChoice('');
     syncTopFromServerAvatar(av);
+    let _choice=''; try{ _choice=loadAvatarChoice(); }catch(e){}
     const _cur=currentAvatarDesc();
-    if(!(av.kind==='photo'||av.explicit||_cur.kind!=='photo')) return av;
+    const usable=(av.kind==='photo'||av.explicit||(!_choice&&_cur.kind!=='photo'));
+    if(!usable) return av;
     try{ if(profDraft) profDraft.avatar=av; }catch(e){}
     try{ setProfAvatar(av); }catch(e){}
     return av;
@@ -4679,7 +4685,7 @@ setInterval(()=>{ if(document.visibilityState!=='hidden') fetchMyProfile().then(
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') fetchMyProfile().catch(()=>{}); });
 applyTopAvatar();
 try{ const _tu=tgUserObj(); const _pk0=profileKey(); const _tid0=(_tu&&_tu.id)?String(_tu.id):((_pk0.indexOf('tg:')===0)?_pk0.slice(3):'');
-if(_tid0&&!loadAvatarChoice()){
+if(_tid0){
   const _pl0=(_tu&&_tu.photo_url)?{avatar_kind:'photo',photo_url:_tu.photo_url,preserve_existing:true}:{preserve_existing:true};
   bindAvatarToServer(_pl0).then(av=>{ if(av) syncTopFromServerAvatar(av); else applyTopAvatar(); });
 } }catch(e){}
