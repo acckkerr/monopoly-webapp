@@ -785,8 +785,6 @@ class Handler(BaseHTTPRequestHandler):
                 if action == "invites_poll":
                     return self.send_json({"ok": True, "invites_in": prof.get("invites_in") or [], "invites_out": prof.get("invites_out") or [], "notices": prof.get("notices") or []})
                 if action == "sync_redeem":
-                    if not key.startswith("anon:"):
-                        return self.send_json({"error": "bad_link"}, 400)
                     if int(prof.get("sync_lock_until") or 0) > int(time.time()):
                         return self.send_json({"error": "locked"}, 400)
                     _code = str(data.get("code") or "").strip()
@@ -803,9 +801,6 @@ class Handler(BaseHTTPRequestHandler):
                         profiles[key] = prof
                         save_profiles()
                         return self.send_json({"error": "bad_code"}, 400)
-                    _src_key = key
-                    if _src_key in profiles:
-                        del profiles[_src_key]
                     profiles[_tk] = _tprof
                     prof = _tprof
                     key = _tk
