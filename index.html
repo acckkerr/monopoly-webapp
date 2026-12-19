@@ -440,6 +440,10 @@
   .prof-presence.offline{color:#a9b8cf}
   .prof-presence.offline .prof-presence-dot{background:#7d8aa0;box-shadow:none}
   .prof-bind{margin-top:7px;font-size:12px;color:#7fb8aa}
+  .prof-syncrow{display:flex;align-items:center;gap:8px;margin-top:7px;font-size:13px;color:#7fb8aa}
+  .prof-syncrow b{color:#e8f4f2;letter-spacing:2px}
+  .prof-eye-btn{background:none;border:1px solid rgba(255,255,255,.18);border-radius:8px;color:#cfe8e2;width:32px;height:26px;cursor:pointer;font-size:14px;line-height:1;padding:0}
+  .first-run-input{letter-spacing:6px;font-weight:800;text-align:center;margin-top:10px}
   .prof-banner-btn{flex:0 0 auto;display:flex;align-items:center;gap:8px;background:rgba(8,17,25,.82);border:1px solid rgba(255,255,255,.20);color:#eef6fb;border-radius:999px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 6px 16px rgba(0,0,0,.4);position:absolute;top:14px;right:14px;z-index:3}
   .prof-head-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
   .prof-head-actions .prof-banner-btn{margin-left:0}
@@ -953,6 +957,25 @@
   <div class="load-status">Начинаем игру…</div>
 </div>
 
+<div class="modal-ov" id="firstRunModal" style="z-index:160">
+  <div class="modal-box glass" style="width:min(400px,92vw);text-align:center">
+    <div style="display:flex;justify-content:center;margin-bottom:4px"><img class="logo-pic" src="logo.png" alt="" style="width:80px;height:80px;object-fit:contain"></div>
+    <h2 style="margin:6px 0 8px">Ваш аккаунт</h2>
+    <p style="color:#a9b8cf;font-size:14px;line-height:1.55;margin:0 0 14px">Создайте новый аккаунт на этом устройстве или войдите в существующий по коду синхронизации с другого устройства — тогда везде будет один и тот же аккаунт.</p>
+    <div id="firstRunChoice">
+      <button class="find-btn" id="firstRunCreateBtn" type="button" style="margin-top:0">Создать аккаунт</button>
+      <button class="ghost-link" id="firstRunCodeBtn" type="button" style="font-size:15px;margin-top:10px">У меня уже есть аккаунт — войти по коду</button>
+    </div>
+    <div id="firstRunCodeBox" style="display:none">
+      <div style="color:#a9b8cf;font-size:13.5px;line-height:1.5">Введите код синхронизации из профиля вашего аккаунта на другом устройстве (под ID, кнопка-глазик):</div>
+      <input class="menu-input first-run-input" type="text" id="firstRunCodeInput" maxlength="8" inputmode="numeric" placeholder="Код">
+      <button class="find-btn" id="firstRunRedeemBtn" type="button">Войти</button>
+      <button class="ghost-link" id="firstRunBackBtn" type="button" style="margin-top:8px">Назад</button>
+    </div>
+    <div class="friend-msg" id="firstRunMsg"></div>
+  </div>
+</div>
+
 <div id="lobby">
   <div class="menu-wrap">
     <div class="menu-top">
@@ -1091,6 +1114,7 @@
           <div class="prof-idrow"><span>ID: <span id="profIdText">#—</span></span><button type="button" class="prof-copy" id="profCopyId" title="Копировать ID" aria-label="Копировать ID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><span class="prof-copy-hint" id="profCopyHint">ID скопирован</span></div>
           <div><span class="prof-presence" id="profPresence"><span class="prof-presence-dot"></span><span id="profPresenceText">В сети</span></span></div>
           <div class="prof-bind" id="profBind">Профиль игрока</div>
+          <div class="prof-syncrow"><span>Код синхронизации: <b id="profSyncCode">••••••••</b></span><button type="button" class="prof-eye-btn" id="profSyncEyeBtn" aria-label="Показать код" title="Показать код">👁</button></div>
         </div>
         <button type="button" class="prof-banner-btn" id="profBannerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>Изменить баннер</button>
       </div>
@@ -1406,11 +1430,15 @@ function myUserKey(){
 function loadAvatarChoice(){ try{ const v=localStorage.getItem('mono_avatar_'+myUserKey()); return AVATAR_OPTIONS.includes(v)?v:''; }catch(e){ return ''; } }
 function saveAvatarChoice(emoji){ try{ const k='mono_avatar_'+myUserKey(); if(emoji) localStorage.setItem(k,emoji); else localStorage.removeItem(k); }catch(e){} }
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
-let myProfile={name:'',played:0,wins:0,banner:'none',banner_all:false,coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
-function profileKey(){ try{ return myUserKey(); }catch(e){ return 'anon:local'; } }
+let myProfile={name:'',played:0,wins:0,banner:'none',banner_all:false,sync_code:'',coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
+function profileKey(){
+  try{ const u=tgUserObj(); if(u&&u.id) return 'tg:'+u.id; }catch(e){}
+  try{ const lk=localStorage.getItem('mono_linked_key')||''; if(/^tg:\d+$/.test(lk)||/^anon:[A-Za-z0-9_-]+$/.test(lk)) return lk; }catch(e){}
+  try{ return myUserKey(); }catch(e){ return 'anon:local'; }
+}
 function applyProfileResp(r){
   if(!r||!r.ok) return;
-  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',banner_all:!!r.banner_all,coins:r.coins||0,case_grants:Array.isArray(r.case_grants)?r.case_grants:[],cases_opened:r.cases_opened||0,case_history:Array.isArray(r.case_history)?r.case_history:[],earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
+  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',banner_all:!!r.banner_all,sync_code:r.sync_code||'',coins:r.coins||0,case_grants:Array.isArray(r.case_grants)?r.case_grants:[],cases_opened:r.cases_opened||0,case_history:Array.isArray(r.case_history)?r.case_history:[],earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
     deals:r.deals||0,purchases:r.purchases||0,finished:r.finished||0,total_duration:r.total_duration||0,
     best_property:r.best_property||'',best_price:r.best_price||0,
     matches:Array.isArray(r.matches)?r.matches:[],played_games:Array.isArray(r.played_games)?r.played_games:[],
@@ -1420,7 +1448,61 @@ function applyProfileResp(r){
     friend_profiles:(r.friend_profiles&&typeof r.friend_profiles==='object')?r.friend_profiles:{},
     invites_in:Array.isArray(r.invites_in)?r.invites_in:[],invites_out:Array.isArray(r.invites_out)?r.invites_out:[],notices:Array.isArray(r.notices)?r.notices:[]};
   try{ const _cp=$('profPaneCases'); if(_cp&&_cp.style.display!=='none') renderCases(); }catch(e){}
+  try{ renderSyncCodeRow(); }catch(e){}
+  try{ const _u2=tgUserObj(); if(_u2&&_u2.id){ const _fm=$('firstRunModal'); if(_fm) _fm.classList.remove('show'); } }catch(e){}
 }
+let _syncShown=false;
+function renderSyncCodeRow(){
+  const el=document.getElementById('profSyncCode'); if(!el) return;
+  el.textContent=_syncShown?(myProfile.sync_code||'—'):'••••••••';
+  const btn=document.getElementById('profSyncEyeBtn'); if(btn) btn.textContent=_syncShown?'🙈':'👁';
+}
+document.getElementById('profSyncEyeBtn').addEventListener('click',()=>{ _syncShown=!_syncShown; renderSyncCodeRow(); haptic('light'); });
+function setFirstRunMsg(txt,ok){ const m=document.getElementById('firstRunMsg'); if(!m) return; m.textContent=txt||''; m.classList.toggle('ok',!!ok); }
+function firstRunDone(){
+  try{ localStorage.setItem('mono_seen_choice','1'); }catch(e){}
+  const m=document.getElementById('firstRunModal'); if(m) m.classList.remove('show');
+}
+function checkFirstRun(){
+  try{
+    const u=tgUserObj(); if(u&&u.id) return;
+    if(localStorage.getItem('mono_linked_key')) return;
+    if(localStorage.getItem('mono_seen_choice')==='1') return;
+    const m=document.getElementById('firstRunModal'); if(m) m.classList.add('show');
+  }catch(e){}
+}
+document.getElementById('firstRunCreateBtn').addEventListener('click',()=>{ firstRunDone(); haptic('medium'); });
+document.getElementById('firstRunCodeBtn').addEventListener('click',()=>{
+  const ch=document.getElementById('firstRunChoice'), cb=document.getElementById('firstRunCodeBox');
+  if(ch) ch.style.display='none'; if(cb) cb.style.display='block';
+  const inp=document.getElementById('firstRunCodeInput'); if(inp) inp.focus();
+  haptic('light');
+});
+document.getElementById('firstRunBackBtn').addEventListener('click',()=>{
+  const ch=document.getElementById('firstRunChoice'), cb=document.getElementById('firstRunCodeBox');
+  if(cb) cb.style.display='none'; if(ch) ch.style.display='block';
+  setFirstRunMsg('',true);
+});
+document.getElementById('firstRunRedeemBtn').addEventListener('click',async()=>{
+  const inp=document.getElementById('firstRunCodeInput'); const code=((inp&&inp.value)||'').trim();
+  if(!/^\d{8}$/.test(code)){ setFirstRunMsg('Введите 8-значный код из профиля вашего аккаунта.',false); return; }
+  try{
+    const beforeKey=profileKey();
+    const r=await apiPost('/api/profile',{key:beforeKey,action:'sync_redeem',code:code});
+    if(r&&r.ok&&r.linked_key){
+      try{
+        localStorage.setItem('mono_linked_key',r.linked_key);
+        localStorage.setItem('mono_seen_choice','1');
+        localStorage.setItem('mono_merged_'+r.linked_key,beforeKey);
+      }catch(e){}
+      applyProfileResp(r);
+      try{ renderSyncCodeRow(); }catch(e){}
+      setFirstRunMsg('Аккаунты объединены! Теперь здесь тот же аккаунт.',true);
+      haptic('medium');
+      setTimeout(()=>firstRunDone(),900);
+    } else setFirstRunMsg(r&&r.error==='locked'?'Слишком много неверных попыток. Подождите минуту и попробуйте снова.':(r&&r.error==='bad_code'?'Код неверный. Проверьте код в профиле аккаунта на другом устройстве.':('Ошибка: '+((r&&r.error)||'нет соединения'))),false);
+  }catch(e){ setFirstRunMsg('Нет соединения с сервером',false); }
+});
 async function fetchMyProfile(){
   let _local=''; try{ _local=localStorage.getItem('mono_name_'+profileKey())||''; }catch(e){}
   try{
@@ -4508,6 +4590,7 @@ $('lbCode').addEventListener('input',e=>{ e.target.value=e.target.value.toUpperC
 $('waitStart').addEventListener('click',async()=>{ if($('waitStart').disabled) return; try{ await apiPost('/api/hostStart',{code:NET.code,seat:NET.seat}); }catch(e){} });
 $('waitLeave').addEventListener('click',()=>exitLobby());
 $('hostLeftOk').addEventListener('click',()=>location.reload());
+checkFirstRun();
 const tgName=tgUserName(); if(tgName){ $('lbName').value=tgName; $('topUserName').textContent=tgName; }
 fetchMyProfile().then(p=>{ if(p&&p.name){ $('lbName').value=p.name; $('topUserName').textContent=p.name; } }).catch(()=>{});
 setInterval(()=>{ if(document.visibilityState!=='hidden') fetchMyProfile().then(()=>{ const _fp=$('profPaneFriends'); if(_fp&&_fp.style.display!=='none') renderFriends(); }).catch(()=>{}); },45000);
