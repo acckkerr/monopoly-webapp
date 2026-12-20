@@ -159,6 +159,15 @@
   .face{position:absolute;inset:0;background:linear-gradient(145deg,#ffffff,#e6ebef);border:1.5px solid #9fb3bd;border-radius:14px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:15%}
   .face i{align-self:center;justify-self:center;width:80%;height:80%;border-radius:50%}
   .face i.on{background:#263238;box-shadow:inset 0 2px 3px rgba(0,0,0,.5)}
+  .cube.textured .face{padding:0;background-color:#fff}
+  .cube.textured .face i{display:none}
+  .dice-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .dice-opt{background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12);border-radius:14px;padding:6px;cursor:pointer;font-family:inherit;color:#cfe8e2;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .dice-opt img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;display:block;background:#fff}
+  .dice-opt span{font-size:12.5px;font-weight:700;line-height:1.15}
+  .dice-opt small{font-size:10.5px;opacity:.75;line-height:1}
+  .dice-opt.sel{border-color:#2ee6c8;box-shadow:0 0 0 1px #2ee6c8,0 0 14px rgba(46,230,200,.35)}
+  @media (max-width:640px){.dice-grid{grid-template-columns:repeat(3,1fr)}}
   .toss-wrap.toss-a{animation:fallA .9s linear forwards}
   .toss-wrap.toss-b{animation:fallB .86s linear forwards}
   @keyframes fallA{
@@ -1166,6 +1175,14 @@
 
       <div class="prof-section">
         <div class="prof-sec-head">
+          <h3><span class="prof-sec-ico teal"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><rect x="7" y="7" width="34" height="34" rx="8"/><circle cx="17" cy="17" r="2.6" fill="currentColor" stroke="none"/><circle cx="31" cy="31" r="2.6" fill="currentColor" stroke="none"/><circle cx="31" cy="17" r="2.6" fill="currentColor" stroke="none"/><circle cx="17" cy="31" r="2.6" fill="currentColor" stroke="none"/></svg></span>Кубик</h3>
+        </div>
+        <div class="dice-grid" id="diceSkinGrid"></div>
+        <div class="prof-ava-note">Выбранный кубик применяется сразу и сохраняется в профиле.</div>
+      </div>
+
+      <div class="prof-section">
+        <div class="prof-sec-head">
           <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="4" height="10" rx="1.2"/><rect x="10" y="4" width="4" height="16" rx="1.2"/><rect x="16" y="7" width="4" height="13" rx="1.2"/></svg></span>Статистика</h3>
         </div>
         <div class="prof-stat-grid">
@@ -1448,7 +1465,7 @@ function saveAvatarChoice(emoji){
   }catch(e){}
 }
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
-let myProfile={name:'',played:0,wins:0,banner:'none',banner_all:false,sync_code:'',coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
+let myProfile={name:'',played:0,wins:0,banner:'none',dice:'dice-01-classic',banner_all:false,sync_code:'',coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
 function profileKey(){
   try{ const lk=localStorage.getItem('mono_linked_key')||''; if(/^tg:\d+$/.test(lk)||/^anon:[A-Za-z0-9_-]+$/.test(lk)) return lk; }catch(e){}
   try{ const u=tgUserObj(); if(u&&u.id) return 'tg:'+u.id; }catch(e){}
@@ -1456,7 +1473,8 @@ function profileKey(){
 }
 function applyProfileResp(r){
   if(!r||!r.ok) return;
-  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',banner_all:!!r.banner_all,sync_code:r.sync_code||'',coins:r.coins||0,case_grants:Array.isArray(r.case_grants)?r.case_grants:[],cases_opened:r.cases_opened||0,case_history:Array.isArray(r.case_history)?r.case_history:[],earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
+  const _prevDice=myProfile.dice||'';
+  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',dice:r.dice||myProfile.dice||'dice-01-classic',banner_all:!!r.banner_all,sync_code:r.sync_code||'',coins:r.coins||0,case_grants:Array.isArray(r.case_grants)?r.case_grants:[],cases_opened:r.cases_opened||0,case_history:Array.isArray(r.case_history)?r.case_history:[],earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
     deals:r.deals||0,purchases:r.purchases||0,finished:r.finished||0,total_duration:r.total_duration||0,
     best_property:r.best_property||'',best_price:r.best_price||0,
     matches:Array.isArray(r.matches)?r.matches:[],played_games:Array.isArray(r.played_games)?r.played_games:[],
@@ -1466,6 +1484,8 @@ function applyProfileResp(r){
     friend_profiles:(r.friend_profiles&&typeof r.friend_profiles==='object')?r.friend_profiles:{},
     invites_in:Array.isArray(r.invites_in)?r.invites_in:[],invites_out:Array.isArray(r.invites_out)?r.invites_out:[],notices:Array.isArray(r.notices)?r.notices:[]};
   try{ const _cp=$('profPaneCases'); if(_cp&&_cp.style.display!=='none') renderCases(); }catch(e){}
+  try{ applyDiceSkin(myProfile.dice); }catch(e){}
+  try{ if(myProfile.dice&&myProfile.dice!==_prevDice) renderDiceGrid(); }catch(e){}
   try{ renderSyncCodeRow(); }catch(e){}
   try{ const _u2=tgUserObj(); if(_u2&&_u2.id&&!window._codeLoginManual){ const _fm=$('firstRunModal'); if(_fm) _fm.classList.remove('show'); } }catch(e){}
 }
@@ -2513,6 +2533,63 @@ function showInfo(title,text,btnLabel,opts){ return showChoice(title,text,[{labe
 const PIP_MAP={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
 /* rotateX/rotateY, при которых грань с номером оказывается СПЕРЕДИ, лицом к игроку (front=3, back=4, right=2, left=5, top=1, bottom=6) */
 const FACE_ROT={1:[-90,0],2:[0,-90],3:[0,0],4:[0,180],5:[0,90],6:[90,0]};
+const DICE_SKINS=[
+  {id:'dice-01-classic',name:'Классический',rarity:'Обычный'},
+  {id:'dice-02-oak',name:'Дубовый',rarity:'Стандартный'},
+  {id:'dice-03-marble',name:'Мраморный',rarity:'Редкий'},
+  {id:'dice-04-steel',name:'Стальной',rarity:'Редкий'},
+  {id:'dice-05-crystal',name:'Кристалльный',rarity:'Особенный'},
+  {id:'dice-06-imperial',name:'Императорский',rarity:'Особенный'},
+  {id:'dice-07-ruby',name:'Рубиновый',rarity:'Высочайший'},
+  {id:'dice-08-ice',name:'Ледяной',rarity:'Высочайший'},
+  {id:'dice-09-holographic',name:'Голографический',rarity:'Высочайший'},
+  {id:'dice-10-artifact',name:'Артефакт',rarity:'Мифический'},
+];
+const DICE_ATLAS_POS={1:['0%','0%'],2:['50%','0%'],3:['100%','0%'],4:['0%','100%'],5:['50%','100%'],6:['100%','100%']};
+let _diceSkinApplied='';
+function diceSkinById(id){ return DICE_SKINS.find(s=>s.id===id)||DICE_SKINS[0]; }
+function applyDiceSkin(id){
+  const sk=diceSkinById(id);
+  if(_diceSkinApplied===sk.id) return;
+  _diceSkinApplied=sk.id;
+  try{ localStorage.setItem('mono_dice_current',sk.id); }catch(e){}
+  const atlas='url("'+apiBase()+'/dice_faces/'+sk.id+'-atlas.png")';
+  document.querySelectorAll('.cube').forEach(cube=>{
+    cube.classList.add('textured');
+    cube.querySelectorAll('.face').forEach(f=>{
+      const v=f.querySelectorAll('i.on').length||3;
+      const pos=DICE_ATLAS_POS[v]||DICE_ATLAS_POS[3];
+      f.style.backgroundImage=atlas;
+      f.style.backgroundSize='300% 200%';
+      f.style.backgroundPosition=pos[0]+' '+pos[1];
+    });
+  });
+}
+function renderDiceGrid(){
+  const g=document.getElementById('diceSkinGrid'); if(!g) return;
+  const cur=diceSkinById(myProfile.dice).id;
+  g.innerHTML='';
+  DICE_SKINS.forEach(sk=>{
+    const b=document.createElement('button'); b.type='button';
+    b.className='dice-opt'+(sk.id===cur?' sel':'');
+    b.innerHTML='<img src="'+apiBase()+'/monopoly_dice/'+sk.id+'.png" alt="" loading="lazy"><span>'+escapeHtml(sk.name)+'</span><small>'+escapeHtml(sk.rarity)+'</small>';
+    b.addEventListener('click',()=>selectDiceSkin(sk.id));
+    g.appendChild(b);
+  });
+}
+async function selectDiceSkin(id){
+  const sk=diceSkinById(id);
+  myProfile.dice=sk.id;
+  _diceSkinApplied='';
+  applyDiceSkin(sk.id);
+  try{ localStorage.setItem('mono_dice_current',sk.id); }catch(e){}
+  renderDiceGrid();
+  haptic('medium');
+  try{
+    const r=await apiPost('/api/profile',{key:profileKey(),action:'dice',dice:sk.id});
+    if(r&&r.ok) applyProfileResp(r);
+  }catch(e){}
+}
 function buildCube(el){
   if(!el) return;
   const faces=[
@@ -3713,7 +3790,7 @@ function openProfile(){
   const _achAll=$('profAchAll'); if(_achAll) _achAll.style.display='none';
   const _allAchBtn=$('profAllAch'); if(_allAchBtn) _allAchBtn.innerHTML='Все достижения<span class="arr">→</span>';
   switchProfTab('profile');
-  renderProfBanners(); renderAvatarGrid(); renderProfInventory(currentProfCat); updProfStats(); renderAchievements(); renderFriends();
+  renderProfBanners(); renderAvatarGrid(); renderDiceGrid(); renderProfInventory(currentProfCat); updProfStats(); renderAchievements(); renderFriends();
   const pg=$('profilePage'); if(pg){ pg.classList.add('show'); pg.scrollTop=0; }
   try{ document.body.style.overflow='hidden'; }catch(e){}
   fetchMyProfile().then(p=>{
@@ -3754,6 +3831,7 @@ $('logoutBtn').addEventListener('click',()=>{
     const beforeKey=profileKey();
     const deviceAnon=localStorage.getItem('mono_anon_id')||'';
     localStorage.removeItem('mono_linked_key');
+    localStorage.removeItem('mono_dice_current');
     localStorage.removeItem('mono_seen_choice');
     localStorage.removeItem('mono_anon_id');
     if(beforeKey){ localStorage.removeItem('mono_avatar_'+beforeKey); localStorage.removeItem('mono_name_'+beforeKey); }
@@ -4754,6 +4832,7 @@ async function giveUpClick(){
 buildBoard();
 window.addEventListener('resize',()=>{ renderTokens(false); renderAllTiles(); });
 buildCube($('cube1')); buildCube($('cube2'));
+try{ applyDiceSkin(localStorage.getItem('mono_dice_current')||'dice-01-classic'); }catch(e){}
 renderPlayersPreview();
 function renderPlayersPreview(){
   players=[makePlayer(0,tgUserName()||'Вы',false)];
