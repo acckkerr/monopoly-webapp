@@ -58,6 +58,15 @@ def sanitize_banner(v):
     return s if s in ALLOWED_BANNERS else "none"
 
 
+ALLOWED_DICE = ("dice-01-classic", "dice-02-oak", "dice-03-marble", "dice-04-steel", "dice-05-crystal",
+                "dice-06-imperial", "dice-07-ruby", "dice-08-ice", "dice-09-holographic", "dice-10-artifact")
+
+
+def sanitize_dice(v):
+    s = str(v or "")
+    return s if s in ALLOWED_DICE else "dice-01-classic"
+
+
 class Room:
     def __init__(self, code, count, host_name, title=None, mode="online", public=True, avatar=None, banner=None, pkey=None):
         self.code = code
@@ -691,6 +700,30 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
 
+        # Скины кубиков: /monopoly_dice/<id>.png (превью) и /dice_faces/<id>-atlas.png (текстуры граней)
+        _dice_dir = None
+        if path.startswith("/monopoly_dice/"):
+            _dice_dir = "monopoly_dice"
+        elif path.startswith("/dice_faces/"):
+            _dice_dir = "dice_faces"
+        if _dice_dir:
+            _name = os.path.basename(path)
+            if not re.fullmatch(r"dice-\d{2}-[a-z]+(-atlas)?\.png", _name or ""):
+                return self.send_json({"error": "not_found"}, 404)
+            fpath = os.path.join(BASE_DIR, _dice_dir, _name)
+            if not os.path.exists(fpath):
+                return self.send_json({"error": "not_found"}, 404)
+            with open(fpath, "rb") as f:
+                body = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "public, max-age=604800")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         if path in ("/", "/index.html"):
             fpath = os.path.join(BASE_DIR, "index.html")
             try:
@@ -823,7 +856,7 @@ class Handler(BaseHTTPRequestHandler):
             action = str(data.get("action") or "get")
             with profiles_lock:
                 prof = profiles.get(key) or {"name": "", "played": 0, "wins": 0, "played_games": [], "win_games": [],
-                                              "banner": "none", "earnings": 0, "bankruptcies": 0, "bankrupt_games": [],
+                                              "banner": "none", "dice": "dice-01-classic", "earnings": 0, "bankruptcies": 0, "bankrupt_games": [],
                                               "deals": 0, "purchases": 0, "finished": 0, "total_duration": 0,
                                               "best_property": "", "best_price": 0, "matches": [], "deal_games": [], "buy_games": []}
                 prof["last_seen"] = int(time.time())
@@ -833,6 +866,7 @@ class Handler(BaseHTTPRequestHandler):
                     prof["case_grants"] = []
                 if not isinstance(prof.get("case_history"), list):
                     prof["case_history"] = []
+                prof["dice"] = sanitize_dice(prof.get("dice"))
                 if not prof.get("sync_code"):
                     for _try in range(20):
                         _cand = "%08d" % random.randint(0, 99999999)
@@ -884,6 +918,8 @@ class Handler(BaseHTTPRequestHandler):
                         prof["name"] = name
                 elif action == "banner":
                     prof["banner"] = sanitize_banner(data.get("banner"))
+                elif action == "dice":
+                    prof["dice"] = sanitize_dice(data.get("dice"))
                 elif action == "earn":
                     try:
                         amt = int(data.get("amount") or 0)
@@ -1145,7 +1181,7 @@ class Handler(BaseHTTPRequestHandler):
                 profiles[key] = prof
                 save_profiles()
                 return self.send_json({"ok": True, "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
-                                       "banner": prof.get("banner") or "none", "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "sync_code": prof.get("sync_code") or "", "linked_key": _linked_key, "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
+                                       "banner": prof.get("banner") or "none", "dice": sanitize_dice(prof.get("dice")), "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "sync_code": prof.get("sync_code") or "", "linked_key": _linked_key, "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
                                        "deals": int(prof.get("deals") or 0), "purchases": int(prof.get("purchases") or 0),
                                        "finished": int(prof.get("finished") or 0), "total_duration": int(prof.get("total_duration") or 0),
                                        "best_property": str(prof.get("best_property") or "")[:40], "best_price": int(prof.get("best_price") or 0),
