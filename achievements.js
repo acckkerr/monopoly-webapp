@@ -43,8 +43,8 @@
     { id: 'builder4',        name: 'Строитель',             desc: 'Построить 4 дома на одной улице.',                                 rarity: 'uncommon', icon: '🔨' },
     { id: 'rail_magnate',    name: 'Железнодорожный магнат', desc: 'Владеть 3 железными дорогами.',                                   rarity: 'uncommon', icon: '🚆' },
     { id: 'utility_owner',   name: 'Коммунальщик',          desc: 'Владеть обеими коммунальными компаниями.',                         rarity: 'uncommon', icon: '💡' },
-    { id: 'rich2000',        name: 'Богач',                 desc: 'Накопить 2000 денег.',                                             rarity: 'uncommon', icon: '💎' },
-    { id: 'brink',           name: 'На волоске от банкротства', desc: 'Иметь 100 денег или меньше и не обанкротиться.',                rarity: 'uncommon', icon: '🕯️' },
+    { id: 'rich2000',        name: 'Богач',                 desc: 'Накопить 20000 денег.',                                             rarity: 'uncommon', icon: '💎' },
+    { id: 'brink',           name: 'На волоске от банкротства', desc: 'Иметь 1000 денег или меньше и не обанкротиться.',                rarity: 'uncommon', icon: '🕯️' },
     { id: 'untouchable',     name: 'Неприкасаемый',         desc: 'За 3 своих хода ни разу не заплатить аренду.',                     rarity: 'uncommon', icon: '🛡️' },
     { id: 'jail_authority',  name: 'Тюремный авторитет',    desc: 'Провести в тюрьме 3 хода подряд.',                                 rarity: 'uncommon', icon: '⛓️' },
     { id: 'generous',        name: 'Щедрый соперник',       desc: 'Получить улицу от другого игрока через обмен.',                    rarity: 'uncommon', icon: '🤝' },
@@ -54,18 +54,18 @@
     { id: 'empire10',        name: 'Империя недвижимости',  desc: 'Владеть 10 улицами.',                                              rarity: 'rare', icon: '🏙️' },
     { id: 'hotel_magnate',   name: 'Отельный магнат',       desc: 'Построить отель.',                                                 rarity: 'rare', icon: '🏨' },
     { id: 'iron_fist',       name: 'Железный кулак',        desc: 'Владеть всеми железными дорогами.',                                rarity: 'rare', icon: '✊' },
-    { id: 'inv_investor',    name: 'Непобедимый инвестор',  desc: 'Получить 1000 денег только за аренду.',                            rarity: 'rare', icon: '📈' },
+    { id: 'inv_investor',    name: 'Непобедимый инвестор',  desc: 'Получить 10000 денег только за аренду.',                            rarity: 'rare', icon: '📈' },
     { id: 'lucky_ticket',    name: 'Счастливый билет',      desc: 'Трижды подряд попасть на свои улицы.',                             rarity: 'rare', icon: '🎟️' },
     { id: 'trade_master',    name: 'Мастер торговли',       desc: 'Провести 5 успешных обменов.',                                     rarity: 'rare', icon: '🤲' },
     { id: 'no_debt',         name: 'Без долгов',            desc: 'Ни разу не закладывать недвижимость за игру.',                     rarity: 'rare', icon: '📄' },
     { id: 'jail_escape',     name: 'Побег из тюрьмы',       desc: 'Выйти из тюрьмы с помощью дубля.',                                 rarity: 'rare', icon: '🔓' },
     { id: 'building_boom',   name: 'Строительный бум',      desc: 'Иметь 12 домов одновременно.',                                     rarity: 'rare', icon: '🏗️' },
-    { id: 'black_day',       name: 'Чёрный день',           desc: 'Потерять 500 или больше денег за один круг.',                      rarity: 'rare', icon: '🌑' },
+    { id: 'black_day',       name: 'Чёрный день',           desc: 'Потерять 5000 или больше денег за один круг.',                      rarity: 'rare', icon: '🌑' },
 
     /* ---------- 🟡 ЭПИЧЕСКИЕ (10 × 10 очков) ---------- */
     { id: 'king_realty',     name: 'Король недвижимости',   desc: 'Владеть всеми улицами двух цветовых групп.',                       rarity: 'epic', icon: '🤴' },
-    { id: 'rent_nightmare',  name: 'Арендный кошмар',       desc: 'Получить 1000 денег аренды от одного игрока.',                     rarity: 'epic', icon: '😱' },
-    { id: 'millionaire5000', name: 'Миллионер',             desc: 'Накопить 5000 денег.',                                             rarity: 'epic', icon: '🤑' },
+    { id: 'rent_nightmare',  name: 'Арендный кошмар',       desc: 'Получить 10000 денег аренды от одного игрока.',                     rarity: 'epic', icon: '😱' },
+    { id: 'millionaire5000', name: 'Миллионер',             desc: 'Накопить 50000 денег.',                                             rarity: 'epic', icon: '🤑' },
     { id: 'full_control',    name: 'Полный контроль',       desc: 'Иметь 3 отеля одновременно.',                                      rarity: 'epic', icon: '🏰' },
     { id: 'unshakable',      name: 'Непоколебимый',         desc: 'Выиграть игру, ни разу не заложив недвижимость.',                  rarity: 'epic', icon: '🧱' },
     { id: 'enemy_bankruptcy',name: 'Банкротство врага',     desc: 'Стать причиной банкротства другого игрока.',                       rarity: 'epic', icon: '💥' },
@@ -77,12 +77,12 @@
     /* ---------- 🔴 ЛЕГЕНДАРНЫЕ (10 × 20 очков) ---------- */
     { id: 'absolute_magnate', name: 'Абсолютный магнат',    desc: 'Владеть всеми улицами на поле.',                                   rarity: 'legendary', icon: '🌟' },
     { id: 'hotel_king',       name: 'Король отелей',        desc: 'Иметь 5 отелей одновременно.',                                     rarity: 'legendary', icon: '🏯' },
-    { id: 'econ_terror',      name: 'Экономический террор', desc: 'Получить 2000 денег с аренды за один круг.',                       rarity: 'legendary', icon: '☄️' },
+    { id: 'econ_terror',      name: 'Экономический террор', desc: 'Получить 20000 денег с аренды за один круг.',                       rarity: 'legendary', icon: '☄️' },
     { id: 'invincible',       name: 'Непобедимый',          desc: 'Выиграть игру, ни разу не попав в тюрьму.',                        rarity: 'legendary', icon: '⚔️' },
-    { id: 'super_rich',       name: 'Безумный богач',       desc: 'Закончить игру с 10 000 денег или больше.',                        rarity: 'legendary', icon: '💸' },
+    { id: 'super_rich',       name: 'Безумный богач',       desc: 'Закончить игру с 100 000 денег или больше.',                        rarity: 'legendary', icon: '💸' },
     { id: 'last_survivor',    name: 'Последний выживший',   desc: 'Выиграть игру, не имея ни одного отеля.',                          rarity: 'legendary', icon: '🏆' },
     { id: 'trade_miracle',    name: 'Чудо торговли',        desc: 'Получить все улицы одного цвета исключительно через обмены.',      rarity: 'legendary', icon: '✨' },
-    { id: 'impossible_rescue',name: 'Невозможное спасение', desc: 'Иметь 1 деньги или меньше, а затем выиграть игру.',                rarity: 'legendary', icon: '🆘' },
+    { id: 'impossible_rescue',name: 'Невозможное спасение', desc: 'Иметь 10 денег или меньше, а затем выиграть игру.',                rarity: 'legendary', icon: '🆘' },
     { id: 'absolute_luck',    name: 'Абсолютная удача',     desc: 'Выбросить три дубля подряд и не попасть в тюрьму.',                rarity: 'legendary', icon: '🌈' },
     { id: 'legend_monopoly',  name: 'Легенда Монополии',    desc: 'Выиграть игру, имея отельную застройку на всех улицах хотя бы одной цветовой группы, не обанкротившись.', rarity: 'legendary', icon: '👑' }
   ];
@@ -446,8 +446,8 @@
         award('builder4', has4 || !!t.builder4Ever);
         award('rail_magnate', rails >= 3);
         award('utility_owner', gamesAll > 0 && utils >= gamesAll);
-        award('rich2000', p.balance >= 2000);
-        award('brink', p.balance >= 0 && p.balance <= 100);
+        award('rich2000', p.balance >= 20000);
+        award('brink', p.balance >= 0 && p.balance <= 1000);
         award('untouchable', (t.noRentTurns || 0) >= 3);
         award('jail_authority', (t.jailStreak || 0) >= 3);
         award('generous', !!t.tradeRecvStreetEver);
@@ -457,17 +457,17 @@
         award('empire10', ownedCount >= 10);
         award('hotel_magnate', !!t.hotelEver);
         award('iron_fist', redAll > 0 && rails >= redAll);
-        award('inv_investor', (t.rentTotal || 0) >= 1000);
+        award('inv_investor', (t.rentTotal || 0) >= 10000);
         award('lucky_ticket', (t.ownLandStreak || 0) >= 3);
         award('trade_master', (t.trades || 0) >= 5);
         award('jail_escape', (t.jailDoubleEscapes || 0) >= 1);
         award('building_boom', houses >= 12);
-        award('black_day', t.lossRound === state.round && (t.lossRoundTotal || 0) >= 500);
+        award('black_day', t.lossRound === state.round && (t.lossRoundTotal || 0) >= 5000);
 
         /* --- 🟡 эпические --- */
         award('king_realty', complete.length >= 2);
-        award('rent_nightmare', Object.keys(t.rentFrom).some(function (pid) { return (t.rentFrom[pid] || 0) >= 1000; }));
-        award('millionaire5000', p.balance >= 5000);
+        award('rent_nightmare', Object.keys(t.rentFrom).some(function (pid) { return (t.rentFrom[pid] || 0) >= 10000; }));
+        award('millionaire5000', p.balance >= 50000);
         award('full_control', hotels >= 3);
         award('enemy_bankruptcy', !!t.enemyBankrupt);
         award('escape_master', (t.jailDoubleEscapes || 0) >= 3);
@@ -477,7 +477,7 @@
 
         /* --- 🔴 легендарные (не требующие победы) --- */
         award('hotel_king', hotels >= 5);
-        award('econ_terror', t.rentRound === state.round && (t.rentRoundTotal || 0) >= 2000);
+        award('econ_terror', t.rentRound === state.round && (t.rentRoundTotal || 0) >= 20000);
         award('trade_miracle', groups.some(function (g) {
           return ownsAllGroup(p, g) && groupTiles(g).every(function (i) { return t.acq[i] === 'trade'; });
         }));
@@ -496,9 +496,9 @@
           if (!t.mortgagedEver) unlock(p, 'unshakable');
           unlock(p, 'survivor');
           if ((t.jailVisits || 0) === 0) unlock(p, 'invincible');
-          if (p.balance >= 10000) unlock(p, 'super_rich');
+          if (p.balance >= 100000) unlock(p, 'super_rich');
           if (endHotels === 0) unlock(p, 'last_survivor');
-          if (t.minBalance != null && t.minBalance <= 1) unlock(p, 'impossible_rescue');
+          if (t.minBalance != null && t.minBalance <= 10) unlock(p, 'impossible_rescue');
           if (hotelGroups.length >= 1) unlock(p, 'legend_monopoly');
         }
         if (!t.mortgagedEver) unlock(p, 'no_debt');
