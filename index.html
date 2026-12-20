@@ -919,6 +919,158 @@
   @media (max-width:820px) and (orientation:landscape){
     .board{height:auto;aspect-ratio:1/1}
   }
+
+  /* ================= ДОСТИЖЕНИЯ ================= */
+  body.ach-open{overflow:hidden}
+  #achPage{position:fixed;inset:0;z-index:130;display:none;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;background:radial-gradient(1000px 560px at 50% -80px,rgba(250,204,21,.16),transparent 62%),radial-gradient(760px 520px at 92% 96%,rgba(45,212,191,.14),transparent 62%),radial-gradient(620px 420px at 4% 90%,rgba(248,113,113,.10),transparent 60%),linear-gradient(180deg,#0b1822,#060e15 72%);color:#e9f5f2}
+  #achPage.show{display:block}
+  .ach-wrap{max-width:1080px;margin:0 auto;padding:18px 18px 52px}
+  .ach-topbar{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;margin-bottom:16px}
+  .ach-title-kicker{font-size:10.5px;letter-spacing:2.2px;font-weight:900;color:#fbbf24;text-transform:uppercase}
+  .ach-title h1{margin:2px 0 0;font-size:28px;line-height:1.1;font-weight:900;letter-spacing:.4px;color:#f2fbf8;text-shadow:0 2px 16px rgba(0,0,0,.4)}
+  .ach-top-pts{display:flex;align-items:center;gap:7px;padding:10px 14px;border-radius:14px;background:rgba(250,204,21,.09);border:1px solid rgba(250,204,21,.25);font-weight:900;color:#fde68a;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .ach-top-pts b{font-size:18px}
+  .ach-hero{position:relative;overflow:hidden;border-radius:24px;padding:20px 22px 21px;background:linear-gradient(150deg,rgba(27,48,56,.94),rgba(8,20,27,.96));border:1px solid rgba(250,204,21,.2);box-shadow:0 18px 48px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+  .ach-hero::before{content:'';position:absolute;right:-90px;top:-150px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,rgba(250,204,21,.20),transparent 65%);pointer-events:none}
+  .ach-hero::after{content:'';position:absolute;left:-60px;bottom:-160px;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(45,212,191,.16),transparent 65%);pointer-events:none}
+  .ach-hero-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;position:relative;z-index:1}
+  .ach-metric{padding:12px 15px 13px;border-radius:16px;background:rgba(0,0,0,.2);border:1px solid rgba(255,255,255,.07)}
+  .ach-metric-val{font-size:33px;font-weight:900;letter-spacing:-.5px;line-height:1.1;color:#fde68a;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ach-metric-lab{font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:#9cb7bd;margin-top:5px;font-weight:800;line-height:1.25}
+  .ach-progress-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:16px 2px 7px;font-size:12px;color:#a7bec4;font-weight:700;position:relative;z-index:1}
+  .ach-progress-track{height:12px;border-radius:99px;overflow:hidden;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.08);position:relative;z-index:1}
+  .ach-progress-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#2ee6c8,#facc15 55%,#fb7185);box-shadow:0 0 18px rgba(250,204,21,.35);transition:width .55s cubic-bezier(.2,.9,.3,1)}
+  .ach-players{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:14px 0 0}
+  .ach-players-label{font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#8fa9b6;margin-right:2px}
+  .ach-player-btn{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.14);color:#cfe8e2;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit}
+  .ach-player-btn.sel{background:#facc15;border-color:#facc15;color:#231a02}
+  body.lt .ach-player-btn{background:rgba(255,255,255,.6);border-color:rgba(15,40,50,.16);color:#234854}
+  body.lt .ach-player-btn.sel{background:#b45309;border-color:#b45309;color:#fff7e6}
+  body.lt .ach-players-label{color:#42636e}
+  .ach-toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:18px 0 14px}
+  .ach-filters{display:flex;flex-wrap:wrap;gap:7px}
+  .ach-chip{display:inline-flex;align-items:center;gap:0;background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.14);color:#cfe8e2;border-radius:999px;padding:8px 13px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit;transition:background .2s,color .2s,border-color .2s,transform .2s}
+  .ach-chip:hover{background:rgba(255,255,255,.1)}
+  .ach-chip.sel{background:#2ee6c8;border-color:#2ee6c8;color:#05251f}
+  .ach-chip-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;box-shadow:0 0 8px currentColor}
+  #achSortBtn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#cfe8e2;border-radius:12px;padding:9px 14px;font-size:12.5px;font-weight:800;cursor:pointer;font-family:inherit;white-space:nowrap}
+  #achSortBtn:hover{background:rgba(255,255,255,.1)}
+  .ach-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(315px,1fr));gap:14px}
+  .ach-card{position:relative;display:flex;gap:15px;align-items:flex-start;padding:16px 16px 15px;border-radius:20px;background:linear-gradient(160deg,rgba(22,37,47,.95),rgba(8,16,22,.97));border:1px solid rgba(255,255,255,.08);border-left:3px solid rgba(148,163,184,.45);box-shadow:0 12px 30px rgba(0,0,0,.32);overflow:hidden;min-width:0;transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+  .ach-card.unlocked{border-color:rgba(var(--ach-rgb),.38);border-left-color:var(--ach);background:linear-gradient(155deg,rgba(var(--ach-rgb),.11),rgba(10,21,28,.97) 52%,rgba(7,14,20,.98));box-shadow:0 12px 32px rgba(0,0,0,.36),0 0 26px rgba(var(--ach-rgb),.13),inset 0 1px 0 rgba(255,255,255,.06)}
+  .ach-card.unlocked::after{content:'';position:absolute;right:-30px;top:-40px;width:130px;height:130px;border-radius:50%;background:radial-gradient(circle,rgba(var(--ach-rgb),.2),transparent 68%);pointer-events:none}
+  .ach-card.locked{filter:saturate(.45)}
+  .ach-card.locked:hover{filter:saturate(.7)}
+  @media (hover:hover){.ach-card.unlocked:hover{transform:translateY(-2px)}}
+  .ach-card-medal{position:relative;flex:0 0 auto;width:62px;height:70px;display:flex;align-items:center;justify-content:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,rgba(var(--ach-rgb),.95),rgba(var(--ach-rgb),.32));filter:drop-shadow(0 5px 12px rgba(0,0,0,.4))}
+  .ach-card-medal::before{content:'';position:absolute;inset:2px;clip-path:inherit;background:radial-gradient(circle at 50% 30%,#1a3644,#08141d 78%)}
+  .ach-card-emoji{position:relative;z-index:1;font-size:30px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+  .ach-card-seal{position:absolute;z-index:2;right:7px;bottom:9px;font-size:10px;background:var(--ach);color:#041218;border-radius:50%;width:17px;height:17px;display:flex;align-items:center;justify-content:center;font-weight:900;line-height:1;box-shadow:0 0 8px rgba(var(--ach-rgb),.55)}
+  .ach-card.locked .ach-card-medal{background:linear-gradient(160deg,#667885,#354652)}
+  .ach-card.locked .ach-card-emoji{filter:grayscale(1) brightness(.82);opacity:.72}
+  .ach-card.locked .ach-card-seal{background:#33414c;color:#a9b8c6;box-shadow:none;font-size:8px}
+  .ach-card-body{min-width:0;flex:1;position:relative;z-index:1}
+  .ach-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+  .ach-card-name{margin:0;font-size:16px;font-weight:900;line-height:1.25;color:#f4fbf9;letter-spacing:.1px}
+  .ach-card.locked .ach-card-name{color:#c5d3da}
+  .ach-rarity-tag{display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;font-size:9.5px;font-weight:900;text-transform:uppercase;letter-spacing:.35px;white-space:nowrap;color:var(--ach);background:rgba(var(--ach-rgb),.1);border:1px solid rgba(var(--ach-rgb),.28);padding:3px 7px;border-radius:99px;margin-top:1px}
+  .ach-rarity-tag i{display:inline-block;width:6px;height:6px;border-radius:50%;box-shadow:0 0 6px currentColor}
+  .ach-card.locked .ach-rarity-tag{color:#9db0bb;border-color:rgba(157,176,187,.23);background:rgba(157,176,187,.07)}
+  .ach-card.locked .ach-rarity-tag i{box-shadow:none;opacity:.65}
+  .ach-card-desc{margin:7px 0 10px;font-size:13px;line-height:1.48;color:#b9ced7}
+  .ach-card.locked .ach-card-desc{color:#9fb4be}
+  .ach-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;font-weight:700}
+  .ach-card-status{color:#8da4b1}
+  .ach-card.unlocked .ach-card-status{color:var(--ach)}
+  .ach-card-pts{font-weight:900;color:#fde68a;background:rgba(250,204,21,.08);border:1px solid rgba(250,204,21,.18);padding:2px 8px;border-radius:8px;white-space:nowrap}
+  .ach-card.locked .ach-card-pts{color:#a8b6be;background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.07)}
+  .ach-empty{grid-column:1/-1;text-align:center;padding:34px 16px;color:#9db8d2;font-weight:700}
+
+  /* --- всплывающее уведомление о достижении --- */
+  #achToast{position:fixed;left:50%;top:16px;z-index:500;width:min(480px,calc(100vw - 22px));display:flex;gap:14px;align-items:flex-start;padding:16px 18px 16px 16px;border-radius:22px;background:linear-gradient(155deg,#1c313b,#09141b);border:1px solid rgba(var(--ach-rgb),.55);box-shadow:0 0 0 1px rgba(var(--ach-rgb),.12),0 20px 60px rgba(0,0,0,.6),0 0 34px rgba(var(--ach-rgb),.28);color:#eef7f4;transform:translate(-50%,-160%) scale(.92);opacity:0;pointer-events:none;transition:transform .5s cubic-bezier(.2,1.35,.35,1),opacity .32s ease;overflow:hidden;cursor:pointer}
+  #achToast.show{transform:translate(-50%,0) scale(1);opacity:1;pointer-events:auto}
+  #achToast::before{content:'';position:absolute;inset:0;background:radial-gradient(420px 190px at 8% -20%,rgba(var(--ach-rgb),.3),transparent 70%);pointer-events:none}
+  #achToast.legendary{border-width:2px;border-color:rgba(250,204,21,.8);background:linear-gradient(150deg,#3a2809,#1c1307 46%,#2c0f12);box-shadow:0 0 0 1px rgba(250,204,21,.4),0 22px 70px rgba(0,0,0,.65),0 0 60px rgba(250,204,21,.38),0 0 120px rgba(248,113,113,.22)}
+  #achToast.legendary::after{content:'';position:absolute;left:-30%;top:-80%;width:160%;height:260%;background:conic-gradient(from 0deg,transparent 0deg,rgba(250,204,21,.16) 35deg,transparent 80deg,rgba(248,113,113,.14) 130deg,transparent 180deg,rgba(56,189,248,.13) 235deg,transparent 290deg,rgba(250,204,21,.14) 330deg,transparent 360deg);animation:achSpin 6s linear infinite;pointer-events:none}
+  @keyframes achSpin{to{transform:rotate(360deg)}}
+  #achToast > *{position:relative;z-index:1}
+  .ach-toast-medal{position:relative;flex:0 0 auto;width:66px;height:76px;display:flex;align-items:center;justify-content:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,rgba(var(--ach-rgb),.98),rgba(var(--ach-rgb),.35));filter:drop-shadow(0 0 16px rgba(var(--ach-rgb),.45))}
+  .ach-toast-medal::before{content:'';position:absolute;inset:2px;clip-path:inherit;background:radial-gradient(circle at 50% 30%,#1b3644,#08141d 78%)}
+  #achToastIcon{position:relative;z-index:1;font-size:38px;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+  .ach-toast-body{min-width:0;flex:1}
+  .ach-toast-kicker{font-size:10.5px;letter-spacing:1.35px;font-weight:900;color:var(--ach);margin-bottom:4px}
+  #achToast.legendary .ach-toast-kicker{color:#fde047;text-shadow:0 0 14px rgba(250,204,21,.6);letter-spacing:1.7px}
+  .ach-toast-name{font-size:19px;font-weight:900;line-height:1.2;color:#fff;margin-bottom:4px}
+  #achToast.legendary .ach-toast-name{font-size:22px;color:#fff7d6;text-shadow:0 0 16px rgba(250,204,21,.45)}
+  .ach-toast-desc{font-size:13px;line-height:1.45;color:#c8dce0}
+  .ach-toast-meta{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;font-size:11.5px;font-weight:900}
+  #achToastRarity{color:var(--ach);background:rgba(var(--ach-rgb),.12);border:1px solid rgba(var(--ach-rgb),.3);padding:3px 8px;border-radius:99px}
+  #achToastPoints{color:#fde68a;background:rgba(250,204,21,.1);border:1px solid rgba(250,204,21,.25);padding:3px 8px;border-radius:99px}
+  .ach-toast-player{font-size:11.5px;color:#9fb9c4;margin-top:6px;font-weight:800}
+  #achToast.legendary.show{animation:achLegendaryPulse 1.1s ease-in-out infinite alternate}
+  @keyframes achLegendaryPulse{from{box-shadow:0 0 0 1px rgba(250,204,21,.4),0 22px 70px rgba(0,0,0,.65),0 0 45px rgba(250,204,21,.32),0 0 95px rgba(248,113,113,.18)}to{box-shadow:0 0 0 1px rgba(250,204,21,.6),0 22px 70px rgba(0,0,0,.65),0 0 80px rgba(250,204,21,.55),0 0 150px rgba(248,113,113,.32)}}
+  #achToast.legendary .ach-toast-medal{animation:achMedalFloat 1.9s ease-in-out infinite alternate}
+  @keyframes achMedalFloat{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.07) rotate(3deg)}}
+  #achLegendaryFx{position:fixed;inset:0;z-index:499;display:none;pointer-events:none;overflow:hidden}
+  #achLegendaryFx.show{display:block}
+  .ach-spark{position:absolute;left:50%;top:40%;width:9px;height:9px;border-radius:2px;opacity:0;animation:achSpark var(--dur,1.5s) cubic-bezier(.1,.8,.2,1) var(--d,0s) forwards;box-shadow:0 0 10px rgba(250,204,21,.5)}
+  @keyframes achSpark{0%{transform:translate(-50%,-50%) scale(.4) rotate(0deg);opacity:0}12%{opacity:1}100%{transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,0px))) scale(1) rotate(var(--rot,180deg));opacity:0}}
+
+  @media (max-width:720px){
+    .ach-wrap{padding:12px 10px 36px}
+    .ach-topbar{grid-template-columns:46px minmax(0,1fr) auto;gap:8px;margin-bottom:12px}
+    .ach-title h1{font-size:21px}
+    .ach-title-kicker{font-size:8.5px;letter-spacing:1.5px}
+    .ach-top-pts{padding:8px 10px;font-size:12px;gap:4px}
+    .ach-top-pts b{font-size:15px}
+    .ach-hero{padding:13px 11px 15px;border-radius:20px}
+    .ach-hero-grid{gap:7px}
+    .ach-metric{padding:10px 8px}
+    .ach-metric-val{font-size:23px;letter-spacing:-.3px}
+    .ach-metric-lab{font-size:8.5px;letter-spacing:.3px}
+    .ach-progress-row{font-size:10.5px;margin-top:12px}
+    .ach-toolbar{gap:8px;margin:14px 0 10px}
+    .ach-filters{gap:6px}
+    .ach-chip{padding:7px 10px;font-size:11px}
+    #achSortBtn{padding:7px 10px;font-size:11px}
+    .ach-cards{grid-template-columns:1fr;gap:10px}
+    .ach-card{padding:13px 12px;gap:12px;border-radius:17px}
+    .ach-card-medal{width:52px;height:60px}
+    .ach-card-emoji{font-size:25px}
+    .ach-card-name{font-size:14.5px}
+    .ach-card-desc{font-size:12px;margin-bottom:8px}
+    .ach-card-foot{font-size:10.5px}
+    #achToast{top:8px;padding:13px 14px 13px 12px;gap:11px;border-radius:19px}
+    .ach-toast-medal{width:54px;height:62px}
+    #achToastIcon{font-size:30px}
+    .ach-toast-kicker{font-size:9px;letter-spacing:1px}
+    .ach-toast-name{font-size:16.5px}
+    #achToast.legendary .ach-toast-name{font-size:18px}
+    .ach-toast-desc{font-size:12px}
+  }
+  body.lt #achPage{background:radial-gradient(950px 520px at 50% -60px,rgba(250,204,21,.20),transparent 62%),radial-gradient(760px 520px at 88% 96%,rgba(45,212,191,.22),transparent 62%),linear-gradient(180deg,#d7e5ee,#a9c0d1 72%);color:#17323a}
+  body.lt .ach-title h1{color:#0b2530;text-shadow:none}
+  body.lt .ach-title-kicker{color:#92700a}
+  body.lt .ach-top-pts{background:rgba(255,255,255,.55);border-color:rgba(15,118,110,.25);color:#0f766e}
+  body.lt .ach-hero{background:linear-gradient(160deg,rgba(238,246,250,.96),rgba(200,219,230,.95));border-color:rgba(15,118,110,.25);box-shadow:0 16px 40px rgba(25,50,65,.2)}
+  body.lt .ach-metric{background:rgba(255,255,255,.52);border-color:rgba(15,40,50,.1)}
+  body.lt .ach-metric-val{color:#0f6f68}
+  body.lt .ach-metric-lab{color:#42636e}
+  body.lt .ach-progress-row{color:#42636e}
+  body.lt .ach-progress-track{background:rgba(15,40,50,.13);border-color:rgba(15,40,50,.15)}
+  body.lt .ach-chip{background:rgba(255,255,255,.6);border-color:rgba(15,40,50,.16);color:#234854}
+  body.lt .ach-chip.sel{background:#0f766e;border-color:#0f766e;color:#f0fdfa}
+  body.lt #achSortBtn{background:rgba(255,255,255,.6);border-color:rgba(15,40,50,.16);color:#234854}
+  body.lt .ach-card{background:linear-gradient(160deg,rgba(244,250,252,.96),rgba(205,222,232,.97));border-color:rgba(15,40,50,.12);box-shadow:0 10px 25px rgba(25,50,65,.18)}
+  body.lt .ach-card.unlocked{background:linear-gradient(150deg,rgba(var(--ach-rgb),.22),rgba(238,247,250,.97) 55%);border-color:rgba(var(--ach-rgb),.55);border-left-color:var(--ach)}
+  body.lt .ach-card-name{color:#0b2530}
+  body.lt .ach-card.locked .ach-card-name{color:#3c5864}
+  body.lt .ach-card-desc{color:#355561}
+  body.lt .ach-card.locked .ach-card-desc{color:#44606d}
+  body.lt .ach-card-status{color:#5b7280}
+  body.lt .ach-card-pts{background:rgba(191,120,0,.1);border-color:rgba(191,120,0,.25);color:#7a5100}
+  body.lt .ach-card.locked .ach-card-pts{color:#6b7c86;background:rgba(255,255,255,.4);border-color:rgba(15,40,50,.12)}
+  body.lt .ach-empty{color:#42636e}
 </style>
 </head>
 <body>
@@ -998,6 +1150,7 @@
           <input class="menu-input" type="text" id="lbCode" maxlength="6" placeholder="Код комнаты" style="text-transform:uppercase;padding-right:14px">
           <button class="tbtn" id="lbJoin" type="button" style="white-space:nowrap;border-radius:12px">Войти</button>
         </div>
+        <div style="text-align:center;margin-top:4px"><button class="ghost-link" id="achMenuBtn" type="button" style="font-size:15px">🏆 Достижения</button></div>
         <div id="lbStatus" style="color:#fda4af;font-size:13px;margin-top:8px;min-height:18px;text-align:center"></div>
         <div class="hint-line">Бросайте кубики, скупайте бренды, стройте филиалы и доводите соперников до банкротства</div>
       </section>
@@ -1357,6 +1510,7 @@
   <div class="pot" id="potBox" title="Джекпот">🎰 1,000k</div>
   <div class="pot match-timer" id="matchTimerBox" title="Время партии (выплаты за круг отключатся после 20 минут)">🏁 0:00</div>
   <div class="sp"></div>
+  <button class="tbtn" id="achTopBtn" title="Достижения" aria-label="Достижения">🏆</button>
   <button class="tbtn" id="helpBtn" title="Правила">❓</button>
 </div>
 
@@ -1390,12 +1544,51 @@
   </section>
 </div>
 
+<div id="achPage" aria-hidden="true">
+  <div class="ach-wrap">
+    <div class="ach-topbar">
+      <button type="button" class="prof-icon-btn" id="achBackBtn" aria-label="Назад"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg></button>
+      <div class="ach-title"><div class="ach-title-kicker">Зал славы Монополии</div><h1>Достижения</h1></div>
+      <div class="ach-top-pts" title="Заработано очков достижений">⭐ <b id="achTopPoints">0</b></div>
+    </div>
+    <section class="ach-hero glass" aria-label="Прогресс достижений">
+      <div class="ach-hero-grid">
+        <div class="ach-metric"><div class="ach-metric-val" id="achCount">0/50</div><div class="ach-metric-lab">Получено достижений</div></div>
+        <div class="ach-metric"><div class="ach-metric-val" id="achPercent">0%</div><div class="ach-metric-lab">Общий прогресс</div></div>
+        <div class="ach-metric"><div class="ach-metric-val" id="achPoints">0</div><div class="ach-metric-lab">Очков достижений</div></div>
+      </div>
+      <div class="ach-progress-row"><span id="achProgressLabel">Открыто 0 из 50</span><span>Цель — 50 из 50</span></div>
+      <div class="ach-progress-track"><div class="ach-progress-fill" id="achBarFill"></div></div>
+    </section>
+    <div class="ach-players" id="achPlayers" style="display:none"></div>
+    <div class="ach-toolbar">
+      <div class="ach-filters" id="achFilters"></div>
+      <button type="button" id="achSortBtn">Сначала полученные ↓</button>
+    </div>
+    <div class="ach-cards" id="achCards"></div>
+  </div>
+</div>
+
+<div id="achToast" role="status" aria-live="polite" title="Нажмите, чтобы скрыть">
+  <div class="ach-toast-medal"><span id="achToastIcon">🏆</span></div>
+  <div class="ach-toast-body">
+    <div class="ach-toast-kicker" id="achToastKicker">ДОСТИЖЕНИЕ ПОЛУЧЕНО</div>
+    <div class="ach-toast-name" id="achToastName"></div>
+    <div class="ach-toast-desc" id="achToastDesc"></div>
+    <div class="ach-toast-meta"><span id="achToastRarity"></span><span id="achToastPoints"></span></div>
+    <div class="ach-toast-player" id="achToastPlayer" style="display:none"></div>
+  </div>
+</div>
+<div id="achLegendaryFx" aria-hidden="true"></div>
+
+<script src="achievements.js"></script>
 <script>
 "use strict";
 /* ================= Telegram WebApp ================= */
 const TG = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 if (TG) { try { TG.ready(); TG.expand(); } catch(e){} }
 function haptic(kind){ try{ if(TG && TG.HapticFeedback) TG.HapticFeedback.impactOccurred(kind||'light'); }catch(e){} }
+function achFire(name){ try{ var A=window.Ach; if(A&&A.engine&&typeof A.engine[name]==='function') return A.engine[name].apply(A.engine,Array.prototype.slice.call(arguments,1)); }catch(e){ try{ console.warn('[achievements]',name,e); }catch(_){ } } return null; }
 function tgUserName(){
   try{ const u = TG.initDataUnsafe && TG.initDataUnsafe.user; if(u) return u.first_name || u.username || ""; }catch(e){}
   return "";
@@ -1437,7 +1630,7 @@ function saveAvatarChoice(emoji){
   }catch(e){}
 }
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
-let myProfile={name:'',played:0,wins:0,banner:'none',dice:'dice-01-classic',banner_all:false,sync_code:'',coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
+let myProfile={name:'',played:0,wins:0,banner:'none',dice:'dice-01-classic',achievements:{},banner_all:false,sync_code:'',coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
 function profileKey(){
   try{ const lk=localStorage.getItem('mono_linked_key')||''; if(/^tg:\d+$/.test(lk)||/^anon:[A-Za-z0-9_-]+$/.test(lk)) return lk; }catch(e){}
   try{ const u=tgUserObj(); if(u&&u.id) return 'tg:'+u.id; }catch(e){}
@@ -1446,7 +1639,8 @@ function profileKey(){
 function applyProfileResp(r){
   if(!r||!r.ok) return;
   const _prevDice=myProfile.dice||'';
-  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',dice:r.dice||myProfile.dice||'dice-01-classic',banner_all:!!r.banner_all,sync_code:r.sync_code||'',coins:r.coins||0,case_grants:Array.isArray(r.case_grants)?r.case_grants:[],cases_opened:r.cases_opened||0,case_history:Array.isArray(r.case_history)?r.case_history:[],earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
+  const _prevAch=myProfile.achievements||{};
+  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',dice:r.dice||myProfile.dice||'dice-01-classic',achievements:Object.assign({},_prevAch,(r.achievements&&typeof r.achievements==='object')?r.achievements:{}),banner_all:!!r.banner_all,sync_code:r.sync_code||'',coins:r.coins||0,case_grants:Array.isArray(r.case_grants)?r.case_grants:[],cases_opened:r.cases_opened||0,case_history:Array.isArray(r.case_history)?r.case_history:[],earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
     deals:r.deals||0,purchases:r.purchases||0,finished:r.finished||0,total_duration:r.total_duration||0,
     best_property:r.best_property||'',best_price:r.best_price||0,
     matches:Array.isArray(r.matches)?r.matches:[],played_games:Array.isArray(r.played_games)?r.played_games:[],
@@ -1460,6 +1654,8 @@ function applyProfileResp(r){
   try{ if(myProfile.dice&&myProfile.dice!==_prevDice) renderDiceGrid(); }catch(e){}
   try{ renderSyncCodeRow(); }catch(e){}
   try{ const _u2=tgUserObj(); if(_u2&&_u2.id&&!window._codeLoginManual){ const _fm=$('firstRunModal'); if(_fm) _fm.classList.remove('show'); } }catch(e){}
+  try{ if(window.AchStore) AchStore.onOwnProfile(r); }catch(e){}
+  try{ if(window.AchUI) AchUI.refresh(); }catch(e){}
 }
 let _syncShown=false;
 function renderSyncCodeRow(){
@@ -1711,7 +1907,7 @@ function applyTheme(t){ document.body.classList.toggle('lt',t==='light'); }
 try{ applyTheme(localStorage.getItem('mono_theme')||'dark'); }catch(e){}
 
 /* ================= Онлайн (комнаты через server.py, long polling) ================= */
-const NET={mode:'local',code:null,seat:0,pid:null,pingMs:null,version:0,api:'',seats:[],hostLog:[],pendingDecision:null,lastDice:null,lastDiceSeq:0,diceSeq:0,engineStarted:false,winnerName:null,_overShown:false,_inWaiting:false,_leftSent:false,_hostLeftHandled:false};
+const NET={mode:'local',code:null,seat:0,pid:null,pingMs:null,version:0,api:'',seats:[],hostLog:[],pendingDecision:null,lastDice:null,lastDiceSeq:0,diceSeq:0,engineStarted:false,winnerName:null,_overShown:false,_inWaiting:false,_leftSent:false,_hostLeftHandled:false,achEvents:[],_achSeen:{}};
 function apiBase(){
   let v=NET.api||'';
   if(!v){ try{ v=localStorage.getItem('mono_api')||''; }catch(e){} }
@@ -1788,7 +1984,7 @@ function snapshotState(){
     turnLeft:state.turnDeadline?Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000)):(state._pausedLeft!=null?Math.ceil(state._pausedLeft/1000):null),
     turnPaused:state._pausedLeft!=null,
     turnSeat:(state.turnDeadlineSeat!=null?state.turnDeadlineSeat:null),
-    log:NET.hostLog||[], pending:pend, lastDice:NET.lastDice||null, winnerName:NET.winnerName||null,
+    log:NET.hostLog||[], pending:pend, lastDice:NET.lastDice||null, achEvents:NET.achEvents||[], winnerName:NET.winnerName||null,
     surrenderMsg:NET.surrenderMsg||null,
     seats:NET.seats||[], count:(NET.seats||[]).length
   };
@@ -1969,6 +2165,14 @@ function applySnapshot(st){
   renderTokens(true);
   if(st.lastDice&&st.lastDice.seq!==NET.lastDiceSeq){ NET.lastDiceSeq=st.lastDice.seq; if(!st.lastDice.ts||Date.now()-st.lastDice.ts<15000) playGuestDice(st.lastDice); }
   renderGuestDecision(st.pending||null);
+  if(Array.isArray(st.achEvents)){
+    if(!NET._achSeen) NET._achSeen={};
+    for(const _ae of st.achEvents){
+      if(!_ae||_ae.seat!==NET.seat||!_ae.id||NET._achSeen[_ae.id]) continue;
+      NET._achSeen[_ae.id]=1;
+      try{ AchStore.grantOwn([_ae.id], _ae.ts||Date.now()); }catch(e){}
+    }
+  }
   if(st.surrenderMsg&&st.surrenderMsg.seat===NET.seat&&st.surrenderMsg.seq!==NET._surrenderSeenSeq){
     NET._surrenderSeenSeq=st.surrenderMsg.seq;
     showInfo('🏳️ Вы сдались','Игра для вас закончена. Партия продолжается без вас.','Понятно');
@@ -1988,12 +2192,14 @@ function startOnlineHostGame(seats,totalCount,roomMode){
   players=[];
   for(let i=0;i<total;i++){
     const s=(seats||[]).find(x=>x.seat===i);
-    if(s){ const p=makePlayer(i,s.name,false); p._remote=(i!==0); p.banner=s.banner||'none'; p.dice=diceSkinById(s.dice).id; applyPlayerAvatar(p,s.avatar); players.push(p); }
+    if(s){ const p=makePlayer(i,s.name,false); p._remote=(i!==0); p.pkey=s.pkey||''; p.banner=s.banner||'none'; p.dice=diceSkinById(s.dice).id; applyPlayerAvatar(p,s.avatar); players.push(p); }
     else { const p=makePlayer(i,botNames[botIdx++%botNames.length],true); p._remote=false; players.push(p); }
   }
   BOARD.forEach(t=>{ t.owner=null; t.buildings=0; t.mortgaged=false; });
   state.current=0; state.round=1; state.pot=1000; state.over=false; state.started=true;
   state.startedAt=Date.now(); state.buildRec={}; state.builtThisTurn=false; state.builtStreetIdx=-1; state.builtGroup=null;
+  if(players[0]&&!players[0].pkey) players[0].pkey=profileKey();
+  achFire('onGameStart', players);
   recordProfilePlayed(state.startedAt);
   NET._inWaiting=false;
   $('waiting').style.display='none'; $('lobby').style.display='none';
@@ -2013,7 +2219,7 @@ async function onlineCreate(opts){
   try{
     const res=await apiPost('/api/create',{name:name,count:opts.count||lbCount,title:opts.title||'',mode:opts.mode||'online',public:opts.public!==false,...myAvatarPayload()});
     if(!res||!res.code) throw new Error('bad');
-    NET.mode='host'; NET.code=res.code; NET.seat=res.seat; NET.pid=res.pid||null; NET.version=0; NET.hostLog=[]; NET.engineStarted=false; NET.seats=res.seats;
+    NET.mode='host'; NET.code=res.code; NET.seat=res.seat; NET.pid=res.pid||null; NET.version=0; NET.hostLog=[]; NET.engineStarted=false; NET.seats=res.seats; NET.achEvents=[]; NET._achSeen={};
     const mineC=(res.seats||[]).find(x=>x.seat===res.seat); if(mineC&&mineC.avatar) syncTopFromServerAvatar(mineC.avatar);
     NET.roomMode=res.mode||opts.mode||'online'; NET.roomCount=res.count||opts.count||lbCount; NET.roomTitle=res.title||'';
     showWaiting(true); applyWaiting({phase:'waiting',seats:res.seats,count:res.count,title:res.title,mode:res.mode});
@@ -2034,7 +2240,7 @@ async function onlineJoinCode(code){
       if(stEl) stEl.textContent=res.error==='not_found'?'Комната не найдена. Проверьте код.':(res.error==='room_full'?'Комната полная.':(res.error==='room_closed'?'Комната закрыта: создатель лобби вышел.':'Игра уже началась.'));
       return false;
     }
-    NET.mode='guest'; NET.code=code; NET.seat=res.seat; NET.pid=res.pid||null; NET.version=0;
+    NET.mode='guest'; NET.code=code; NET.seat=res.seat; NET.pid=res.pid||null; NET.version=0; NET._achSeen={};
     const mineJ=(res.seats||[]).find(x=>x.seat===res.seat); if(mineJ&&mineJ.avatar) syncTopFromServerAvatar(mineJ.avatar);
     NET.roomMode=res.mode||'online'; NET.roomCount=res.count||0; NET.roomTitle=res.title||'';
     showWaiting(false); pollLoop(); pingLoop();
@@ -2691,7 +2897,7 @@ async function moveSteps(p,steps){
       } else {
         await sleep(240);
       }
-      if(dir>0&&p.pos===0){ if(lapPayoutActive()){ p.balance+=PASS_START; addLog('проходит круг и получает '+fmt(PASS_START),p); } else addLog('проходит круг (выплата за круг отключена: игра идёт больше 20 минут)',p); renderPlayers(); }
+      if(dir>0&&p.pos===0){ if(lapPayoutActive()){ p.balance+=PASS_START; addLog('проходит круг и получает '+fmt(PASS_START),p); achFire('onPassStart', p); } else addLog('проходит круг (выплата за круг отключена: игра идёт больше 20 минут)',p); renderPlayers(); }
       renderTokens(false);
     }
   } finally {
@@ -2705,7 +2911,7 @@ async function moveTo(p,index){
 }
 
 /* ================= Деньги, долги, банкротство ================= */
-function addMoney(p,amount){ p.balance+=amount; renderPlayers(); }
+function addMoney(p,amount){ p.balance+=amount; renderPlayers(); achFire('onMoneyGain', p); }
 async function liquidate(p,need){
   // сначала продаём филиалы/отели
   let guard=0;
@@ -2724,7 +2930,7 @@ async function liquidate(p,need){
     for(let i=0;i<40;i++){ const t=BOARD[i]; if(t.type==='street'&&t.owner===p.id&&!t.mortgaged){ idx=i; break; } }
     if(idx<0) break;
     const t=BOARD[idx]; t.mortgaged=true; t.mortRound=state.round; const v=Math.round(t.price/2); p.balance+=v;
-    addLog('закладывает поле '+t.name+' за '+fmt(v),p); renderTile(idx); renderPlayers();
+    addLog('закладывает поле '+t.name+' за '+fmt(v),p); renderTile(idx); renderPlayers(); achFire('onMortgage', p, idx);
   }
   return p.balance>=need;
 }
@@ -2803,11 +3009,13 @@ async function payAmount(payer,amount,creditor,reason){
   payer.balance-=amount;
   if(creditor) creditor.balance+=amount; else state.pot+=Math.round(amount*0.5);
   addLog('платит '+toName+' '+fmt(amount)+(reason?' — '+reason:''),payer);
+  achFire('onPayment', payer, amount, creditor, reason);
   renderPlayers(); return true;
 }
 async function bankrupt(p,creditor){
   addLog('💸 БАНКРОТ! '+(creditor?('имущество переходит игроку '+creditor.name):'имущество возвращается банку'),p);
   if(NET.mode!=='guest'&&p.id===0&&!p.isBot) recordProfileBankrupt(state.startedAt);
+  achFire('onBankrupt', p, creditor);
   ownedBy(p).forEach(i=>{
     const t=BOARD[i];
     if(creditor){ t.owner=creditor.id; t.buildings=0; }
@@ -2817,6 +3025,7 @@ async function bankrupt(p,creditor){
   if(creditor){ creditor.balance+=p.balance; creditor.jailCards+=p.jailCards; }
   p.balance=0; p.alive=false; p.inJail=false; p.jailCards=0;
   renderAllTiles(); renderPlayers(); renderTokens(false);
+  if(creditor&&!creditor.isBot) achFire('evaluate', creditor);
   const alive=players.filter(x=>x.alive);
   if(alive.length<=1) await winGame(alive[0]||p);
 }
@@ -2824,6 +3033,7 @@ async function winGame(winner){
   if(state.over) return; state.over=true;
   const isHuman=winner&&!winner.isBot;
   NET.winnerName=winner?winner.name:null; scheduleBroadcast(true);
+  achFire('onGameEnd', winner);
   recordProfileWin(state.startedAt,!!(winner&&winner.id===0&&!winner.isBot));
   if(NET.mode!=='guest') recordProfileFinish(!!(winner&&winner.id===0&&!winner.isBot));
   sendResultToBot({game:'monopoly',result:winner?('win:'+winner.name):'draw',round:state.round});
@@ -2836,6 +3046,7 @@ async function winGame(winner){
 /* ================= Тюрьма ================= */
 async function sendToJail(p){
   p.pos=10; p.inJail=true; p.jailAttempts=0;
+  achFire('onJail', p);
   renderTokens(); renderPlayers();
   addLog('👮 попадает в тюрьму!',p);
   if(!p.isBot) await showInfo('👮 В тюрьму!','Отправляйтесь прямо в тюрьму, не получая зарплату за круг. Выйти можно по дублю, за 500k или картой «Выход из тюрьмы».','Понятно',{seat:p.id});
@@ -2846,20 +3057,21 @@ async function jailTurn(p){
   if(p.jailCards>0){
     let use=false;
     if(p.isBot){ use=true; }
-    else { const v=await showChoice('⛓ Вы в тюрьме','Использовать карту «Выход из тюрьмы» ('+p.jailCards+' шт.)?',[{label:'🃏 Использовать карту',value:'card'},{label:'🎲 Бросить на дубль',value:'roll'},{label:'💵 Заплатить '+fmt(JAIL_FEE),value:'pay',disabled:p.balance<JAIL_FEE}]); use=(v==='card'); if(v==='pay'){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; addLog('платит за выход из тюрьмы '+fmt(JAIL_FEE),p); renderPlayers(); return 'pay'; } if(v==='roll') return rollOutOfJail(p); }
+    else { const v=await showChoice('⛓ Вы в тюрьме','Использовать карту «Выход из тюрьмы» ('+p.jailCards+' шт.)?',[{label:'🃏 Использовать карту',value:'card'},{label:'🎲 Бросить на дубль',value:'roll'},{label:'💵 Заплатить '+fmt(JAIL_FEE),value:'pay',disabled:p.balance<JAIL_FEE}]); use=(v==='card'); if(v==='pay'){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; achFire('onMoneyLost', p, JAIL_FEE, 'jail_fee'); addLog('платит за выход из тюрьмы '+fmt(JAIL_FEE),p); renderPlayers(); return 'pay'; } if(v==='roll') return rollOutOfJail(p); }
     if(use){ p.jailCards--; p.inJail=false; p.jailAttempts=0; addLog('выходит из тюрьмы по карте 🃏',p); renderPlayers(); return 'card'; }
   }
-  if(p.isBot && p.balance>3000){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; addLog('платит '+fmt(JAIL_FEE)+' и выходит из тюрьмы',p); renderPlayers(); return 'pay'; }
+  if(p.isBot && p.balance>3000){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; achFire('onMoneyLost', p, JAIL_FEE, 'jail_fee'); addLog('платит '+fmt(JAIL_FEE)+' и выходит из тюрьмы',p); renderPlayers(); return 'pay'; }
   if(!p.isBot){
     const v=await showChoice('⛓ Вы в тюрьме','Попытка №'+(p.jailAttempts+1)+'. Бросьте дубль, чтобы выйти ('+fmt(JAIL_FEE)+' — если не выйдет с 3-й попытки) или заплатите сразу.',[{label:'🎲 Бросить на дубль',value:'roll'},{label:'💵 Заплатить '+fmt(JAIL_FEE),value:'pay',disabled:p.balance<JAIL_FEE}]);
-    if(v==='pay'){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; addLog('платит за выход из тюрьмы '+fmt(JAIL_FEE),p); renderPlayers(); return 'pay'; }
+    if(v==='pay'){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; achFire('onMoneyLost', p, JAIL_FEE, 'jail_fee'); addLog('платит за выход из тюрьмы '+fmt(JAIL_FEE),p); renderPlayers(); return 'pay'; }
   }
   return rollOutOfJail(p);
 }
 async function rollOutOfJail(p){
   const [a,b]=await rollDiceAnim();
   addLog('выбрасывает '+a+':'+b,p);
-  if(a===b){ p.inJail=false; p.jailAttempts=0; addLog('выпал дубль — выходит из тюрьмы!',p); renderPlayers(); await moveSteps(p,a+b); return 'moved'; }
+  achFire('onRoll', p, a, b);
+  if(a===b){ p.inJail=false; p.jailAttempts=0; addLog('выпал дубль — выходит из тюрьмы!',p); achFire('onJailEscapeDouble', p); renderPlayers(); await moveSteps(p,a+b); return 'moved'; }
   p.jailAttempts++;
   if(p.jailAttempts>=3){
     addLog('3 попытки неудачны — платит '+fmt(JAIL_FEE),p);
@@ -2898,6 +3110,7 @@ async function drawCard(p,kind){
   const deck=kind==='chance'?CHANCE_CARDS:CHEST_CARDS;
   const card=deck[Math.floor(Math.random()*deck.length)];
   addLog('попадает на поле «'+(kind==='chance'?'Шанс':'Казна')+'»',p);
+  achFire('onCard', p, kind);
   if(p.isBot){ addLog('• '+card.text); await sleep(700); await card.fn(p); }
   else { await showInfo(kind==='chance'?'❓ Шанс':'💰 Казна',card.text,card.btn,{seat:p.id}); await card.fn(p); }
 }
@@ -2939,7 +3152,7 @@ async function runAuction(idx,excludeId){
     if(state.over) return;
   }
   if(leader&&bid>0&&leader.balance>=bid){
-    leader.balance-=bid; t.owner=leader.id; t.buildings=0; t.mortgaged=false;
+    leader.balance-=bid; t.owner=leader.id; t.buildings=0; t.mortgaged=false; achFire('onAcquire', leader, idx, 'auction');
     if(NET.mode!=='guest'&&leader.id===0&&!leader.isBot) recordProfileBuy(t.name,bid,state.startedAt);
     addLog('🔨 '+leader.name+' выигрывает аукцион '+t.name+' за '+fmt(bid),leader);
     if(ownsAllGroup(leader,t.group)) addLog(GROUPS[t.group].noBuild?('🎉 собирает все поля «'+GROUPS[t.group].label+'»! Аренда выросла до максимума'):('🎉 собирает всю группу «'+GROUPS[t.group].label+'»! Аренда ×2, можно строить филиалы 🏠'),leader);
@@ -2966,7 +3179,7 @@ async function tryBuy(p,idx){
     }
   }
   if(buy&&p.balance>=t.price){
-    p.balance-=t.price; t.owner=p.id; t.mortgaged=false;
+    p.balance-=t.price; t.owner=p.id; t.mortgaged=false; achFire('onAcquire', p, idx, 'buy');
     if(NET.mode!=='guest'&&p.id===0&&!p.isBot) recordProfileBuy(t.name,t.price,state.startedAt);
     addLog('покупает '+t.name+' за '+fmt(t.price),p);
     haptic('medium');
@@ -2977,7 +3190,7 @@ async function tryBuy(p,idx){
   addLog(p.balance<t.price?('не хватает денег на '+t.name+' ('+fmt(t.price)+') — аукцион'):('отклоняет покупку '+t.name+' — аукцион'),p);
   await runAuction(idx,p.id);
 }
-async function resolveLanding(p){
+async function _resolveLandingBase(p){
   if(state.over||!p.alive) return;
   const idx=p.pos, t=BOARD[idx];
   if(p.inJail) return;
@@ -3012,6 +3225,21 @@ async function resolveLanding(p){
     case 'jail': addLog('в тюрьме просто так (just visiting)',p); break;
   }
   renderPlayers();
+}
+
+/* Обёртка над resolveLanding: вход на клетку фиксируем сразу, а «финальную посадку» —
+   только после завершения всех цепочек перехода по картам (Шанс/Казна). */
+let _achLandingDepth=0;
+async function resolveLanding(p){
+  if(!p||state.over||!p.alive||p.inJail) return;
+  _achLandingDepth++;
+  try{
+    achFire('onLandingEnter', p, p.pos);
+    await _resolveLandingBase(p);
+  } finally {
+    _achLandingDepth--;
+    if(_achLandingDepth===0) achFire('onLandingFinal', p);
+  }
 }
 
 /* ================= Строительство и активы ================= */
@@ -3084,6 +3312,7 @@ function applyAssetAction(p,act,i){
   else if(act==='mort'){ if(t.mortgaged||t.buildings>0) return false; t.mortgaged=true; t.mortRound=state.round; const v=Math.round(t.price/2); p.balance+=v; addLog('закладывает '+t.name+' за '+fmt(v),p); }
   else if(act==='unmort'){ const v=unmortCost(t); if(p.balance<v||!t.mortgaged) return false; p.balance-=v; t.mortgaged=false; t.mortRound=null; addLog('выкупает '+t.name+' за '+fmt(v),p); }
   else return false;
+  achFire('onAssetAction', p, act, i);
   refreshPayModalButtons();
   return true;
 }
@@ -3281,6 +3510,7 @@ function executeTrade(a,b,aMoney,aProps,bMoney,bProps){
   addLog('🤝 <b style="color:'+a.color+'">'+escapeHtml(a.name)+'</b> ⇄ <b style="color:'+b.color+'">'+escapeHtml(b.name)+'</b>: '+escapeHtml(a.name)+' даёт '+fmt(aMoney)+', '+fp(aProps)+' | '+escapeHtml(b.name)+' даёт '+fmt(bMoney)+', '+fp(bProps));
   haptic('medium');
   renderAllTiles(); renderPlayers(); renderTokens(false);
+  achFire('onTradeExecuted', a, b, aProps, bProps);
 }
 /* Выбор полей для обмена — кликами прямо по доске */
 function tradeEligible(i,pid){ const t=BOARD[i]; return t.type==='street'&&t.owner===pid&&t.buildings===0; }
@@ -3455,6 +3685,7 @@ async function doTurn(){
   if(state.over||!state.started) return;
   const p=players[state.current];
   if(!p||!p.alive){ advanceTurn(); return; }
+  achFire('onTurnStart', p);
   renderPlayers();
   /* лимит построек сбрасывается перед каждым броском (см. resetBuildRec в цикле) */
   resetBuildRec(p);
@@ -3475,7 +3706,7 @@ async function doTurn(){
         if(p.isBot) await sleep(750); else await waitHumanRoll(p);
         if(!state.over&&p.alive){
           const [a,b]=await rollDiceAnim();
-          addLog('выбрасывает '+a+':'+b+(a===b?' — дубль!':''),p);
+          addLog('выбрасывает '+a+':'+b+(a===b?' — дубль!':''),p); achFire('onRoll', p, a, b);
           if(a===b){ if(p.isBot) await botBuild(p); }
           await moveSteps(p,a+b);
           await resolveLanding(p);
@@ -3489,7 +3720,7 @@ async function doTurn(){
     if(state.over) return;
     if(!p.alive) break;
     const [a,b]=await rollDiceAnim();
-    addLog('выбрасывает '+a+':'+b+(a===b?' — дубль!':''),p);
+    addLog('выбрасывает '+a+':'+b+(a===b?' — дубль!':''),p); achFire('onRoll', p, a, b);
     if(a===b){
       doubles++;
       if(doubles>=3){
@@ -3535,6 +3766,7 @@ function checkMortgageWarnings(){
 }
 function advanceTurn(){
   if(state.over) return;
+  achFire('onTurnEnd', players[state.current]);
   const prevRound=state.round;
   let n=state.current;
   do{ n=(n+1)%players.length; if(n===0) state.round++; }while(!players[n].alive);
@@ -4678,6 +4910,8 @@ function startGame(){
   players[0].banner=(typeof myProfile!=='undefined'&&myProfile.banner)||'none';
   state.mode=lbMode; state.current=0; state.round=1; state.pot=1000; state.over=false; state.started=true;
   state.startedAt=Date.now(); state.buildRec={}; state.builtThisTurn=false; state.builtStreetIdx=-1; state.builtGroup=null;
+  players.forEach(p=>{ if(p&&!p.isBot) p.pkey=(p.id===0?profileKey():AchStore.hotseatKey(p.id)); });
+  achFire('onGameStart', players);
   recordProfilePlayed(state.startedAt);
   $('lobby').style.display='none';
   $('log').innerHTML='';
@@ -4692,6 +4926,7 @@ $('lbCode').addEventListener('input',e=>{ e.target.value=e.target.value.toUpperC
 $('waitStart').addEventListener('click',async()=>{ if($('waitStart').disabled) return; try{ await apiPost('/api/hostStart',{code:NET.code,seat:NET.seat}); }catch(e){} });
 $('waitLeave').addEventListener('click',()=>exitLobby());
 $('hostLeftOk').addEventListener('click',()=>location.reload());
+try{ if(window.AchUI) AchUI.init(); }catch(e){}
 checkFirstRun();
 const tgName=tgUserName(); if(tgName){ $('lbName').value=tgName; $('topUserName').textContent=tgName; }
 fetchMyProfile().then(p=>{ if(p&&p.name){ $('lbName').value=p.name; $('topUserName').textContent=p.name; } }).catch(()=>{});

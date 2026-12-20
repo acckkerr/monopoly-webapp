@@ -67,6 +67,40 @@ def sanitize_dice(v):
     return s if s in ALLOWED_DICE else "dice-01-classic"
 
 
+# ===== Достижения: идентификаторы, редкости и очки =====
+ACH_BY_RARITY = {
+    "common": (["first_buy", "landowner", "first_rent", "lap_money", "taxpayer", "traveller", "lucky_double", "bad_day", "collector", "small_business"], 1),
+    "uncommon": (["monopolist", "builder4", "rail_magnate", "utility_owner", "rich2000", "brink", "untouchable", "jail_authority", "generous", "double_hunter"], 3),
+    "rare": (["empire10", "hotel_magnate", "iron_fist", "inv_investor", "lucky_ticket", "trade_master", "no_debt", "jail_escape", "building_boom", "black_day"], 5),
+    "epic": (["king_realty", "rent_nightmare", "millionaire5000", "full_control", "unshakable", "enemy_bankruptcy", "escape_master", "great_trader", "fortune_collector", "survivor"], 10),
+    "legendary": (["absolute_magnate", "hotel_king", "econ_terror", "invincible", "super_rich", "last_survivor", "trade_miracle", "impossible_rescue", "absolute_luck", "legend_monopoly"], 20),
+}
+ACH_POINTS = {}
+for _ids, _pts in ACH_BY_RARITY.values():
+    for _id in _ids:
+        ACH_POINTS[_id] = _pts
+
+
+def _sanitize_achievements(raw):
+    """Оставляет только известные id достижений с числовой меткой времени."""
+    out = {}
+    if not isinstance(raw, dict):
+        return out
+    for _k, _v in raw.items():
+        if isinstance(_k, str) and _k in ACH_POINTS:
+            try:
+                out[_k] = int(_v or 0)
+            except Exception:
+                out[_k] = 0
+    return out
+
+
+def _ach_points(unlocked):
+    if not isinstance(unlocked, dict):
+        return 0
+    return sum(ACH_POINTS.get(k, 0) for k in unlocked.keys() if isinstance(k, str))
+
+
 def _dice_for_pkey(pkey, fallback=""):
     _p = None
     try:
@@ -753,6 +787,23 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
 
+        if path == "/achievements.js":
+            fpath = os.path.join(BASE_DIR, "achievements.js")
+            try:
+                with open(fpath, "rb") as f:
+                    body = f.read()
+            except FileNotFoundError:
+                return self.send_json({"error": "achievements.js not found"}, 404)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+            self.send_header("Pragma", "no-cache")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         if path in ("/", "/index.html"):
             fpath = os.path.join(BASE_DIR, "index.html")
             try:
@@ -922,6 +973,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(prof.get("case_history"), list):
                     prof["case_history"] = []
                 prof["dice"] = sanitize_dice(prof.get("dice"))
+                prof["achievements"] = _sanitize_achievements(prof.get("achievements"))
                 if not prof.get("sync_code"):
                     for _try in range(20):
                         _cand = "%08d" % random.randint(0, 99999999)
@@ -939,6 +991,7 @@ class Handler(BaseHTTPRequestHandler):
                         prof[_flag] = True
                 _case_prize = None
                 _linked_key = None
+                _ach_new = []
                 _now_inv = int(time.time())
                 for _f in ("invites_in", "invites_out"):
                     _v = prof.get(_f)
@@ -968,6 +1021,17 @@ class Handler(BaseHTTPRequestHandler):
                     key = _tk
                     _linked_key = _tk
 
+                elif action == "ach_unlock":
+                    _ids = data.get("ids") or []
+                    if isinstance(_ids, list):
+                        _ach = prof.get("achievements") or {}
+                        _now_ms = int(time.time() * 1000)
+                        for _aid in _ids[:100]:
+                            _aid = str(_aid or "")
+                            if _aid in ACH_POINTS and _aid not in _ach:
+                                _ach[_aid] = _now_ms
+                                _ach_new.append(_aid)
+                        prof["achievements"] = _ach
                 elif action == "name":
                     name = str(data.get("name") or "").strip()[:24]
                     if name:
@@ -1209,6 +1273,7 @@ class Handler(BaseHTTPRequestHandler):
                         _ls = 0
                     return self.send_json({"ok": True, "target": _tk, "avatar": _av, "profile": {
                         "name": str(_tp.get("name") or "")[:24], "banner": _tp.get("banner") or "none",
+                        "achievements": _sanitize_achievements(_tp.get("achievements")), "ach_points": _ach_points(_tp.get("achievements")),
                         "played": int(_tp.get("played") or 0), "wins": int(_tp.get("wins") or 0),
                         "earnings": int(_tp.get("earnings") or 0), "bankruptcies": int(_tp.get("bankruptcies") or 0),
                         "deals": int(_tp.get("deals") or 0), "purchases": int(_tp.get("purchases") or 0),
@@ -1237,7 +1302,7 @@ class Handler(BaseHTTPRequestHandler):
                 profiles[key] = prof
                 save_profiles()
                 return self.send_json({"ok": True, "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
-                                       "banner": prof.get("banner") or "none", "dice": sanitize_dice(prof.get("dice")), "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "sync_code": prof.get("sync_code") or "", "linked_key": _linked_key, "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
+                                       "banner": prof.get("banner") or "none", "dice": sanitize_dice(prof.get("dice")), "achievements": prof.get("achievements") or {}, "ach_points": _ach_points(prof.get("achievements")), "ach_count": len(prof.get("achievements") or {}), "ach_new": _ach_new, "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "sync_code": prof.get("sync_code") or "", "linked_key": _linked_key, "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
                                        "deals": int(prof.get("deals") or 0), "purchases": int(prof.get("purchases") or 0),
                                        "finished": int(prof.get("finished") or 0), "total_duration": int(prof.get("total_duration") or 0),
                                        "best_property": str(prof.get("best_property") or "")[:40], "best_price": int(prof.get("best_price") or 0),
