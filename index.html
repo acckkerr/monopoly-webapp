@@ -532,7 +532,7 @@
   .case-reel-item.win{box-shadow:0 0 0 3px #facc15,0 0 22px rgba(250,204,21,.75);transform:scale(1.06)}
   @media (max-width:560px){.case-grid{grid-template-columns:1fr}}
   .prof-banner-name{font-size:12.5px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:4px}
-  .prof-tabs{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:16px 0 16px}
+  .prof-tabs{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:16px 0 16px}
   .prof-tab{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;padding:12px 6px;border-radius:18px;border:1px solid rgba(255,255,255,.11);background:linear-gradient(160deg,rgba(23,40,51,.88),rgba(10,19,26,.94));color:#a78bfa;font-size:15.5px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 8px 22px rgba(0,0,0,.35)}
   .prof-tab svg{width:21px;height:21px;flex:0 0 auto}
   .prof-tab:hover{border-color:rgba(94,234,212,.5)}
@@ -663,7 +663,7 @@
     .prof-ava-banner{grid-template-columns:1fr;gap:18px}
     .prof-stat-grid{grid-template-columns:repeat(2,1fr)}
     .prof-banner-grid{grid-template-columns:repeat(2,1fr)}
-    .prof-tabs{grid-template-columns:repeat(4,1fr)}
+    .prof-tabs{grid-template-columns:repeat(3,1fr)}
     .prof-tab{font-size:13.5px;min-height:50px;border-radius:16px}
   }
   @media (max-width:460px){
@@ -925,6 +925,7 @@
   #achPage{position:fixed;inset:0;z-index:130;display:none;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;background:radial-gradient(1000px 560px at 50% -80px,rgba(250,204,21,.16),transparent 62%),radial-gradient(760px 520px at 92% 96%,rgba(45,212,191,.14),transparent 62%),radial-gradient(620px 420px at 4% 90%,rgba(248,113,113,.10),transparent 60%),linear-gradient(180deg,#0b1822,#060e15 72%);color:#e9f5f2}
   #achPage.show{display:block}
   .ach-wrap{max-width:1080px;margin:0 auto;padding:18px 18px 52px}
+  .prof-pane .ach-wrap{max-width:none;margin:0;padding:0 0 8px}
   .ach-topbar{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;margin-bottom:16px}
   .ach-title-kicker{font-size:10.5px;letter-spacing:2.2px;font-weight:900;color:#fbbf24;text-transform:uppercase}
   .ach-title h1{margin:2px 0 0;font-size:28px;line-height:1.1;font-weight:900;letter-spacing:.4px;color:#f2fbf8;text-shadow:0 2px 16px rgba(0,0,0,.4)}
@@ -1150,7 +1151,6 @@
           <input class="menu-input" type="text" id="lbCode" maxlength="6" placeholder="Код комнаты" style="text-transform:uppercase;padding-right:14px">
           <button class="tbtn" id="lbJoin" type="button" style="white-space:nowrap;border-radius:12px">Войти</button>
         </div>
-        <div style="text-align:center;margin-top:4px"><button class="ghost-link" id="achMenuBtn" type="button" style="font-size:15px">🏆 Достижения</button></div>
         <div id="lbStatus" style="color:#fda4af;font-size:13px;margin-top:8px;min-height:18px;text-align:center"></div>
         <div class="hint-line">Бросайте кубики, скупайте бренды, стройте филиалы и доводите соперников до банкротства</div>
       </section>
@@ -1259,6 +1259,7 @@
 
     <nav class="prof-tabs">
       <button type="button" class="prof-tab sel" data-ptab="profile"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-3.9 3.6-6.5 8-6.5s8 2.6 8 6.5Z"/></svg>Профиль</button>
+      <button type="button" class="prof-tab" data-ptab="achievements"><svg viewBox="0 0 48 48" fill="currentColor"><path d="M15 7h18v9c0 5.5-4 9.5-9 9.5S15 21.5 15 16Z"/><path d="M15 10.5H9.5a3 3 0 0 0 3 5.5H15M33 10.5h5.5a3 3 0 0 1-3 5.5H33" fill="none" stroke="currentColor" stroke-width="3"/><rect x="20.5" y="25" width="7" height="6"/><rect x="16" y="33" width="16" height="5" rx="2"/></svg>Достижения</button>
       <button type="button" class="prof-tab" data-ptab="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/><path d="M9 6V4a3 3 0 0 1 6 0v2"/><rect x="9.5" y="12" width="5" height="4" rx="1" fill="currentColor" stroke="none"/></svg>Инвентарь</button>
       <button type="button" class="prof-tab" data-ptab="cases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M12 10H7.2a2.6 2.6 0 1 1 0-5.2C9 4.8 12 10 12 10Zm0 0h4.8a2.6 2.6 0 1 0 0-5.2C15 4.8 12 10 12 10Z"/></svg>Кейсы</button>
       <button type="button" class="prof-tab" data-ptab="stats"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="4" height="10" rx="1.2"/><rect x="10" y="4" width="4" height="16" rx="1.2"/><rect x="16" y="7" width="4" height="13" rx="1.2"/></svg>Статистика</button>
@@ -1360,6 +1361,26 @@
         <h4 class="prof-subhead">История последних матчей</h4>
         <div class="prof-history" id="profMatchHistory"><div class="prof-empty">История пуста — завершите первую партию.</div></div>
         <span id="profEarnings" style="display:none">0</span>
+      </div>
+    </section>
+
+    <section class="prof-pane" id="profPaneAchievements" style="display:none">
+      <div class="ach-wrap ach-wrap-embedded">
+        <section class="ach-hero glass" aria-label="Прогресс достижений">
+          <div class="ach-hero-grid">
+            <div class="ach-metric"><div class="ach-metric-val" id="achCount">0/50</div><div class="ach-metric-lab">Получено достижений</div></div>
+            <div class="ach-metric"><div class="ach-metric-val" id="achPercent">0%</div><div class="ach-metric-lab">Общий прогресс</div></div>
+            <div class="ach-metric"><div class="ach-metric-val" id="achPoints">0</div><div class="ach-metric-lab">Очков достижений</div></div>
+          </div>
+          <div class="ach-progress-row"><span id="achProgressLabel">Открыто 0 из 50</span><span>Цель — 50 из 50</span></div>
+          <div class="ach-progress-track"><div class="ach-progress-fill" id="achBarFill"></div></div>
+        </section>
+        <div class="ach-players" id="achPlayers" style="display:none"></div>
+        <div class="ach-toolbar">
+          <div class="ach-filters" id="achFilters"></div>
+          <button type="button" id="achSortBtn">Сначала полученные ↓</button>
+        </div>
+        <div class="ach-cards" id="achCards"></div>
       </div>
     </section>
 
@@ -1510,7 +1531,6 @@
   <div class="pot" id="potBox" title="Джекпот">🎰 1,000k</div>
   <div class="pot match-timer" id="matchTimerBox" title="Время партии (выплаты за круг отключатся после 20 минут)">🏁 0:00</div>
   <div class="sp"></div>
-  <button class="tbtn" id="achTopBtn" title="Достижения" aria-label="Достижения">🏆</button>
   <button class="tbtn" id="helpBtn" title="Правила">❓</button>
 </div>
 
@@ -1542,31 +1562,6 @@
       <div id="tokensLayer"></div>
     </div>
   </section>
-</div>
-
-<div id="achPage" aria-hidden="true">
-  <div class="ach-wrap">
-    <div class="ach-topbar">
-      <button type="button" class="prof-icon-btn" id="achBackBtn" aria-label="Назад"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg></button>
-      <div class="ach-title"><div class="ach-title-kicker">Зал славы Монополии</div><h1>Достижения</h1></div>
-      <div class="ach-top-pts" title="Заработано очков достижений">⭐ <b id="achTopPoints">0</b></div>
-    </div>
-    <section class="ach-hero glass" aria-label="Прогресс достижений">
-      <div class="ach-hero-grid">
-        <div class="ach-metric"><div class="ach-metric-val" id="achCount">0/50</div><div class="ach-metric-lab">Получено достижений</div></div>
-        <div class="ach-metric"><div class="ach-metric-val" id="achPercent">0%</div><div class="ach-metric-lab">Общий прогресс</div></div>
-        <div class="ach-metric"><div class="ach-metric-val" id="achPoints">0</div><div class="ach-metric-lab">Очков достижений</div></div>
-      </div>
-      <div class="ach-progress-row"><span id="achProgressLabel">Открыто 0 из 50</span><span>Цель — 50 из 50</span></div>
-      <div class="ach-progress-track"><div class="ach-progress-fill" id="achBarFill"></div></div>
-    </section>
-    <div class="ach-players" id="achPlayers" style="display:none"></div>
-    <div class="ach-toolbar">
-      <div class="ach-filters" id="achFilters"></div>
-      <button type="button" id="achSortBtn">Сначала полученные ↓</button>
-    </div>
-    <div class="ach-cards" id="achCards"></div>
-  </div>
 </div>
 
 <div id="achToast" role="status" aria-live="polite" title="Нажмите, чтобы скрыть">
@@ -4525,9 +4520,11 @@ function switchProfTab(name){
   $('profPaneStats').style.display=name==='stats'?'block':'none';
   $('profPaneCases').style.display=name==='cases'?'block':'none';
   $('profPaneFriends').style.display=name==='friends'?'block':'none';
+  $('profPaneAchievements').style.display=name==='achievements'?'block':'none';
   if(name==='inventory') renderProfInventory(currentProfCat);
   if(name==='stats') updProfStats();
   if(name==='cases') renderCases();
+  if(name==='achievements'){ try{ if(window.AchUI) AchUI.renderPage(); }catch(e){} }
   if(name==='friends'){ renderFriends(); fetchMyProfile().then(()=>renderFriends()).catch(()=>{}); }
 }
 async function copyProfId(){

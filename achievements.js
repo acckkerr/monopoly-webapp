@@ -782,7 +782,6 @@
       setText('achCount', s.count + '/' + s.total);
       setText('achPercent', s.percent + '%');
       setText('achPoints', String(s.points));
-      setText('achTopPoints', String(s.points));
       var bar = el('achBarFill'); if (bar) bar.style.width = s.percent + '%';
       setText('achProgressLabel', 'Открыто ' + s.count + ' из ' + s.total);
       var sb = el('achSortBtn'); if (sb) sb.textContent = stateUI.sortUnlockedFirst ? 'Сначала полученные ↓' : 'Сначала неполученные ↑';
@@ -803,46 +802,31 @@
         cards.innerHTML = list.length ? list.map(function (a) { return cardHtml(a, map); }).join('') :
           '<div class="ach-empty">Нет достижений по этому фильтру</div>';
       }
-      updateMenuButton(s);
     }
-    function updateMenuButton(s) {
-      var btn = el('achMenuBtn');
-      if (!btn) return;
-      if (!s) s = stats(store.getOwnMap());
-      btn.textContent = '🏆 Достижения (' + s.count + '/' + s.total + ')';
+    function achTabVisible() {
+      var pg = el('profilePage');
+      var pane = el('profPaneAchievements');
+      return !!(pg && pg.classList.contains('show') && pane && pane.style.display !== 'none');
     }
     function refresh() {
       if (!stateUI.inited) return;
-      var pg = el('achPage');
-      if (pg && pg.classList.contains('show')) renderPage();
-      else updateMenuButton();
+      if (achTabVisible()) renderPage();
     }
+    /* Совместимость: открыть достижения = открыть личный профиль и переключить его вкладку. */
     function openPage() {
-      try { if (typeof fetchMyProfile === 'function') fetchMyProfile(); } catch (e) {}
-      stateUI.filter = stateUI.filter || 'all';
       try {
-        if (typeof state !== 'undefined' && state && state.mode === 'hotseat' && state.started &&
-            typeof players !== 'undefined' && Array.isArray(players) && typeof state.current === 'number') {
-          stateUI.viewSeat = state.current;
-        }
-      } catch (e) {}
-      renderPage();
-      var pg = el('achPage'); if (pg) { pg.classList.add('show'); pg.setAttribute('aria-hidden', 'false'); }
-      try { if (global.document) global.document.body.classList.add('ach-open'); } catch (e) {}
-      try {
-        if (typeof state !== 'undefined' && state.started && !state.over && typeof NET !== 'undefined' && NET.mode !== 'guest') {
-          timerSetPaused(1); stateUI.pausedByPage = true;
-        }
-      } catch (e) {}
+        var pg = el('profilePage');
+        if (pg && !pg.classList.contains('show') && typeof openProfile === 'function') openProfile();
+        if (typeof switchProfTab === 'function') switchProfTab('achievements');
+        else renderPage();
+      } catch (e) { try { renderPage(); } catch (e2) {} }
       hapticSafe('light');
     }
     function closePage() {
-      var pg = el('achPage'); if (pg) { pg.classList.remove('show'); pg.setAttribute('aria-hidden', 'true'); }
-      try { if (global.document) global.document.body.classList.remove('ach-open'); } catch (e) {}
-      if (stateUI.pausedByPage) {
-        stateUI.pausedByPage = false;
-        try { timerSetPaused(-1); } catch (e) {}
-      }
+      try {
+        var pane = el('profPaneAchievements');
+        if (pane && pane.style.display !== 'none' && typeof switchProfTab === 'function') switchProfTab('profile');
+      } catch (e) {}
       hapticSafe('light');
     }
 
@@ -956,9 +940,6 @@
 
     /* ---------- инициализация ---------- */
     function bind() {
-      var menu = el('achMenuBtn'); if (menu) menu.addEventListener('click', function () { openPage(); });
-      var top = el('achTopBtn'); if (top) top.addEventListener('click', function () { openPage(); });
-      var back = el('achBackBtn'); if (back) back.addEventListener('click', function () { closePage(); });
       var sort = el('achSortBtn');
       if (sort) sort.addEventListener('click', function () {
         stateUI.sortUnlockedFirst = !stateUI.sortUnlockedFirst;
@@ -983,8 +964,9 @@
       try {
         global.document.addEventListener('keydown', function (e) {
           if (e.key === 'Escape') {
-            var pg = el('achPage');
-            if (pg && pg.classList.contains('show')) closePage();
+            var pg = el('profilePage');
+            var pane = el('profPaneAchievements');
+            if (pg && pane && pg.classList.contains('show') && pane.style.display !== 'none' && typeof switchProfTab === 'function') switchProfTab('profile');
           }
         });
       } catch (e) {}
