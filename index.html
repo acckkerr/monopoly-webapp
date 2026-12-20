@@ -168,36 +168,6 @@
   .dice-opt span{font-size:11.5px;font-weight:700;line-height:1.15;hyphens:auto;overflow-wrap:anywhere;text-align:center}
   .dice-opt small{font-size:10.5px;opacity:.75;line-height:1}
   .dice-opt.sel{border-color:#2ee6c8;box-shadow:0 0 0 1px #2ee6c8,0 0 14px rgba(46,230,200,.35)}
-  /* ------- достижения: страница, карточки, уведомление ------- */
-  #achPage{position:fixed;inset:0;z-index:115;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;background:radial-gradient(950px 520px at 50% -60px,rgba(250,204,21,.16),transparent 62%),radial-gradient(760px 520px at 88% 96%,rgba(59,130,246,.14),transparent 62%),linear-gradient(180deg,#0c1823,#060f16 72%);color:#e9f5f2}
-  #achPage.show{display:block}
-  .ach-wrap{max-width:980px;margin:0 auto;padding:18px 16px 40px}
-  .ach-stats{display:flex;flex-wrap:wrap;gap:18px;align-items:center;border-radius:16px;padding:14px 18px;margin-bottom:14px}
-  .ach-stat-big{font-size:30px;font-weight:900;line-height:1}
-  .ach-stat-lab{font-size:11.5px;color:#9db8d2;letter-spacing:.6px;text-transform:uppercase}
-  .ach-bar{height:10px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden;margin:4px 0 14px}
-  .ach-bar-fill{height:100%;background:linear-gradient(90deg,#2ee6c8,#facc15);border-radius:6px;transition:width .5s}
-  .ach-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-  .ach-chip{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#cfe8e2;border-radius:999px;padding:7px 13px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
-  .ach-chip.sel{background:#2ee6c8;border-color:#2ee6c8;color:#06231d}
-  .ach-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
-  .ach-card{--ach:#9fd8cb;background:rgba(255,255,255,.05);border:1.5px solid var(--ach);border-radius:16px;padding:14px;display:flex;gap:12px;align-items:flex-start;box-shadow:0 0 12px color-mix(in srgb,var(--ach) 35%,transparent)}
-  .ach-card.locked{opacity:.55}
-  .ach-card.locked .ach-card-ico{filter:grayscale(1)}
-  .ach-card-ico{font-size:34px;line-height:1;flex:0 0 auto;width:52px;height:52px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.28);border-radius:14px}
-  .ach-card-name{font-weight:800;font-size:15px;line-height:1.25}
-  .ach-card-desc{font-size:12.5px;color:#a9c4d8;line-height:1.45;margin-top:3px}
-  .ach-card-meta{font-size:11.5px;margin-top:6px;color:#8fa8bf}
-  .ach-card-pts{font-weight:800}
-  #achToast{position:fixed;top:14px;left:50%;transform:translate(-50%,-180%);z-index:400;width:min(430px,92vw);display:flex;gap:12px;align-items:flex-start;background:linear-gradient(160deg,#152330,#0b1620);border:2px solid var(--ach,#facc15);border-radius:18px;padding:14px 16px;box-shadow:0 0 26px var(--ach,#facc15),0 18px 40px rgba(0,0,0,.55);transition:transform .45s cubic-bezier(.2,1.4,.4,1);color:#eef6fb}
-  #achToast.show{transform:translate(-50%,0)}
-  #achToast.legendary{animation:achPulse 1.1s ease-in-out infinite alternate}
-  @keyframes achPulse{from{box-shadow:0 0 18px var(--ach,#facc15),0 18px 40px rgba(0,0,0,.55)}to{box-shadow:0 0 44px var(--ach,#facc15),0 18px 40px rgba(0,0,0,.55)}}
-  #achToastIco{font-size:40px;line-height:1;flex:0 0 auto}
-  #achToastName{font-weight:900;font-size:17px;line-height:1.2}
-  #achToastDesc{font-size:13px;color:#b7cddd;line-height:1.45;margin-top:2px}
-  #achToastMeta{font-size:12.5px;margin-top:5px;font-weight:800}
-  @media (max-width:640px){.ach-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.ach-card{flex-direction:column;gap:8px}}
   @media (max-width:640px){.dice-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.dice-grid-inline{grid-template-columns:repeat(2,minmax(0,1fr))}.dice-opt span{font-size:11px}.dice-opt small{font-size:9.5px}}
   .toss-wrap.toss-a{animation:fallA .9s linear forwards}
   .toss-wrap.toss-b{animation:fallB .86s linear forwards}
@@ -578,30 +548,6 @@
   .prof-all-link{background:none;border:none;color:#2ee6c8;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;padding:4px 2px;white-space:nowrap}
   .prof-all-link:hover{text-decoration:underline}
   .prof-all-link .arr{display:inline-block;margin-left:3px}
-  /* достижения */
-  .ach-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
-  .ach-item{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0;background:none;border:none;color:inherit;font-family:inherit;padding:2px 2px 0;cursor:default}
-  .ach-hex{width:88px;height:99px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--ach,#2dd4bf);display:flex;align-items:center;justify-content:center;flex:0 0 auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
-  .ach-hex-in{width:calc(100% - 6px);height:calc(100% - 6px);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:radial-gradient(circle at 50% 30%,#17303f,#0a1722 75%);display:flex;align-items:center;justify-content:center}
-  .ach-ico{color:var(--ach,#2dd4bf);display:flex}
-  .ach-ico svg{width:46px;height:46px}
-  .ach-item.locked .ach-hex{background:#52606d;filter:none}
-  .ach-item.locked .ach-hex-in{background:radial-gradient(circle at 50% 30%,#26333d,#121d26 75%)}
-  .ach-item.locked .ach-ico{color:#8fa3ad}
-  .ach-item.locked{opacity:.62}
-  .ach-name{margin-top:10px;font-size:14.5px;font-weight:700;color:#eef6fb;line-height:1.25}
-  .ach-date{margin-top:3px;font-size:12px;color:#7d94a0;min-height:15px}
-  .ach-rarity{margin-top:2px;font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase}
-  .ach-progress{margin-top:3px;font-size:11.5px;color:#8fa3ad;line-height:1.35}
-  .ach-all{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px;border-top:1px solid rgba(255,255,255,.09);padding-top:16px}
-  .ach-full{display:flex;gap:13px;align-items:flex-start;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:13px 14px;min-width:0}
-  .ach-full .ach-hex{width:56px;height:63px}
-  .ach-full .ach-ico svg{width:30px;height:30px}
-  .ach-full.locked{opacity:.62}
-  .ach-full-main{min-width:0}
-  .ach-full-name{font-weight:800;font-size:15px;color:#fff}
-  .ach-full-desc{font-size:12.5px;color:#9db4bd;line-height:1.45;margin-top:3px}
-  .ach-full-meta{font-size:12px;color:#7d94a0;margin-top:4px}
   /* аватар */
   .prof-avatar-grid{grid-template-columns:repeat(8,1fr);gap:10px}
   .prof-avatar-grid .avatar-opt{aspect-ratio:1/1;font-size:54px;line-height:1;border-radius:16px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.045);min-width:0}
@@ -715,9 +661,6 @@
     .prof-head-actions{align-self:flex-end;margin-left:0}
     .prof-avatar-grid{grid-template-columns:repeat(4,1fr)}
     .prof-ava-banner{grid-template-columns:1fr;gap:18px}
-    .ach-row{display:flex;overflow-x:auto;gap:14px;padding:4px 2px 10px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
-    .ach-item{flex:0 0 118px;scroll-snap-align:start}
-    .ach-all{grid-template-columns:1fr}
     .prof-stat-grid{grid-template-columns:repeat(2,1fr)}
     .prof-banner-grid{grid-template-columns:repeat(2,1fr)}
     .prof-tabs{grid-template-columns:repeat(4,1fr)}
@@ -735,13 +678,12 @@
     .prof-topbar{grid-template-columns:46px 1fr 46px}
   }
   body.lt #profilePage{background:radial-gradient(950px 520px at 50% -60px,rgba(45,212,191,.22),transparent 62%),linear-gradient(180deg,#d7e5ee,#a9c0d1 72%);color:#17323a}
-  body.lt .prof-title,body.lt .prof-name,body.lt .prof-sec-head h3,body.lt .prof-stat-val,body.lt .prof-banner-picker-title,body.lt .ach-full-name,body.lt .prof-subhead{color:#0b2530}
+  body.lt .prof-title,body.lt .prof-name,body.lt .prof-sec-head h3,body.lt .prof-stat-val,body.lt .prof-banner-picker-title,body.lt .prof-subhead{color:#0b2530}
   body.lt .prof-section,body.lt .prof-banner-picker{background:linear-gradient(160deg,rgba(235,244,250,.95),rgba(195,213,228,.94));border-color:rgba(15,118,110,.22)}
-  body.lt .prof-stat-card,body.lt .ach-full,body.lt .inv-card{background:rgba(255,255,255,.55)}
+  body.lt .prof-stat-card,body.lt .inv-card{background:rgba(255,255,255,.55)}
   body.lt .prof-card-shade{background:linear-gradient(90deg,rgba(8,25,32,.78) 0%,rgba(8,25,32,.45) 55%,rgba(8,25,32,.25) 100%)}
   body.lt .prof-idrow{color:#c3d2e8}
-  body.lt .prof-stat-label,body.lt .ach-date,body.lt .ach-progress,body.lt .prof-match .pm-date{color:#5b7280}
-  body.lt .ach-name{color:#17323a}
+  body.lt .prof-stat-label,body.lt .prof-match .pm-date{color:#5b7280}
   body.lt .prof-history .prof-match{background:rgba(255,255,255,.55)}
   @media (min-width:821px){
     .trade-panel .trade-money2 input[type=range]{flex:1;width:auto;min-width:0}
@@ -1056,7 +998,6 @@
           <input class="menu-input" type="text" id="lbCode" maxlength="6" placeholder="Код комнаты" style="text-transform:uppercase;padding-right:14px">
           <button class="tbtn" id="lbJoin" type="button" style="white-space:nowrap;border-radius:12px">Войти</button>
         </div>
-        <div style="text-align:center;margin-top:4px"><button class="ghost-link" id="achMenuBtn" type="button" style="font-size:15px">🏆 Достижения</button></div>
         <div id="lbStatus" style="color:#fda4af;font-size:13px;margin-top:8px;min-height:18px;text-align:center"></div>
         <div class="hint-line">Бросайте кубики, скупайте бренды, стройте филиалы и доводите соперников до банкротства</div>
       </section>
@@ -1128,43 +1069,6 @@
   </div>
 </div>
 
-<div id="achPage">
-  <div class="ach-wrap">
-    <div class="prof-topbar">
-      <button type="button" class="prof-icon-btn" id="achBackBtn" aria-label="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg></button>
-      <div class="prof-title">Достижения</div>
-      <div></div>
-    </div>
-    <div class="ach-stats glass">
-      <div><div class="ach-stat-big" id="achCount">0/50</div><div class="ach-stat-lab">Получено</div></div>
-      <div><div class="ach-stat-big" id="achPercent">0%</div><div class="ach-stat-lab">Выполнено</div></div>
-      <div><div class="ach-stat-big" id="achPoints">0</div><div class="ach-stat-lab">Очков достижений</div></div>
-      <button type="button" class="ghost-link" id="achSortBtn" style="margin-left:auto">Сначала полученные</button>
-    </div>
-    <div class="ach-bar"><div class="ach-bar-fill" id="achBarFill" style="width:0%"></div></div>
-    <div class="ach-filters" id="achFilters">
-      <button type="button" class="ach-chip sel" data-af="all">Все</button>
-      <button type="button" class="ach-chip" data-af="Обычная">🟢 Обычные</button>
-      <button type="button" class="ach-chip" data-af="Необычная">🔵 Необычные</button>
-      <button type="button" class="ach-chip" data-af="Редкая">🟣 Редкие</button>
-      <button type="button" class="ach-chip" data-af="Эпическая">🟡 Эпические</button>
-      <button type="button" class="ach-chip" data-af="Легендарная">🔴 Легендарные</button>
-      <button type="button" class="ach-chip" data-af="unlocked">Полученные</button>
-      <button type="button" class="ach-chip" data-af="locked">Неполученные</button>
-    </div>
-    <div class="ach-cards" id="achCards"></div>
-  </div>
-</div>
-
-<div id="achToast">
-  <div id="achToastIco">🏆</div>
-  <div>
-    <div id="achToastName"></div>
-    <div id="achToastDesc"></div>
-    <div id="achToastMeta"></div>
-  </div>
-</div>
-
 <div id="profilePage">
   <div class="prof-wrap">
     <div class="prof-topbar">
@@ -1211,15 +1115,6 @@
     <button class="find-btn prof-save" id="profSave" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1-1-1Z"/><path d="M8 3v5h8V3"/><rect x="8" y="14" width="8" height="7" rx="1"/></svg><span id="profSaveText">Сохранить изменения</span></button>
 
     <section class="prof-pane" id="profPaneProfile">
-      <div class="prof-section" id="profAchSection">
-        <div class="prof-sec-head">
-          <h3><span class="prof-sec-ico gold"><svg viewBox="0 0 48 48"><path d="M15 7h18v9c0 5.5-4 9.5-9 9.5S15 21.5 15 16Z" fill="currentColor"/><path d="M15 10.5H9.5a3 3 0 0 0 3 5.5H15M33 10.5h5.5a3 3 0 0 1-3 5.5H33" fill="none" stroke="currentColor" stroke-width="3"/><rect x="20.5" y="25" width="7" height="6" fill="currentColor"/><rect x="16" y="33" width="16" height="5" rx="2" fill="currentColor"/></svg></span>Достижения</h3>
-          <button type="button" class="prof-all-link" id="profAllAch">Все достижения<span class="arr">→</span></button>
-        </div>
-        <div class="ach-row" id="profAchRow"></div>
-        <div class="ach-all" id="profAchAll" style="display:none"></div>
-      </div>
-
       <div class="prof-section" id="profAvatarSection">
         <div class="prof-ava-banner">
           <div class="prof-ava-col">
@@ -1418,8 +1313,6 @@
         <div class="prof-stat-card"><span class="prof-stat-ico" style="font-size:26px;line-height:1">⏱️</span><b class="prof-stat-val small" id="othAvgDur">—</b><span class="prof-stat-label">Средняя продолжительность игры</span></div>
         <div class="prof-stat-card prof-stat-wide"><span class="prof-stat-ico" style="font-size:26px;line-height:1">🏦</span><b class="prof-stat-val small" id="othBestProp">—</b><span class="prof-stat-label">Самая дорогая собственность</span></div>
       </div>
-      <div class="prof-sec-head" style="margin-top:18px"><h3>Достижения</h3></div>
-      <div class="ach-row" id="otherAchRow"></div>
       <button class="prof-close" id="otherProfileClose" type="button">Закрыть</button>
     </div>
   </div>
@@ -1464,7 +1357,6 @@
   <div class="pot" id="potBox" title="Джекпот">🎰 1,000k</div>
   <div class="pot match-timer" id="matchTimerBox" title="Время партии (выплаты за круг отключатся после 20 минут)">🏁 0:00</div>
   <div class="sp"></div>
-  <button class="tbtn" id="achTopBtn" title="Достижения">🏆</button>
   <button class="tbtn" id="helpBtn" title="Правила">❓</button>
 </div>
 
@@ -1545,7 +1437,7 @@ function saveAvatarChoice(emoji){
   }catch(e){}
 }
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
-let myProfile={name:'',played:0,wins:0,banner:'none',dice:'dice-01-classic',ach_unlocked:{},ach_points:0,banner_all:false,sync_code:'',coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
+let myProfile={name:'',played:0,wins:0,banner:'none',dice:'dice-01-classic',banner_all:false,sync_code:'',coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
 function profileKey(){
   try{ const lk=localStorage.getItem('mono_linked_key')||''; if(/^tg:\d+$/.test(lk)||/^anon:[A-Za-z0-9_-]+$/.test(lk)) return lk; }catch(e){}
   try{ const u=tgUserObj(); if(u&&u.id) return 'tg:'+u.id; }catch(e){}
@@ -1554,7 +1446,7 @@ function profileKey(){
 function applyProfileResp(r){
   if(!r||!r.ok) return;
   const _prevDice=myProfile.dice||'';
-  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',dice:r.dice||myProfile.dice||'dice-01-classic',ach_unlocked:(r.ach_unlocked&&typeof r.ach_unlocked==='object')?r.ach_unlocked:(myProfile.ach_unlocked||{}),ach_points:r.ach_points||0,banner_all:!!r.banner_all,sync_code:r.sync_code||'',coins:r.coins||0,case_grants:Array.isArray(r.case_grants)?r.case_grants:[],cases_opened:r.cases_opened||0,case_history:Array.isArray(r.case_history)?r.case_history:[],earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
+  myProfile={name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',dice:r.dice||myProfile.dice||'dice-01-classic',banner_all:!!r.banner_all,sync_code:r.sync_code||'',coins:r.coins||0,case_grants:Array.isArray(r.case_grants)?r.case_grants:[],cases_opened:r.cases_opened||0,case_history:Array.isArray(r.case_history)?r.case_history:[],earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
     deals:r.deals||0,purchases:r.purchases||0,finished:r.finished||0,total_duration:r.total_duration||0,
     best_property:r.best_property||'',best_price:r.best_price||0,
     matches:Array.isArray(r.matches)?r.matches:[],played_games:Array.isArray(r.played_games)?r.played_games:[],
@@ -1896,7 +1788,7 @@ function snapshotState(){
     turnLeft:state.turnDeadline?Math.max(0,Math.ceil((state.turnDeadline-Date.now())/1000)):(state._pausedLeft!=null?Math.ceil(state._pausedLeft/1000):null),
     turnPaused:state._pausedLeft!=null,
     turnSeat:(state.turnDeadlineSeat!=null?state.turnDeadlineSeat:null),
-    log:NET.hostLog||[], pending:pend, lastDice:NET.lastDice||null, achPending:NET.achOutbox||{}, winnerName:NET.winnerName||null,
+    log:NET.hostLog||[], pending:pend, lastDice:NET.lastDice||null, winnerName:NET.winnerName||null,
     surrenderMsg:NET.surrenderMsg||null,
     seats:NET.seats||[], count:(NET.seats||[]).length
   };
@@ -2346,7 +2238,7 @@ const PLAYER_AVATARS=['🦊','🐼','🦉','🐸','🐯'];
 const BOT_NAMES=['Lashyn','Матвей','Esteban','Johnson'];
 let players=[];
 function makePlayer(id,name,isBot){
-  return {id,name,color:PLAYER_COLORS[id%PLAYER_COLORS.length],avatar:PLAYER_AVATARS[id%PLAYER_AVATARS.length],avatarUrl:'',avatarFbUrl:'',banner:'none',dice:'dice-01-classic',ach:newAchTracker(),isBot,
+  return {id,name,color:PLAYER_COLORS[id%PLAYER_COLORS.length],avatar:PLAYER_AVATARS[id%PLAYER_AVATARS.length],avatarUrl:'',avatarFbUrl:'',banner:'none',dice:'dice-01-classic',isBot,
     balance:15000,pos:0,alive:true,inJail:false,jailAttempts:0,jailCards:0,props:0};
 }
 function ownedBy(p){ const out=[]; BOARD.forEach((t,i)=>{ if(t.type==='street'&&t.owner===p.id) out.push(i); }); return out; }
@@ -3908,10 +3800,8 @@ function openProfile(){
   const _pr=$('profNameEditRow'); if(_pr) _pr.style.display='none';
   const _prs=$('profPresence'), _prt=$('profPresenceText');
   if(_prs&&_prt){ const _off=!navigator.onLine; _prs.classList.toggle('offline',_off); _prt.textContent=_off?'Не в сети':'В сети'; }
-  const _achAll=$('profAchAll'); if(_achAll) _achAll.style.display='none';
-  const _allAchBtn=$('profAllAch'); if(_allAchBtn) _allAchBtn.innerHTML='Все достижения<span class="arr">→</span>';
   switchProfTab('profile');
-  renderProfBanners(); renderAvatarGrid(); renderDiceGrid(); renderProfInventory(currentProfCat); updProfStats(); renderAchievements(); renderFriends();
+  renderProfBanners(); renderAvatarGrid(); renderDiceGrid(); renderProfInventory(currentProfCat); updProfStats(); renderFriends();
   const pg=$('profilePage'); if(pg){ pg.classList.add('show'); pg.scrollTop=0; }
   try{ document.body.style.overflow='hidden'; }catch(e){}
   fetchMyProfile().then(p=>{
@@ -3921,7 +3811,7 @@ function openProfile(){
     }
     try{ refreshAvatarFromServerForProfile(); }catch(e){}
     try{ updateProfUsePhotoBtn(); }catch(e){}
-    updProfStats(); renderAchievements(); renderProfInventory(currentProfCat); renderFriends();
+    updProfStats(); renderProfInventory(currentProfCat); renderFriends();
   }).catch(()=>{});
 }
 function closeProfile(){
@@ -4395,348 +4285,6 @@ async function openCase(id){
 }
 $('caseOpenClose').addEventListener('click',()=>$('caseOpenModal').classList.remove('show'));
 
-/* --- достижения: только по реальным счётчикам профиля (played/wins/deals/purchases/bankruptcies) --- */
-const AVATAR_RARITY={'🦊':'Обычная','🐼':'Обычная','🦉':'Редкая','🐸':'Обычная','🐱':'Редкая','🐶':'Обычная','🦁':'Эпическая','🐵':'Легендарная'};
-function achIcon(key){
-  switch(key){
-    case 'dice': return '<svg viewBox="0 0 48 48"><rect x="8" y="8" width="32" height="32" rx="9" fill="none" stroke="currentColor" stroke-width="3.2"/><circle cx="16.5" cy="16.5" r="3.1" fill="currentColor"/><circle cx="31.5" cy="16.5" r="3.1" fill="currentColor"/><circle cx="24" cy="24" r="3.1" fill="currentColor"/><circle cx="16.5" cy="31.5" r="3.1" fill="currentColor"/><circle cx="31.5" cy="31.5" r="3.1" fill="currentColor"/></svg>';
-    case 'trophy': return '<svg viewBox="0 0 48 48"><path d="M15 7h18v9c0 5.5-4 9.5-9 9.5S15 21.5 15 16Z" fill="currentColor"/><path d="M15 10.5H9.5a3 3 0 0 0 3 5.5H15M33 10.5h5.5a3 3 0 0 1-3 5.5H33" fill="none" stroke="currentColor" stroke-width="3"/><rect x="20.5" y="25" width="7" height="6" fill="currentColor"/><rect x="16" y="33" width="16" height="5" rx="2" fill="currentColor"/></svg>';
-    case 'swap': return '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17h23M27 11l6 6-6 6M40 31H17M21 25l-6 6 6 6"/></svg>';
-    case 'crown': return '<svg viewBox="0 0 48 48"><path d="M9 35 5 14l11 8 8-13 8 13 11-8-4 21Z" fill="currentColor"/><rect x="9" y="37" width="30" height="5" rx="2" fill="currentColor"/><circle cx="5" cy="12" r="3" fill="currentColor"/><circle cx="24" cy="7" r="3.2" fill="currentColor"/><circle cx="43" cy="12" r="3" fill="currentColor"/></svg>';
-    case 'star': return '<svg viewBox="0 0 48 48"><path d="M24 5l5.6 11.8 13 1.6-9.6 9 2.6 12.8L24 34l-11.6 6.2L15 27.4 5.4 18.4l13-1.6Z" fill="currentColor"/></svg>';
-    case 'shield': return '<svg viewBox="0 0 48 48"><path d="M24 5l14 4.5V21c0 9-5.8 16.5-14 22C15.8 37.5 10 30 10 21V9.5Z" fill="currentColor"/><path d="M17 24.5l5 5L32 19" fill="none" stroke="#0a1722" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    case 'flag': return '<svg viewBox="0 0 48 48"><path d="M13 6v36" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M13 8h23l-5.5 8L36 24H13Z" fill="currentColor"/></svg>';
-    case 'lock': return '<svg viewBox="0 0 48 48"><rect x="12" y="20" width="24" height="20" rx="4" fill="currentColor"/><path d="M17 20v-5a7 7 0 0 1 14 0v5" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="29" r="3" fill="#dbe7f5"/><rect x="22.8" y="29" width="2.4" height="6" fill="#dbe7f5"/></svg>';
-    case 'gem': return '<svg viewBox="0 0 48 48"><path d="M15 9h18l7 10-16 20L8 19Z" fill="currentColor"/><path d="M8 19h32M15 9l9 10 9-10M24 19v20" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="2"/></svg>';
-    default: return '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="14" fill="currentColor"/></svg>';
-  }
-}
-const ACH_RARITY_COLOR={'Обычная':'#4ade80','Необычная':'#38bdf8','Редкая':'#c084fc','Эпическая':'#facc15','Легендарная':'#f87171'};
-const ACH_POINTS_MAP={'Обычная':1,'Необычная':3,'Редкая':5,'Эпическая':10,'Легендарная':20};
-const ACHIEVEMENTS=[
-  {id:'first_buy',name:'Первая покупка',desc:'Купить любую улицу.',rarity:'Обычная',icon:'🏠'},
-  {id:'landowner',name:'Землевладелец',desc:'Владеть 3 улицами.',rarity:'Обычная',icon:'🌍'},
-  {id:'first_rent',name:'Первый доход',desc:'Получить арендную плату.',rarity:'Обычная',icon:'💰'},
-  {id:'lap_money',name:'Любимчик банка',desc:'Получить деньги за прохождение «Вперёд».',rarity:'Обычная',icon:'🏦'},
-  {id:'taxpayer',name:'Налогоплательщик',desc:'Заплатить любой налог.',rarity:'Обычная',icon:'🧾'},
-  {id:'traveller',name:'Путешественник',desc:'Посетить 5 разных улиц за партию.',rarity:'Обычная',icon:'🧭'},
-  {id:'lucky_double',name:'Везунчик',desc:'Выбросить дубль.',rarity:'Обычная',icon:'🍀'},
-  {id:'bad_day',name:'Неудачный день',desc:'Заплатить аренду сопернику.',rarity:'Обычная',icon:'🌧️'},
-  {id:'collector',name:'Коллекционер',desc:'Получить карту шанса и общественной казны за партию.',rarity:'Обычная',icon:'🃏'},
-  {id:'small_business',name:'Маленький бизнес',desc:'Построить первый дом.',rarity:'Обычная',icon:'🏪'},
-  {id:'monopolist',name:'Монополист',desc:'Собрать все улицы одного цвета.',rarity:'Необычная',icon:'👑'},
-  {id:'builder4',name:'Строитель',desc:'Построить 4 дома на одной улице.',rarity:'Необычная',icon:'🔨'},
-  {id:'rail_magnate',name:'Железнодорожный магнат',desc:'Владеть 3 железными дорогами.',rarity:'Необычная',icon:'🚆'},
-  {id:'utility_owner',name:'Коммунальщик',desc:'Владеть обеими коммунальными компаниями.',rarity:'Необычная',icon:'💡'},
-  {id:'rich2000',name:'Богач',desc:'Накопить 2000 денег.',rarity:'Необычная',icon:'💎'},
-  {id:'brink',name:'На волоске от банкротства',desc:'Иметь 100 денег или меньше и не обанкротиться.',rarity:'Необычная',icon:'🕯️'},
-  {id:'untouchable',name:'Неприкасаемый',desc:'За 3 своих хода ни разу не заплатить аренду.',rarity:'Необычная',icon:'🛡️'},
-  {id:'jail_authority',name:'Тюремный авторитет',desc:'Провести в тюрьме 3 хода подряд.',rarity:'Необычная',icon:'⛓️'},
-  {id:'generous',name:'Щедрый соперник',desc:'Получить улицу от другого игрока через обмен.',rarity:'Необычная',icon:'🤝'},
-  {id:'double_hunter',name:'Охотник за дублями',desc:'Выбросить дубль два хода подряд.',rarity:'Необычная',icon:'🎲'},
-  {id:'empire10',name:'Империя недвижимости',desc:'Владеть 10 улицами.',rarity:'Редкая',icon:'🏙️'},
-  {id:'hotel_magnate',name:'Отельный магнат',desc:'Построить отель.',rarity:'Редкая',icon:'🏨'},
-  {id:'iron_fist',name:'Железный кулак',desc:'Владеть всеми железными дорогами.',rarity:'Редкая',icon:'✊'},
-  {id:'inv_investor',name:'Непобедимый инвестор',desc:'Получить 1000 денег только за аренду за партию.',rarity:'Редкая',icon:'📈'},
-  {id:'lucky_ticket',name:'Счастливый билет',desc:'Трижды подряд попасть на свои улицы.',rarity:'Редкая',icon:'🎟️'},
-  {id:'trade_master',name:'Мастер торговли',desc:'Провести 5 успешных обменов за партию.',rarity:'Редкая',icon:'🤲'},
-  {id:'no_debt',name:'Без долгов',desc:'Ни разу не закладывать недвижимость за игру.',rarity:'Редкая',icon:'📄'},
-  {id:'jail_escape',name:'Побег из тюрьмы',desc:'Выйти из тюрьмы с помощью дубля.',rarity:'Редкая',icon:'🔓'},
-  {id:'building_boom',name:'Строительный бум',desc:'Иметь 12 домов одновременно.',rarity:'Редкая',icon:'🏗️'},
-  {id:'black_day',name:'Чёрный день',desc:'Потерять 500 или больше денег за один круг.',rarity:'Редкая',icon:'🌑'},
-  {id:'king_realty',name:'Король недвижимости',desc:'Владеть всеми улицами двух цветовых групп.',rarity:'Эпическая',icon:'🤴'},
-  {id:'rent_nightmare',name:'Арендный кошмар',desc:'Получить 1000 денег аренды от одного игрока за партию.',rarity:'Эпическая',icon:'😱'},
-  {id:'millionaire5000',name:'Миллионер',desc:'Накопить 5000 денег.',rarity:'Эпическая',icon:'🤑'},
-  {id:'full_control',name:'Полный контроль',desc:'Иметь 3 отеля одновременно.',rarity:'Эпическая',icon:'🏰'},
-  {id:'unshakable',name:'Непоколебимый',desc:'Выиграть игру, ни разу не заложив недвижимость.',rarity:'Эпическая',icon:'🧱'},
-  {id:'enemy_bankruptcy',name:'Банкротство врага',desc:'Стать причиной банкротства другого игрока.',rarity:'Эпическая',icon:'💥'},
-  {id:'escape_master',name:'Мастер побега',desc:'Трижды выйти из тюрьмы с помощью дубля.',rarity:'Эпическая',icon:'🗝️'},
-  {id:'great_trader',name:'Великий торговец',desc:'Получить целую цветовую группу за один обмен.',rarity:'Эпическая',icon:'🧑‍💼'},
-  {id:'fortune_collector',name:'Собиратель состояний',desc:'Владеть всеми железными дорогами и обеими коммунальными компаниями.',rarity:'Эпическая',icon:'🧲'},
-  {id:'survivor',name:'Выживший',desc:'Остаться последним игроком в игре.',rarity:'Эпическая',icon:'🩹'},
-  {id:'absolute_magnate',name:'Абсолютный магнат',desc:'Владеть всеми улицами на поле.',rarity:'Легендарная',icon:'🌟'},
-  {id:'hotel_king',name:'Король отелей',desc:'Иметь 5 отелей одновременно.',rarity:'Легендарная',icon:'🏯'},
-  {id:'econ_terror',name:'Экономический террор',desc:'Получить 2000 денег с аренды за один круг.',rarity:'Легендарная',icon:'☄️'},
-  {id:'invincible',name:'Непобедимый',desc:'Выиграть игру, ни разу не попав в тюрьму.',rarity:'Легендарная',icon:'⚔️'},
-  {id:'super_rich',name:'Безумный богач',desc:'Закончить игру с 10 000 денег или больше.',rarity:'Легендарная',icon:'💸'},
-  {id:'last_survivor',name:'Последний выживший',desc:'Выиграть игру, не имея ни одного отеля.',rarity:'Легендарная',icon:'🏆'},
-  {id:'trade_miracle',name:'Чудо торговли',desc:'Получить все улицы одного цвета исключительно через обмены.',rarity:'Легендарная',icon:'✨'},
-  {id:'impossible_rescue',name:'Невозможное спасение',desc:'Иметь 1 деньги или меньше, а затем выиграть игру.',rarity:'Легендарная',icon:'🆘'},
-  {id:'absolute_luck',name:'Абсолютная удача',desc:'Выбросить три дубля подряд и не попасть в тюрьму.',rarity:'Легендарная',icon:'🌈'},
-  {id:'legend_monopoly',name:'Легенда Монополии',desc:'Выиграть игру, имея отельную застройку на всех улицах хотя бы одной цветовой группы, не обанкротившись.',rarity:'Легендарная',icon:'👑'},
-];
-const ACH_POINTS={};
-ACHIEVEMENTS.forEach(a=>{ ACH_POINTS[a.id]=ACH_POINTS_MAP[a.rarity]||1; });
-let achTileSource={};
-function newAchTracker(){
-  return {visited:{},chanceEver:false,chestEver:false,rentRecvEver:false,rentPaidEver:false,rentRecv:0,rentRecvFrom:{},rentRecvRound:0,moneyLostRound:0,
-    paidRentThisTurn:false,noRentTurns:0,doubleEver:false,doubleTurnsStreak:0,lastTurnDouble:false,triplePending:false,absoluteLuck:false,
-    jailStreak:0,jailVisits:0,jailDoubleEscapes:0,trades:0,tradeRecvStreetEver:false,tradeGroupEver:false,
-    mortgagedEver:false,ownLandStreak:0,minBalance:15000,boughtEver:false,builtEver:false,hotelEver:false,lapEver:false,taxEver:false,
-    enemyBankrupt:false,unlockedGame:{}};
-}
-function achUnlockedMine(id){ return !!(myProfile.ach_unlocked&&myProfile.ach_unlocked[id]); }
-function achPointsTotal(map){
-  const m=map||myProfile.ach_unlocked||{};
-  return ACHIEVEMENTS.reduce((s,a)=>s+(m[a.id]?ACH_POINTS_MAP[a.rarity]:0),0);
-}
-function achPersistUnlocks(ids){
-  if(!myProfile.ach_unlocked||typeof myProfile.ach_unlocked!=='object') myProfile.ach_unlocked={};
-  const fresh=[];
-  (ids||[]).forEach(id=>{
-    if(ACH_POINTS[id]&&!myProfile.ach_unlocked[id]){ myProfile.ach_unlocked[id]=Date.now(); fresh.push(id); }
-  });
-  if(fresh.length){
-    apiPost('/api/profile',{key:profileKey(),action:'ach_unlock',ids:fresh}).then(r=>{ if(r&&r.ok) applyProfileResp(r); }).catch(()=>{});
-  }
-  return fresh;
-}
-const _achToastQueue=[]; let _achToastBusy=false; let _achToastTimer=null;
-function achPlaySound(legendary){
-  try{
-    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
-    const ctx=window._achAudioCtx||(window._achAudioCtx=new AC());
-    if(ctx.state==='suspended') ctx.resume();
-    const notes=legendary?[523,659,784,1046,1318]:[659,784];
-    const t0=ctx.currentTime;
-    notes.forEach((f,i)=>{
-      const o=ctx.createOscillator(), g=ctx.createGain();
-      o.type='sine'; o.frequency.value=f;
-      g.gain.setValueAtTime(0.12,t0+i*0.13);
-      g.gain.exponentialRampToValueAtTime(0.001,t0+i*0.13+0.4);
-      o.connect(g); g.connect(ctx.destination);
-      o.start(t0+i*0.13); o.stop(t0+i*0.13+0.45);
-    });
-  }catch(e){}
-}
-function pumpAchToast(){
-  if(_achToastBusy) return;
-  const a=_achToastQueue.shift(); if(!a) return;
-  _achToastBusy=true;
-  const toast=$('achToast'); if(!toast){ _achToastBusy=false; return; }
-  const legendary=a.rarity==='Легендарная';
-  $('achToastIco').textContent=a.icon||'🏆';
-  $('achToastName').textContent=a.name;
-  $('achToastDesc').textContent=a.desc;
-  $('achToastMeta').innerHTML='<span style="color:'+(ACH_RARITY_COLOR[a.rarity]||'#9fd8cb')+'">'+escapeHtml(a.rarity)+'</span> • +'+(ACH_POINTS_MAP[a.rarity]||1)+' очков';
-  toast.style.setProperty('--ach',ACH_RARITY_COLOR[a.rarity]||'#facc15');
-  toast.classList.toggle('legendary',legendary);
-  toast.classList.add('show');
-  achPlaySound(legendary);
-  if(legendary){ try{ if(typeof spawnConfetti==='function') spawnConfetti(); }catch(e){} }
-  clearTimeout(_achToastTimer);
-  _achToastTimer=setTimeout(()=>{
-    toast.classList.remove('show');
-    setTimeout(()=>{ _achToastBusy=false; pumpAchToast(); },450);
-  },legendary?6000:3800);
-}
-function achNotifyUnlocked(ids){
-  (ids||[]).forEach(id=>{
-    const a=ACHIEVEMENTS.find(x=>x.id===id);
-    if(a) _achToastQueue.push(a);
-  });
-  pumpAchToast();
-  try{ renderAchievements(); }catch(e){}
-}
-function unlockAchForSeat(p,id){
-  const t=p.ach||(p.ach=newAchTracker());
-  if(t.unlockedGame[id]) return;
-  t.unlockedGame[id]=1;
-  const isOwn=(NET.mode==='guest')?(p.id===NET.seat):(p.id===0);
-  if(isOwn){
-    const fresh=achPersistUnlocks([id]);
-    if(fresh.length) achNotifyUnlocked(fresh);
-  } else if(NET.mode==='host'){
-    if(!NET.achOutbox) NET.achOutbox={};
-    if(!NET.achOutbox[p.id]) NET.achOutbox[p.id]=[];
-    NET.achOutbox[p.id].push(id);
-  }
-}
-function achCheckPlayer(p,ctx){
-  if(!p||p.isBot) return;
-  const t=p.ach||(p.ach=newAchTracker());
-  if(p.alive&&p.balance<t.minBalance) t.minBalance=p.balance;
-  const owned=ownedBy(p);
-  const ownedCount=g=>groupTiles(g).filter(i=>BOARD[i].owner===p.id).length;
-  const colorGroups=Object.keys(GROUPS).filter(g=>!GROUPS[g].noBuild);
-  const fullColor=colorGroups.filter(g=>ownsAllGroup(p,g));
-  const rails=ownedCount('red'), utils=ownedCount('games');
-  const hotels=BOARD.filter(x=>x.owner===p.id&&x.buildings>=5).length;
-  const houses=BOARD.reduce((s,x)=>s+(x.owner===p.id&&x.buildings>0&&x.buildings<5?x.buildings:0),0);
-  const win=!!(ctx&&ctx.win), endG=!!(ctx&&ctx.endGame);
-  const cond={
-    first_buy:()=>t.boughtEver,
-    landowner:()=>owned.length>=3,
-    first_rent:()=>t.rentRecvEver,
-    lap_money:()=>t.lapEver,
-    taxpayer:()=>t.taxEver,
-    traveller:()=>Object.keys(t.visited).length>=5,
-    lucky_double:()=>t.doubleEver,
-    bad_day:()=>t.rentPaidEver,
-    collector:()=>t.chanceEver&&t.chestEver,
-    small_business:()=>t.builtEver,
-    monopolist:()=>fullColor.length>=1,
-    builder4:()=>BOARD.some(x=>x.owner===p.id&&x.buildings===4),
-    rail_magnate:()=>rails>=3,
-    utility_owner:()=>utils>=groupTiles('games').length&&utils>=2,
-    rich2000:()=>p.balance>=2000,
-    brink:()=>p.alive&&p.balance<=100&&p.balance>0,
-    untouchable:()=>t.noRentTurns>=3,
-    jail_authority:()=>t.jailStreak>=3,
-    generous:()=>t.tradeRecvStreetEver,
-    double_hunter:()=>t.doubleTurnsStreak>=2,
-    empire10:()=>owned.length>=10,
-    hotel_magnate:()=>t.hotelEver,
-    iron_fist:()=>rails>=groupTiles('red').length,
-    inv_investor:()=>t.rentRecv>=1000,
-    lucky_ticket:()=>t.ownLandStreak>=3,
-    trade_master:()=>t.trades>=5,
-    no_debt:()=>endG&&!t.mortgagedEver,
-    jail_escape:()=>t.jailDoubleEscapes>=1,
-    building_boom:()=>houses>=12,
-    black_day:()=>t.moneyLostRound>=500,
-    king_realty:()=>fullColor.length>=2,
-    rent_nightmare:()=>Object.keys(t.rentRecvFrom).some(pid=>t.rentRecvFrom[pid]>=1000),
-    millionaire5000:()=>p.balance>=5000,
-    full_control:()=>hotels>=3,
-    unshakable:()=>win&&!t.mortgagedEver,
-    enemy_bankruptcy:()=>t.enemyBankrupt,
-    escape_master:()=>t.jailDoubleEscapes>=3,
-    great_trader:()=>t.tradeGroupEver,
-    fortune_collector:()=>rails>=groupTiles('red').length&&utils>=groupTiles('games').length,
-    survivor:()=>win,
-    absolute_magnate:()=>owned.length>=BOARD.filter(x=>x.type==='street').length,
-    hotel_king:()=>hotels>=5,
-    econ_terror:()=>t.rentRecvRound>=2000,
-    invincible:()=>win&&t.jailVisits===0,
-    super_rich:()=>win&&p.balance>=10000,
-    last_survivor:()=>win&&hotels===0,
-    trade_miracle:()=>colorGroups.some(g=>ownsAllGroup(p,g)&&groupTiles(g).every(i=>achTileSource[i]==='trade')),
-    impossible_rescue:()=>win&&t.minBalance<=1,
-    absolute_luck:()=>t.absoluteLuck,
-    legend_monopoly:()=>win&&colorGroups.some(g=>ownsAllGroup(p,g)&&groupTiles(g).every(i=>BOARD[i].buildings>=5)),
-  };
-  ACHIEVEMENTS.forEach(a=>{
-    if(t.unlockedGame[a.id]||!cond[a.id]) return;
-    try{ if(cond[a.id]()) unlockAchForSeat(p,a.id); }catch(e){}
-  });
-}
-function achCheckAll(ctx){ try{ players.forEach(p=>achCheckPlayer(p,ctx)); }catch(e){} }
-function achEndGame(winner){
-  try{
-    players.forEach(p=>{
-      if(!p.isBot) achCheckPlayer(p,{win:!!(winner&&p.id===winner.id),endGame:true});
-    });
-  }catch(e){}
-  achTileSource={};
-}
-function achOnPayment(payer,amount,creditor,reason){
-  try{
-    const t=payer.ach||(payer.ach=newAchTracker());
-    t.moneyLostRound+=amount;
-    if(creditor&&reason&&reason.indexOf('аренда')===0){
-      t.rentPaidEver=true; t.paidRentThisTurn=true;
-      const ct=creditor.ach||(creditor.ach=newAchTracker());
-      ct.rentRecvEver=true; ct.rentRecv+=amount; ct.rentRecvRound+=amount;
-      ct.rentRecvFrom[payer.id]=(ct.rentRecvFrom[payer.id]||0)+amount;
-      achCheckPlayer(creditor);
-    }
-    achCheckPlayer(payer);
-  }catch(e){}
-}
-function achNoteRoll(p,a,b,isFirst){
-  try{
-    const t=p.ach||(p.ach=newAchTracker());
-    if(a===b) t.doubleEver=true;
-    if(isFirst){
-      if(a===b){ t.doubleTurnsStreak=t.lastTurnDouble?2:1; t.lastTurnDouble=true; }
-      else { t.doubleTurnsStreak=0; t.lastTurnDouble=false; }
-    }
-    achCheckPlayer(p);
-  }catch(e){}
-}
-function achDate(a){
-  const m=myProfile.ach_unlocked||{};
-  return m[a.id]?fmtDateMs(m[a.id]):'';
-}
-function achHexHtml(a,unlocked){
-  const col=ACH_RARITY_COLOR[a.rarity]||rarityColor(a.rarity);
-  const ico=unlocked?(a.icon&&a.icon.length>2?'<span style="font-size:24px;line-height:1">'+a.icon+'</span>':achIcon(a.icon)):achIcon('lock');
-  return '<span class="ach-hex" style="--ach:'+col+'"><span class="ach-hex-in"><span class="ach-ico">'+ico+'</span></span></span>';
-}
-function achCardHtml(a,map){
-  const m=map||myProfile.ach_unlocked||{};
-  const un=!!m[a.id];
-  const col=ACH_RARITY_COLOR[a.rarity]||'#9fd8cb';
-  const meta=un?('Получено: '+escapeHtml(fmtDateMs(m[a.id])||'')):'Не получено';
-  return '<div class="ach-card'+(un?'':' locked')+'" style="--ach:'+col+'"><div class="ach-card-ico">'+a.icon+'</div><div><div class="ach-card-name">'+escapeHtml(a.name)+'</div><div class="ach-card-desc">'+escapeHtml(a.desc)+'</div><div class="ach-card-meta"><span style="color:'+col+'">'+escapeHtml(a.rarity)+'</span> • <span class="ach-card-pts">+'+(ACH_POINTS_MAP[a.rarity]||1)+' очков</span><br>'+meta+'</div></div></div>';
-}
-function renderAchievements(){
-  const row=$('profAchRow');
-  const map=myProfile.ach_unlocked||{};
-  if(row){
-    const byId=id=>ACHIEVEMENTS.find(a=>a.id===id);
-    const unIds=Object.keys(map).filter(id=>ACH_POINTS[id]).sort((x,y)=>(map[y]||0)-(map[x]||0));
-    const previewIds=[];
-    unIds.forEach(id=>{ if(previewIds.length<5) previewIds.push(id); });
-    ACHIEVEMENTS.forEach(a=>{ if(previewIds.length<5&&previewIds.indexOf(a.id)<0) previewIds.push(a.id); });
-    row.innerHTML=previewIds.map(id=>{
-      const a=byId(id); if(!a) return '';
-      const un=!!map[a.id], dt=un?fmtDateMs(map[a.id]):'';
-      return '<div class="ach-item'+(un?'':' locked')+'">'+achHexHtml(a,un)+'<div class="ach-name">'+escapeHtml(a.name)+'</div><div class="ach-date">'+escapeHtml(dt||'—')+'</div><div class="ach-rarity" style="color:'+(ACH_RARITY_COLOR[a.rarity]||'#9fd8cb')+'">'+escapeHtml(a.rarity)+'</div></div>';
-    }).join('');
-  }
-  const all=$('profAchAll');
-  if(all) all.innerHTML=ACHIEVEMENTS.map(a=>achCardHtml(a,map)).join('');
-  try{ renderAchievementsPage(); }catch(e){}
-}
-let _achFilter='all', _achSortFirst=true;
-function renderAchievementsPage(){
-  const map=myProfile.ach_unlocked||{};
-  const cnt=ACHIEVEMENTS.filter(a=>map[a.id]).length;
-  const pts=achPointsTotal(map);
-  const set=(id,txt)=>{ const el=document.getElementById(id); if(el) el.textContent=txt; };
-  set('achCount',cnt+'/50');
-  set('achPercent',Math.round(cnt/50*100)+'%');
-  set('achPoints',''+pts);
-  const bar=$('achBarFill'); if(bar) bar.style.width=(cnt/50*100)+'%';
-  const mb=$('achMenuBtn'); if(mb) mb.textContent='🏆 Достижения ('+cnt+'/50)';
-  const sb=$('achSortBtn'); if(sb) sb.textContent=_achSortFirst?'Сначала полученные':'Сначала неполученные';
-  let list=ACHIEVEMENTS.filter(a=>{
-    if(_achFilter==='all') return true;
-    if(_achFilter==='unlocked') return !!map[a.id];
-    if(_achFilter==='locked') return !map[a.id];
-    return a.rarity===_achFilter;
-  }).slice();
-  list.sort((x,y)=>{
-    const ux=map[x.id]?0:1, uy=map[y.id]?0:1;
-    return _achSortFirst?(ux-uy):(uy-ux);
-  });
-  const box=$('achCards');
-  if(box) box.innerHTML=list.map(a=>achCardHtml(a,map)).join('')||'<div style="color:#9db8d2">Нет достижений по этому фильтру</div>';
-}
-function openAchievementsPage(){
-  try{ fetchMyProfile(); }catch(e){}
-  renderAchievementsPage();
-  const pg=$('achPage'); if(pg) pg.classList.add('show');
-  try{ if(state&&state.started&&NET.mode!=='guest'){ timerSetPaused(1); window._achPaused=true; } }catch(e){}
-  haptic('light');
-}
-function closeAchievementsPage(){
-  const pg=$('achPage'); if(pg) pg.classList.remove('show');
-  try{ if(window._achPaused){ timerSetPaused(-1); window._achPaused=false; } }catch(e){}
-}
-document.getElementById('achMenuBtn').addEventListener('click',openAchievementsPage);
-document.getElementById('achTopBtn').addEventListener('click',openAchievementsPage);
-document.getElementById('achBackBtn').addEventListener('click',closeAchievementsPage);
-document.getElementById('achSortBtn').addEventListener('click',()=>{ _achSortFirst=!_achSortFirst; renderAchievementsPage(); haptic('light'); });
-document.getElementById('achFilters').addEventListener('click',e=>{
-  const b=e.target.closest('[data-af]'); if(!b) return;
-  document.querySelectorAll('#achFilters .ach-chip').forEach(x=>x.classList.toggle('sel',x===b));
-  _achFilter=b.dataset.af;
-  renderAchievementsPage();
-  haptic('light');
-});
 function switchProfTab(name){
   document.querySelectorAll('.prof-flash').forEach(el=>el.classList.remove('prof-flash'));
   document.querySelectorAll('.prof-tab').forEach(b=>b.classList.toggle('sel',b.dataset.ptab===name));
@@ -4745,7 +4293,6 @@ function switchProfTab(name){
   $('profPaneStats').style.display=name==='stats'?'block':'none';
   $('profPaneCases').style.display=name==='cases'?'block':'none';
   $('profPaneFriends').style.display=name==='friends'?'block':'none';
-  if(name==='profile') renderAchievements();
   if(name==='inventory') renderProfInventory(currentProfCat);
   if(name==='stats') updProfStats();
   if(name==='cases') renderCases();
@@ -4771,14 +4318,6 @@ document.querySelectorAll('#profCats .prof-cat').forEach(b=>b.addEventListener('
   renderProfInventory(currentProfCat); haptic('light');
 }));
 const _profAllItems=$('profAllItems'); if(_profAllItems) _profAllItems.addEventListener('click',()=>switchProfTab('inventory'));
-$('profAllAch').addEventListener('click',()=>{
-  const box=$('profAchAll'), btn=$('profAllAch'); if(!box) return;
-  const open=box.style.display==='none';
-  box.style.display=open?'grid':'none';
-  if(btn) btn.innerHTML=open?'Свернуть<span class="arr">↑</span>':'Все достижения<span class="arr">→</span>';
-  if(open) renderAchievements();
-  haptic('light');
-});
 function profFlashEl(el){
   if(!el) return;
   el.classList.remove('prof-flash'); void el.offsetWidth; el.classList.add('prof-flash');
@@ -4937,31 +4476,6 @@ $('friendList').addEventListener('click',e=>{
 });
 
 /* --- просмотр профиля другого игрока --- */
-function achCurFor(p,a){
-  switch(a.id){
-    case 'novice': case 'veteran': return p.played||0;
-    case 'firstwin': case 'record': case 'secret': return p.wins||0;
-    case 'negotiator': return p.deals||0;
-    case 'magnate': return p.purchases||0;
-    case 'durable': return p.bankruptcies||0;
-  }
-  return 0;
-}
-function achDateFor(p,a){
-  const list=p[a.list]||[], idx=a.need-1;
-  return (idx>=0&&idx<list.length)?fmtDateMs(list[idx]):'';
-}
-function renderOtherAchievements(p){
-  const row=$('otherAchRow'); if(!row) return;
-  const byId=id=>ACHIEVEMENTS.find(x=>x.id===id);
-  row.innerHTML=['novice','negotiator','magnate','record','secret'].map(id=>{
-    const a=byId(id); if(!a) return '';
-    const un=achCurFor(p,a)>=a.need, dt=un?achDateFor(p,a):'';
-    const nm=(a.secret&&!un)?'???':a.name;
-    const prog=(un||a.secret)?'':('<div class="ach-progress">'+Math.min(achCurFor(p,a),a.need)+'/'+a.need+' '+a.unit+'</div>');
-    return '<div class="ach-item'+(un?'':' locked')+'">'+achHexHtml(a,un)+'<div class="ach-name">'+escapeHtml(nm)+'</div><div class="ach-date">'+escapeHtml(dt||'—')+'</div><div class="ach-rarity" style="color:'+rarityColor(a.rarity)+'">'+escapeHtml(a.rarity)+'</div>'+prog+'</div>';
-  }).join('');
-}
 async function openOtherProfile(k){
   if(!k) return;
   const m=$('otherProfileModal'); if(!m) return;
@@ -4971,7 +4485,6 @@ async function openOtherProfile(k){
   $('otherCrown').classList.remove('show');
   const _av0=$('otherAva'); if(_av0) _av0.textContent='🦊';
   const _bg0=$('otherBannerBg'); if(_bg0){ _bg0.style.background='none'; _bg0.innerHTML=''; }
-  $('otherAchRow').innerHTML='';
   if(window._otherProfTimer){ clearInterval(window._otherProfTimer); window._otherProfTimer=null; }
   m.classList.add('show');
   haptic('light');
@@ -4997,7 +4510,6 @@ async function openOtherProfile(k){
     if(p.finished){ const _avg=p.total_duration/p.finished; $('othAvgDur').textContent=_avg<3600?(Math.round(_avg/60)+' мин'):(Math.round(_avg/360)/10+' ч'); }
     else $('othAvgDur').textContent='—';
     $('othBestProp').textContent=p.best_price?((p.best_property||'Объект')+' • '+fmt(p.best_price)):'—';
-    renderOtherAchievements(p);
     window._otherProfTimer=setInterval(async()=>{
       const mm=$('otherProfileModal'); if(!mm||!mm.classList.contains('show')){ clearInterval(window._otherProfTimer); window._otherProfTimer=null; return; }
       try{
