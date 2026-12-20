@@ -3811,7 +3811,13 @@ async function profDraftUsePhoto(){
         setProfUsePhotoMsg('Сервер не может запросить фото: на сервере не задан токен бота (TELEGRAM_BOT_TOKEN). Откройте игру с телефона через Telegram, нажмите эту кнопку и «Сохранить» — фото сохранится на сервере и появится в браузере.',false);
         return;
       } else if(r&&r.error==='no_photo'){
-        setProfUsePhotoMsg('Не удалось получить фото: у Telegram-аккаунта нет доступного фото, или Telegram не отдаёт его боту. Установите фото в профиле Telegram или откройте игру с телефона.',false);
+        if(r.reason==='no_photos'){
+          setProfUsePhotoMsg('Telegram вернул боту пустой список фото. В Telegram откройте Настройки → Конфиденциальность → Фото профиля и поставьте «Кто видит фото профиля»: Все. Либо откройте игру с телефона, нажмите эту кнопку и «Сохранить» — фото придёт из сессии и сохранится на сервере.',false);
+        } else if(r.reason==='download_failed'||r.reason==='no_file_path'){
+          setProfUsePhotoMsg('Telegram отдал фото, но сервер не смог его скачать. Попробуйте ещё раз или откройте игру с телефона.',false);
+        } else {
+          setProfUsePhotoMsg('Не удалось получить фото: запрос к Telegram не удался ('+(r.reason||'api_error')+'). Попробуйте ещё раз или откройте игру с телефона.',false);
+        }
         return;
       } else {
         setProfUsePhotoMsg('Сервер не вернул фото. Попробуйте ещё раз или откройте игру с телефона через Telegram.',false);
