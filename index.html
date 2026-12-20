@@ -3814,7 +3814,7 @@ async function profDraftUsePhoto(){
         if(r.reason==='no_photos'){
           setProfUsePhotoMsg('Telegram вернул боту пустой список фото. В Telegram откройте Настройки → Конфиденциальность → Фото профиля и поставьте «Кто видит фото профиля»: Все. Либо откройте игру с телефона, нажмите эту кнопку и «Сохранить» — фото придёт из сессии и сохранится на сервере.',false);
         } else if(r.reason==='download_failed'||r.reason==='no_file_path'){
-          setProfUsePhotoMsg('Telegram отдал фото, но сервер не смог его скачать. Попробуйте ещё раз или откройте игру с телефона.',false);
+          setProfUsePhotoMsg('Telegram отдал фото, но сервер не смог его скачать ('+(r.detail||r.reason)+'). Попробуйте ещё раз или откройте игру с телефона.',false);
         } else {
           setProfUsePhotoMsg('Не удалось получить фото: запрос к Telegram не удался ('+(r.reason||'api_error')+'). Попробуйте ещё раз или откройте игру с телефона.',false);
         }
