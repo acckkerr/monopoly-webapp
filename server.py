@@ -67,15 +67,26 @@ def sanitize_dice(v):
     return s if s in ALLOWED_DICE else "dice-01-classic"
 
 
+def _dice_for_pkey(pkey, fallback=""):
+    _p = None
+    try:
+        _p = profiles.get(pkey or "") if pkey else None
+    except Exception:
+        _p = None
+    if _p and _p.get("dice"):
+        return sanitize_dice(_p.get("dice"))
+    return sanitize_dice(fallback)
+
+
 class Room:
-    def __init__(self, code, count, host_name, title=None, mode="online", public=True, avatar=None, banner=None, pkey=None):
+    def __init__(self, code, count, host_name, title=None, mode="online", public=True, avatar=None, banner=None, pkey=None, dice=None):
         self.code = code
         self.mode = mode if mode in ("online", "team", "bots") else "online"
         self.count = 4 if self.mode == "team" else max(2, min(5, int(count or 4)))
         self.title = ((title or "").strip()[:40]) or ("Лобби " + (host_name or "Игрок")[:24])
         self.public = bool(public)
         self.phase = "waiting"
-        self.seats = [{"name": (host_name or "Игрок")[:24], "seat": 0, "pid": new_pid(), "banner": sanitize_banner(banner), "pkey": sanitize_profile_key(pkey),
+        self.seats = [{"name": (host_name or "Игрок")[:24], "seat": 0, "pid": new_pid(), "banner": sanitize_banner(banner), "pkey": sanitize_profile_key(pkey), "dice": _dice_for_pkey(sanitize_profile_key(pkey), dice),
                        "avatar": avatar or {"kind": "emoji", "emoji": ALLOWED_EMOJIS[0]}}]
         self.state = self.waiting_snapshot()
         self.version = 1
@@ -748,11 +759,37 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path
         data = self.read_json()
 
+        if path == "/api/seatDice":
+            room = self.get_room(data.get("code") or "")
+            if not room:
+                return self.send_json({"error": "not_found"}, 404)
+            _pid = str(data.get("pid") or "")
+            _dice = sanitize_dice(data.get("dice"))
+            with room.cond:
+                _seat = next((s for s in room.seats if s.get("pid") == _pid), None)
+                if _seat is None:
+                    return self.send_json({"error": "bad_pid"}, 403)
+                _seat["dice"] = _dice
+                _pk = _seat.get("pkey") or ""
+                if _pk:
+                    with profiles_lock:
+                        _prof = profiles.get(_pk)
+                        if _prof:
+                            _prof["dice"] = _dice
+                            profiles[_pk] = _prof
+                            save_profiles()
+                room.add_intent(_seat.get("seat"), {"type": "dice", "dice": _dice, "pid": _pid})
+                if room.phase == "waiting":
+                    room.state = room.waiting_snapshot()
+                room.version += 1
+                room.cond.notify_all()
+            return self.send_json({"ok": True, "dice": _dice, "seats": room.seats})
+
         if path == "/api/create":
             code = make_code()
             room = Room(code, data.get("count", 4), data.get("name") or "Игрок",
                         title=data.get("title"), mode=data.get("mode") or "online",
-                        public=data.get("public", True), avatar=resolve_avatar(data, 0), banner=data.get("banner"),
+                        public=data.get("public", True), avatar=resolve_avatar(data, 0), banner=data.get("banner"), dice=data.get("dice"),
                         pkey=data.get("pkey") or (("tg:" + sanitize_tg_id(data.get("tg_id"))) if sanitize_tg_id(data.get("tg_id")) else ""))
             with rooms_lock:
                 rooms[code] = room
@@ -775,7 +812,7 @@ class Handler(BaseHTTPRequestHandler):
                 seat = len(room.seats)
                 pid = new_pid()
                 _pk = sanitize_profile_key(data.get("pkey")) or (("tg:" + sanitize_tg_id(data.get("tg_id"))) if sanitize_tg_id(data.get("tg_id")) else "")
-                room.seats.append({"name": (data.get("name") or "Игрок")[:24], "seat": seat, "pid": pid, "banner": sanitize_banner(data.get("banner")), "pkey": _pk, "avatar": avatar})
+                room.seats.append({"name": (data.get("name") or "Игрок")[:24], "seat": seat, "pid": pid, "banner": sanitize_banner(data.get("banner")), "pkey": _pk, "dice": _dice_for_pkey(_pk, data.get("dice")), "avatar": avatar})
                 room.state = room.waiting_snapshot()
                 room.version += 1
                 room.cond.notify_all()
