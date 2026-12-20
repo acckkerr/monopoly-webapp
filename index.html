@@ -162,12 +162,13 @@
   .cube.textured .face{padding:0;background-color:#fff}
   .cube.textured .face i{display:none}
   .dice-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .dice-grid-inline{grid-template-columns:repeat(4,1fr)}
   .dice-opt{background:rgba(255,255,255,.05);border:1.5px solid rgba(255,255,255,.12);border-radius:14px;padding:6px;cursor:pointer;font-family:inherit;color:#cfe8e2;display:flex;flex-direction:column;align-items:center;gap:4px}
   .dice-opt img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:9px;display:block;background:#fff}
   .dice-opt span{font-size:12.5px;font-weight:700;line-height:1.15}
   .dice-opt small{font-size:10.5px;opacity:.75;line-height:1}
   .dice-opt.sel{border-color:#2ee6c8;box-shadow:0 0 0 1px #2ee6c8,0 0 14px rgba(46,230,200,.35)}
-  @media (max-width:640px){.dice-grid{grid-template-columns:repeat(3,1fr)}}
+  @media (max-width:640px){.dice-grid{grid-template-columns:repeat(3,1fr)}.dice-grid-inline{grid-template-columns:repeat(2,1fr)}}
   .toss-wrap.toss-a{animation:fallA .9s linear forwards}
   .toss-wrap.toss-b{animation:fallB .86s linear forwards}
   @keyframes fallA{
@@ -1176,8 +1177,9 @@
       <div class="prof-section">
         <div class="prof-sec-head">
           <h3><span class="prof-sec-ico teal"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><rect x="7" y="7" width="34" height="34" rx="8"/><circle cx="17" cy="17" r="2.6" fill="currentColor" stroke="none"/><circle cx="31" cy="31" r="2.6" fill="currentColor" stroke="none"/><circle cx="31" cy="17" r="2.6" fill="currentColor" stroke="none"/><circle cx="17" cy="31" r="2.6" fill="currentColor" stroke="none"/></svg></span>Кубик</h3>
+          <button type="button" class="prof-all-link" id="diceMoreBtn">Показать больше<span class="arr">→</span></button>
         </div>
-        <div class="dice-grid" id="diceSkinGrid"></div>
+        <div class="dice-grid dice-grid-inline" id="diceSkinGrid"></div>
         <div class="prof-ava-note">Выбранный кубик применяется сразу и сохраняется в профиле.</div>
       </div>
 
@@ -1282,6 +1284,15 @@
     <p style="color:#a9b8cf;font-size:13px;margin:0 0 10px">Выберите баннер профиля. Видео-баннеры анимированы, запертые открываются по статистике.</p>
     <div class="prof-banner-grid" id="bannerAllGrid"></div>
     <div style="text-align:center;margin-top:14px"><button class="ghost-link" id="bannerAllClose" type="button">Закрыть</button></div>
+  </div>
+</div>
+
+<div class="modal-ov" id="diceAllModal" style="z-index:155">
+  <div class="modal-box glass" style="width:min(560px,94vw);max-height:calc(100dvh - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch">
+    <h2 style="margin-top:0">Кубик</h2>
+    <p style="color:#a9b8cf;font-size:13px;margin:0 0 10px">Выберите кубик для игры. Выбор применяется сразу, сохраняется в профиле и виден другим игрокам.</p>
+    <div class="dice-grid" id="diceAllGrid"></div>
+    <div style="text-align:center;margin-top:14px"><button class="ghost-link" id="diceAllClose" type="button">Закрыть</button></div>
   </div>
 </div>
 
@@ -2579,18 +2590,34 @@ function diceSkinForSeat(seat){
   try{ const p=players[seat]; if(p&&p.dice) return diceSkinById(p.dice).id; }catch(e){}
   return diceSkinById(myProfile.dice).id;
 }
-function renderDiceGrid(){
-  const g=document.getElementById('diceSkinGrid'); if(!g) return;
+function renderDiceGridInto(g,limit){
+  if(!g) return;
   const cur=diceSkinById(myProfile.dice).id;
   g.innerHTML='';
-  DICE_SKINS.forEach(sk=>{
+  const list=limit?DICE_SKINS.slice(0,limit):DICE_SKINS;
+  list.forEach(sk=>{
     const b=document.createElement('button'); b.type='button';
     b.className='dice-opt'+(sk.id===cur?' sel':'');
     b.innerHTML='<img src="'+apiBase()+'/monopoly_dice/'+sk.id+'.png" alt="" loading="lazy"><span>'+escapeHtml(sk.name)+'</span><small>'+escapeHtml(sk.rarity)+'</small>';
-    b.addEventListener('click',()=>selectDiceSkin(sk.id));
+    b.addEventListener('click',()=>{
+      selectDiceSkin(sk.id);
+      const dm=document.getElementById('diceAllModal'); if(dm&&dm.classList.contains('show')) dm.classList.remove('show');
+    });
     g.appendChild(b);
   });
 }
+function renderDiceGrid(){
+  renderDiceGridInto(document.getElementById('diceSkinGrid'),4);
+  const mg=document.getElementById('diceAllGrid'); const dm=document.getElementById('diceAllModal');
+  if(mg&&dm&&dm.classList.contains('show')) renderDiceGridInto(mg,0);
+}
+document.getElementById('diceMoreBtn').addEventListener('click',()=>{
+  renderDiceGridInto(document.getElementById('diceAllGrid'),0);
+  document.getElementById('diceAllModal').classList.add('show');
+  haptic('light');
+});
+document.getElementById('diceAllClose').addEventListener('click',()=>document.getElementById('diceAllModal').classList.remove('show'));
+document.getElementById('diceAllModal').addEventListener('click',e=>{ if(e.target.id==='diceAllModal') document.getElementById('diceAllModal').classList.remove('show'); });
 async function selectDiceSkin(id){
   const sk=diceSkinById(id);
   myProfile.dice=sk.id;
