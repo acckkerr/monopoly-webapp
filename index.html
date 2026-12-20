@@ -1150,6 +1150,7 @@
             </div>
             <div class="avatar-grid prof-avatar-grid" id="profAvatarGrid"></div>
             <button class="ghost-link" id="profUsePhoto" type="button" style="display:none;padding-left:0;margin-top:10px">Использовать фото из Telegram</button>
+            <div class="friend-msg" id="profUsePhotoMsg" style="margin-top:4px"></div>
             <div class="prof-ava-note">Выбранный аватар будет сохранён после нажатия «Сохранить изменения».</div>
           </div>
           <div class="prof-banner-col" id="profBannerSection">
@@ -3784,26 +3785,46 @@ function profPickEmoji(em){
   profDraft.avatar={kind:'emoji',emoji:em,tg_id:u&&u.id?String(u.id):''};
   setProfAvatar(profDraft.avatar); renderAvatarGrid(); haptic('light');
 }
+function setProfUsePhotoMsg(txt,ok){
+  const m=document.getElementById('profUsePhotoMsg'); if(!m) return;
+  m.textContent=txt||''; m.classList.toggle('ok',!!ok);
+}
 async function profDraftUsePhoto(){
+  const btn=document.getElementById('profUsePhoto');
+  if(btn&&btn.dataset.busy==='1') return;
   if(!profDraft) profDraft={name:$('profName').value||'',avatar:currentAvatarDesc(),banner:myProfile.banner||'none'};
   const u=tgUserObj();
   const uid=(u&&u.id)?String(u.id):((profileKey().indexOf('tg:')===0)?profileKey().slice(3):'');
   if(u&&u.photo_url){
     profDraft.avatar={kind:'photo',emoji:AVATAR_OPTIONS[0],tg_id:String(u.id),photo_url:u.photo_url,url:u.photo_url};
+    setProfUsePhotoMsg('Фото из Telegram выбрано — нажмите «Сохранить изменения».',true);
   } else if(uid){
+    if(btn){ btn.dataset.busy='1'; btn.disabled=true; btn.textContent='Получаю фото…'; }
+    setProfUsePhotoMsg('',true);
     try{
-      const r=await apiPost('/api/avatar/set',{tg_id:uid,avatar_kind:'fetch_photo'});
-      if(r&&r.ok&&r.avatar&&r.avatar.kind==='photo'){
+      const resp=await fetch(apiBase()+'/api/avatar/set',{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify({tg_id:uid,avatar_kind:'fetch_photo'})});
+      let r=null; try{ r=await resp.json(); }catch(e){}
+      if(r&&r.avatar&&r.avatar.kind==='photo'){
         profDraft.avatar={kind:'photo',emoji:AVATAR_OPTIONS[0],tg_id:uid,photo_url:'',url:r.avatar.url||('/api/avatar/'+uid)};
+        setProfUsePhotoMsg('Фото из Telegram выбрано — нажмите «Сохранить изменения».',true);
+      } else if(r&&r.error==='no_photo'&&r.token_configured===false){
+        setProfUsePhotoMsg('Сервер не может запросить фото: на сервере не задан токен бота (TELEGRAM_BOT_TOKEN). Откройте игру с телефона через Telegram — там фото подхватится само.',false);
+        return;
+      } else if(r&&r.error==='no_photo'){
+        setProfUsePhotoMsg('Не удалось получить фото: у Telegram-аккаунта нет доступного фото, или Telegram не отдаёт его боту. Установите фото в профиле Telegram или откройте игру с телефона.',false);
+        return;
       } else {
-        await showInfo('Фото из Telegram','Не удалось получить ваше фото из Telegram. В обычном браузере фото не передаётся в игру — его запрашивает сервер через Bot API, и сейчас это не удалось. Попробуйте открыть игру с телефона через Telegram или установить фото в профиле Telegram.','Понятно');
+        setProfUsePhotoMsg('Сервер не вернул фото. Попробуйте ещё раз или откройте игру с телефона через Telegram.',false);
         return;
       }
     }catch(e){
-      await showInfo('Фото из Telegram','Не удалось получить ваше фото из Telegram. В обычном браузере фото не передаётся в игру — его запрашивает сервер через Bot API, и сейчас это не удалось. Попробуйте открыть игру с телефона через Telegram или установить фото в профиле Telegram.','Понятно');
+      setProfUsePhotoMsg('Нет соединения с сервером — фото запросить не удалось. Попробуйте ещё раз.',false);
       return;
+    } finally {
+      if(btn){ btn.dataset.busy=''; btn.disabled=false; btn.textContent='Использовать фото из Telegram'; }
     }
   } else {
+    setProfUsePhotoMsg('Аккаунт не привязан к Telegram — фото недоступно. Войдите по коду Telegram-аккаунта или откройте игру через Telegram.',false);
     return;
   }
   setProfAvatar(profDraft.avatar); renderAvatarGrid(); haptic('medium');
