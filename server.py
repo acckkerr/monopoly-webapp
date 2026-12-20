@@ -315,7 +315,7 @@ def fetch_tg_photo_binding(tg_id):
         req = urllib.request.Request(
             "https://api.telegram.org/bot%s/getUserProfilePhotos?user_id=%s&limit=1" % (tok, tg_id),
             headers={"User-Agent": "MonopolyServer/1.0"})
-        with urllib.request.urlopen(req, timeout=8) as r:
+        with urllib.request.urlopen(req, timeout=5) as r:
             data = json.loads(r.read().decode("utf-8"))
         photos = ((data or {}).get("result") or {}).get("photos") or []
         if not photos or not photos[0]:
@@ -326,7 +326,7 @@ def fetch_tg_photo_binding(tg_id):
         req2 = urllib.request.Request(
             "https://api.telegram.org/bot%s/getFile?file_id=%s" % (tok, file_id),
             headers={"User-Agent": "MonopolyServer/1.0"})
-        with urllib.request.urlopen(req2, timeout=8) as r2:
+        with urllib.request.urlopen(req2, timeout=5) as r2:
             fdata = json.loads(r2.read().decode("utf-8"))
         file_path = ((fdata or {}).get("result") or {}).get("file_path")
         if not file_path:
@@ -762,9 +762,9 @@ class Handler(BaseHTTPRequestHandler):
             photo = sanitize_photo_url(data.get("photo_url"))
             if kind == "fetch_photo":
                 _desc = fetch_tg_photo_binding(tg_id) or binding_to_desc(avatars.get(tg_id), tg_id)
-                if _desc:
+                if _desc and _desc.get("kind") == "photo":
                     return self.send_json({"ok": True, "avatar": _desc})
-                return self.send_json({"error": "no_photo"}, 404)
+                return self.send_json({"error": "no_photo", "token_configured": bool(_bot_token())}, 404)
             if kind == "emoji" and emoji:
                 avatars[tg_id] = {"kind": "emoji", "emoji": emoji, "updated": int(time.time())}
                 save_avatars()
