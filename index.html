@@ -168,6 +168,8 @@
   .dice-opt small{font-size:10.5px;opacity:.75;line-height:1}
   .dice-opt.sel{border-color:#2ee6c8;box-shadow:0 0 0 1px #2ee6c8,0 0 14px rgba(46,230,200,.35)}
   @media (max-width:640px){.dice-grid{grid-template-columns:repeat(3,1fr)}}
+  .pcard-dice{width:30px;height:30px;border-radius:7px;object-fit:cover;background:#fff;flex:0 0 auto;border:1px solid rgba(255,255,255,.25)}
+  .wait-dice{width:30px;height:30px;border-radius:7px;object-fit:cover;background:#fff;flex:0 0 auto}
   .toss-wrap.toss-a{animation:fallA .9s linear forwards}
   .toss-wrap.toss-b{animation:fallB .86s linear forwards}
   @keyframes fallA{
@@ -1657,10 +1659,11 @@ function currentAvatarDesc(){
 }
 function myAvatarPayload(){
   const u=tgUserObj(); const choice=loadAvatarChoice(); const banner=(myProfile.banner||'none'); const pk=profileKey();
+  const dice=(typeof diceSkinById==='function')?diceSkinById(myProfile.dice).id:(myProfile.dice||'dice-01-classic');
   const tid=(u&&u.id)?String(u.id):((pk.indexOf('tg:')===0)?pk.slice(3):'');
-  if(tid) return {tg_id:tid,avatar_kind:'',emoji:'',photo_url:'',banner:banner,pkey:pk};
-  if(choice) return {tg_id:'',avatar_kind:'emoji',emoji:choice,photo_url:'',banner:banner,pkey:pk};
-  return {tg_id:tid,avatar_kind:'',emoji:'',photo_url:'',banner:banner,pkey:pk};
+  if(tid) return {tg_id:tid,avatar_kind:'',emoji:'',photo_url:'',banner:banner,pkey:pk,dice:dice};
+  if(choice) return {tg_id:'',avatar_kind:'emoji',emoji:choice,photo_url:'',banner:banner,pkey:pk,dice:dice};
+  return {tg_id:tid,avatar_kind:'',emoji:'',photo_url:'',banner:banner,pkey:pk,dice:dice};
 }
 function avatarDescUrls(d){
   if(!d||d.kind!=='photo') return {primary:'',fallback:''};
@@ -1808,7 +1811,7 @@ function snapshotState(){
   }
   return {
     phase:'playing',
-    players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,avatarUrl:p.avatarUrl||'',avatarFbUrl:p.avatarFbUrl||'',banner:p.banner||'none',ping:(p._ping!=null?p._ping:null),isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
+    players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,avatarUrl:p.avatarUrl||'',avatarFbUrl:p.avatarFbUrl||'',banner:p.banner||'none',dice:p.dice||'dice-01-classic',ping:(p._ping!=null?p._ping:null),isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
     board:BOARD.map(t=>({owner:t.owner,buildings:t.buildings,mortgaged:t.mortgaged,mortRound:(t.mortRound!=null?t.mortRound:null)})),
     current:state.current, round:state.round, pot:state.pot, over:state.over, builtTurn:!!state.builtThisTurn,
     builtStreetIdx:(state.builtStreetIdx!=null?state.builtStreetIdx:-1), builtGroup:state.builtGroup||null, buildRec:state.buildRec||{}, startedAt:state.startedAt||null,
@@ -1833,10 +1836,10 @@ function applyWaiting(st){
   const wt=$('waitRoomTitle'); if(wt) wt.textContent=(st.title?st.title+' • ':'')+roomModeLabel(st.mode||NET.roomMode);
   const list=$('waitList');
   if(list){
-    const _sig=st.seats.map(s=>[s.seat,s.pid||'',s.pkey||'',s.name||'',s.banner||'',NET.seat,(st.mode||NET.roomMode)||'',JSON.stringify(s.avatar||'')].join(':')).join('|');
+    const _sig=st.seats.map(s=>[s.seat,s.pid||'',s.pkey||'',s.name||'',s.banner||'',s.dice||'',NET.seat,(st.mode||NET.roomMode)||'',JSON.stringify(s.avatar||'')].join(':')).join('|');
     if(list._waitSig!==_sig){
       list._waitSig=_sig;
-      list.innerHTML=st.seats.map(s=>{ let _bs=''; try{ if(s.banner&&s.banner!=='none'&&typeof BANNERS!=='undefined'){ const _b=BANNERS.find(x=>x.id===s.banner); if(_b){ if(_b.video){ _bs='<span class="waitbanner" title="Баннер игрока"><video class="waitbanner-video" src="'+_b.video+'" poster="'+(_b.poster||'')+'" autoplay muted loop playsinline preload="auto"></video><span class="waitbanner-shade"></span></span>'; } else { _bs='<span class="waitbanner" title="Баннер игрока" style="background:linear-gradient(rgba(4,10,16,.55),rgba(4,10,16,.55)),'+bannerBgCss(_b)+'"></span>'; } } } }catch(e){} return '<div class="prow'+(_bs?' hasbanner':'')+'" data-pkey="'+escapeHtml(s.pkey||'')+'">'+_bs+'<span class="waitava" style="background:'+PLAYER_COLORS[s.seat%5]+'">'+seatAvatarInner(s,PLAYER_AVATARS[s.seat%5])+'</span><span class="pn">'+escapeHtml(s.name)+(s.seat===0?' 👑':'')+(s.seat===NET.seat?' (вы)':'')+((st.mode||NET.roomMode)==='team'?(s.seat<2?' · команда 1':' · команда 2'):'')+'</span>'+(s.pkey?'<button type="button" class="friend-btn prof-view-btn" data-pkey="'+escapeHtml(s.pkey)+'">Профиль</button>':'')+'</div>'; }).join('');
+      list.innerHTML=st.seats.map(s=>{ let _bs=''; try{ if(s.banner&&s.banner!=='none'&&typeof BANNERS!=='undefined'){ const _b=BANNERS.find(x=>x.id===s.banner); if(_b){ if(_b.video){ _bs='<span class="waitbanner" title="Баннер игрока"><video class="waitbanner-video" src="'+_b.video+'" poster="'+(_b.poster||'')+'" autoplay muted loop playsinline preload="auto"></video><span class="waitbanner-shade"></span></span>'; } else { _bs='<span class="waitbanner" title="Баннер игрока" style="background:linear-gradient(rgba(4,10,16,.55),rgba(4,10,16,.55)),'+bannerBgCss(_b)+'"></span>'; } } } }catch(e){} return '<div class="prow'+(_bs?' hasbanner':'')+'" data-pkey="'+escapeHtml(s.pkey||'')+'">'+_bs+'<span class="waitava" style="background:'+PLAYER_COLORS[s.seat%5]+'">'+seatAvatarInner(s,PLAYER_AVATARS[s.seat%5])+'</span><span class="pn">'+escapeHtml(s.name)+(s.seat===0?' 👑':'')+(s.seat===NET.seat?' (вы)':'')+((st.mode||NET.roomMode)==='team'?(s.seat<2?' · команда 1':' · команда 2'):'')+'</span>'+(s.dice?'<img class="wait-dice" src="'+apiBase()+'/monopoly_dice/'+escapeHtml(diceSkinById(s.dice).id)+'.png" alt="" title="Кубик игрока" loading="lazy">':'')+(s.pkey?'<button type="button" class="friend-btn prof-view-btn" data-pkey="'+escapeHtml(s.pkey)+'">Профиль</button>':'')+'</div>'; }).join('');
     }
   }
   const full=st.seats.length>=(st.count||st.seats.length);
@@ -1909,7 +1912,11 @@ async function hostIntentLoop(){
 async function handleHostIntent(it){
   const p=players[it.seat]; if(!p) return;
   const z=it.intent||it;
-  if(z.type==='decision'){
+  if(z.type==='dice'){
+    p.dice=diceSkinById(z.dice).id;
+    const _ds=(NET.seats||[]).find(x=>x.seat===it.seat); if(_ds) _ds.dice=p.dice;
+    renderPlayers(); scheduleBroadcast(true);
+  } else if(z.type==='decision'){
     if(decisionResolve&&NET.pendingDecision&&z.decisionId===NET.pendingDecision.id){ const r=decisionResolve; decisionResolve=null; r(z.value); }
   } else if(z.type==='asset'){
     if(p.alive&&applyAssetAction(p,z.act,z.idx)){ renderAllTiles(); renderPlayers(); scheduleBroadcast(true); }
@@ -1976,6 +1983,7 @@ function applySnapshot(st){
     if(np._tokenEl===undefined) np._tokenEl=null;
     return np;
   });
+  if(st.seats) NET.seats=st.seats;
   st.board.forEach((b,i)=>{ BOARD[i].owner=b.owner; BOARD[i].buildings=b.buildings; BOARD[i].mortgaged=b.mortgaged; BOARD[i].mortRound=(b.mortRound!=null?b.mortRound:null); });
   state.current=st.current; state.round=st.round; state.pot=st.pot; state.over=st.over; state.builtThisTurn=!!st.builtTurn;
   state.builtStreetIdx=(st.builtStreetIdx!=null?st.builtStreetIdx:-1); state.builtGroup=st.builtGroup||null; state.buildRec=st.buildRec||{}; if(st.startedAt) state.startedAt=st.startedAt;
@@ -2010,7 +2018,7 @@ function startOnlineHostGame(seats,totalCount,roomMode){
   players=[];
   for(let i=0;i<total;i++){
     const s=(seats||[]).find(x=>x.seat===i);
-    if(s){ const p=makePlayer(i,s.name,false); p._remote=(i!==0); p.banner=s.banner||'none'; applyPlayerAvatar(p,s.avatar); players.push(p); }
+    if(s){ const p=makePlayer(i,s.name,false); p._remote=(i!==0); p.banner=s.banner||'none'; p.dice=diceSkinById(s.dice).id; applyPlayerAvatar(p,s.avatar); players.push(p); }
     else { const p=makePlayer(i,botNames[botIdx++%botNames.length],true); p._remote=false; players.push(p); }
   }
   BOARD.forEach(t=>{ t.owner=null; t.buildings=0; t.mortgaged=false; });
@@ -2260,7 +2268,7 @@ const PLAYER_AVATARS=['🦊','🐼','🦉','🐸','🐯'];
 const BOT_NAMES=['Lashyn','Матвей','Esteban','Johnson'];
 let players=[];
 function makePlayer(id,name,isBot){
-  return {id,name,color:PLAYER_COLORS[id%PLAYER_COLORS.length],avatar:PLAYER_AVATARS[id%PLAYER_AVATARS.length],avatarUrl:'',avatarFbUrl:'',banner:'none',isBot,
+  return {id,name,color:PLAYER_COLORS[id%PLAYER_COLORS.length],avatar:PLAYER_AVATARS[id%PLAYER_AVATARS.length],avatarUrl:'',avatarFbUrl:'',banner:'none',dice:'dice-01-classic',isBot,
     balance:15000,pos:0,alive:true,inJail:false,jailAttempts:0,jailCards:0,props:0};
 }
 function ownedBy(p){ const out=[]; BOARD.forEach((t,i)=>{ if(t.type==='street'&&t.owner===p.id) out.push(i); }); return out; }
@@ -2380,7 +2388,7 @@ function renderPlayers(){
     d.innerHTML='<div class="turnbadge"></div>'+(ping!=null?'<div class="pingbadge on" style="color:'+(ping<60?'#4ade80':(ping<150?'#facc15':'#f87171'))+'">📶 '+ping+'ms</div>':'')+
       '<div class="avatar">'+(p.alive?((p.avatar||'🦊')+(p.avatarUrl?'<img src="'+escapeHtml(p.avatarUrl)+'"'+(p.avatarFbUrl?' data-fb="'+escapeHtml(p.avatarFbUrl)+'"':'')+' alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'')):'💀')+'</div>'+
       '<div class="ptexts"><div class="pname">'+escapeHtml(p.name)+(p.isBot?'':' 👤')+'</div>'+
-      '<div class="pmoney"><b>'+money(p.balance)+'</b></div></div>';
+      '<div class="pmoney"><b>'+money(p.balance)+'</b></div></div>'+(p.dice?'<img class="pcard-dice" src="'+apiBase()+'/monopoly_dice/'+escapeHtml(diceSkinById(p.dice).id)+'.png" alt="" title="Кубик игрока" loading="lazy">':'');
     const _pb=playerBannerOf(p);
     if(_pb){
       let _holder=oldBanners[p.id];
@@ -2565,6 +2573,14 @@ function applyDiceSkin(id){
     });
   });
 }
+function diceSkinForSeat(seat){
+  try{
+    const s=(NET.seats||[]).find(x=>x.seat===seat);
+    if(s&&s.dice) return diceSkinById(s.dice).id;
+  }catch(e){}
+  try{ const p=players[seat]; if(p&&p.dice) return diceSkinById(p.dice).id; }catch(e){}
+  return diceSkinById(myProfile.dice).id;
+}
 function renderDiceGrid(){
   const g=document.getElementById('diceSkinGrid'); if(!g) return;
   const cur=diceSkinById(myProfile.dice).id;
@@ -2585,6 +2601,12 @@ async function selectDiceSkin(id){
   try{ localStorage.setItem('mono_dice_current',sk.id); }catch(e){}
   renderDiceGrid();
   haptic('medium');
+  try{
+    const _mySeat=(NET.seats||[]).find(x=>x.seat===NET.seat); if(_mySeat) _mySeat.dice=sk.id;
+    const _myP=players[NET.seat]; if(_myP) _myP.dice=sk.id;
+    if(NET.code&&NET.pid) apiPost('/api/seatDice',{code:NET.code,pid:NET.pid,dice:sk.id}).catch(()=>{});
+    renderPlayers();
+  }catch(e){}
   try{
     const r=await apiPost('/api/profile',{key:profileKey(),action:'dice',dice:sk.id});
     if(r&&r.ok) applyProfileResp(r);
@@ -2620,7 +2642,12 @@ async function rollDiceAnim(preset){
   const ov=$('diceOverlay'), c1=$('cube1'), c2=$('cube2'), w1=$('toss1'), w2=$('toss2');
   const a=preset?preset.a:1+Math.floor(Math.random()*6), b=preset?preset.b:1+Math.floor(Math.random()*6);
   state.lastRollSum=a+b;
-  if(!preset&&NET.mode==='host'){ NET.lastDice={a:a,b:b,seq:(NET.diceSeq=(NET.diceSeq||0)+1),ts:Date.now()}; scheduleBroadcast(true); }
+  if(!preset&&NET.mode==='host'){ NET.lastDice={a:a,b:b,seq:(NET.diceSeq=(NET.diceSeq||0)+1),ts:Date.now(),seat:state.current}; scheduleBroadcast(true); }
+  try{
+    const _rollerSeat=(preset&&preset.seat!=null)?preset.seat:state.current;
+    _diceSkinApplied='';
+    applyDiceSkin(diceSkinForSeat(_rollerSeat));
+  }catch(e){}
   const fin1=[FACE_ROT[a][0]+720, FACE_ROT[a][1]+720];
   const fin2=[FACE_ROT[b][0]+1080, FACE_ROT[b][1]+720];
   ov.classList.add('show');
@@ -4766,6 +4793,7 @@ function startGame(){
     }
   }
   applyPlayerAvatar(players[0],currentAvatarDesc());
+  if(players[0]) players[0].dice=diceSkinById(myProfile.dice).id;
   players[0].banner=(typeof myProfile!=='undefined'&&myProfile.banner)||'none';
   state.mode=lbMode; state.current=0; state.round=1; state.pot=1000; state.over=false; state.started=true;
   state.startedAt=Date.now(); state.buildRec={}; state.builtThisTurn=false; state.builtStreetIdx=-1; state.builtGroup=null;
@@ -4837,6 +4865,7 @@ renderPlayersPreview();
 function renderPlayersPreview(){
   players=[makePlayer(0,tgUserName()||'Вы',false)];
   applyPlayerAvatar(players[0],currentAvatarDesc());
+  if(players[0]) players[0].dice=diceSkinById(myProfile.dice).id;
   state.current=0; renderPlayers(); renderTokens();
 }
 /* Демо-самоигра для тестирования: index.html?demo=1 — все игроки боты */
