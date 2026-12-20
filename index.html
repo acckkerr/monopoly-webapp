@@ -1151,6 +1151,10 @@
             <div class="avatar-grid prof-avatar-grid" id="profAvatarGrid"></div>
             <button class="ghost-link" id="profUsePhoto" type="button" style="display:none;padding-left:0;margin-top:10px">Использовать фото из Telegram</button>
             <div class="friend-msg" id="profUsePhotoMsg" style="margin-top:4px"></div>
+            <div id="tgLoginWidgetBox" style="display:none;margin-top:8px">
+              <div style="font-size:12.5px;color:#7d94a0;margin-bottom:6px">Или войдите через Telegram — фото подтянется и сохранится на сервере:</div>
+              <script async src="https://telegram.org/js/telegram-widget.js?22" data-telegram-login="monopoly_appbot" data-size="large" data-onauth="onTelegramWidgetAuth(user)" data-request-access="write"></script>
+            </div>
             <div class="prof-ava-note">Выбранный аватар будет сохранён после нажатия «Сохранить изменения».</div>
           </div>
           <div class="prof-banner-col" id="profBannerSection">
@@ -3765,10 +3769,30 @@ $('logoutBtn').addEventListener('click',()=>{
 document.querySelectorAll('#setTheme button').forEach(b=>b.addEventListener('click',()=>{ document.querySelectorAll('#setTheme button').forEach(x=>x.classList.toggle('sel',x===b)); const t=b.dataset.th; try{ localStorage.setItem('mono_theme',t); }catch(e){} applyTheme(t); haptic('medium'); }));
 /* --- выбор аватарки --- */
 function updateProfUsePhotoBtn(){
-  let show=false;
-  try{ const u=tgUserObj(); show=!!((u&&u.id)||/^tg:\d+$/.test(profileKey()||'')); }catch(e){}
+  let show=false; let hasSessionPhoto=false;
+  try{ const u=tgUserObj(); show=!!((u&&u.id)||/^tg:\d+$/.test(profileKey()||'')); hasSessionPhoto=!!(u&&u.photo_url); }catch(e){}
   const b=document.getElementById('profUsePhoto'); if(b) b.style.display=show?'block':'none';
+  const w=document.getElementById('tgLoginWidgetBox'); if(w) w.style.display=(show&&!hasSessionPhoto)?'block':'none';
 }
+async function onTelegramWidgetAuth(user){
+  try{
+    if(!user||!user.id){ setProfUsePhotoMsg('Telegram не вернул данные пользователя.',false); return; }
+    const pk=profileKey();
+    const exp=(pk.indexOf('tg:')===0)?pk.slice(3):'';
+    if(exp&&String(user.id)!==exp){ setProfUsePhotoMsg('Вы вошли другим Telegram-аккаунтом. Войдите тем же аккаунтом, который привязан в профиле.',false); return; }
+    if(!user.photo_url){ setProfUsePhotoMsg('У этого Telegram-аккаунта нет фото профиля.',false); return; }
+    if(!profDraft) profDraft={name:$('profName').value||'',avatar:currentAvatarDesc(),banner:myProfile.banner||'none'};
+    const tid=String(user.id);
+    setProfUsePhotoMsg('Сохраняю фото на сервер…',true);
+    try{ await apiPost('/api/avatar/set',{tg_id:tid,avatar_kind:'photo',photo_url:user.photo_url}); }catch(e){}
+    profDraft.avatar={kind:'photo',emoji:AVATAR_OPTIONS[0],tg_id:tid,photo_url:user.photo_url,url:user.photo_url};
+    setProfAvatar(profDraft.avatar); renderAvatarGrid(); haptic('medium');
+    setProfUsePhotoMsg('Фото из Telegram получено и сохранено на сервере — нажмите «Сохранить изменения».',true);
+  }catch(e){
+    setProfUsePhotoMsg('Не удалось применить фото. Попробуйте ещё раз.',false);
+  }
+}
+window.onTelegramWidgetAuth=onTelegramWidgetAuth;
 function renderAvatarGrid(){
   const cur=(profDraft&&profDraft.avatar)?profDraft.avatar:currentAvatarDesc();
   const g=$('profAvatarGrid'); if(!g) return; g.innerHTML='';
@@ -3808,7 +3832,7 @@ async function profDraftUsePhoto(){
         profDraft.avatar={kind:'photo',emoji:AVATAR_OPTIONS[0],tg_id:uid,photo_url:'',url:r.avatar.url||('/api/avatar/'+uid)};
         setProfUsePhotoMsg('Фото из Telegram выбрано — нажмите «Сохранить изменения».',true);
       } else if(r&&r.error==='no_photo'&&r.token_configured===false){
-        setProfUsePhotoMsg('Сервер не может запросить фото: на сервере не задан токен бота (TELEGRAM_BOT_TOKEN). Откройте игру с телефона через Telegram — там фото подхватится само.',false);
+        setProfUsePhotoMsg('Сервер не может запросить фото: на сервере не задан токен бота (TELEGRAM_BOT_TOKEN). Нажмите кнопку входа через Telegram ниже или откройте игру с телефона — фото сохранится на сервере.',false);
         return;
       } else if(r&&r.error==='no_photo'){
         setProfUsePhotoMsg('Не удалось получить фото: у Telegram-аккаунта нет доступного фото, или Telegram не отдаёт его боту. Установите фото в профиле Telegram или откройте игру с телефона.',false);
