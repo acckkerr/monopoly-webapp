@@ -1,0 +1,18 @@
+# Render Blueprint: веб-сервер игры (server.py).
+# Использование: Render Dashboard -> New -> Blueprint -> выбрать этот репозиторий,
+# либо создать Web Service вручную: build command пустой, start command "python server.py".
+# PORT выставляет сам Render (server.py читает его из окружения).
+# Секреты Supabase задаются вручную в дашборде (sync: false) — в репозиторий они не попадают.
+services:
+  - type: web
+    name: monopoly
+    runtime: python
+    plan: free
+    buildCommand: ""
+    startCommand: "python server.py"
+    healthCheckPath: /api/ping
+    envVars:
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

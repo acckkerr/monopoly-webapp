@@ -67,6 +67,26 @@ def sanitize_dice(v):
     return s if s in ALLOWED_DICE else "dice-01-classic"
 
 
+ACH_BY_RARITY = {
+    "common": (["first_buy", "landowner", "first_rent", "lap_money", "taxpayer", "traveller", "lucky_double", "bad_day", "collector", "small_business"], 1),
+    "uncommon": (["monopolist", "builder4", "rail_magnate", "utility_owner", "rich2000", "brink", "untouchable", "jail_authority", "generous", "double_hunter"], 3),
+    "rare": (["empire10", "hotel_magnate", "iron_fist", "inv_investor", "lucky_ticket", "trade_master", "no_debt", "jail_escape", "building_boom", "black_day"], 5),
+    "epic": (["king_realty", "rent_nightmare", "millionaire5000", "full_control", "unshakable", "enemy_bankruptcy", "escape_master", "great_trader", "fortune_collector", "survivor"], 10),
+    "legendary": (["absolute_magnate", "hotel_king", "econ_terror", "invincible", "super_rich", "last_survivor", "trade_miracle", "impossible_rescue", "absolute_luck", "legend_monopoly"], 20),
+}
+ACH_POINTS = {}
+for _ids, _pts in ACH_BY_RARITY.values():
+    for _id in _ids:
+        ACH_POINTS[_id] = _pts
+
+
+def _ach_points(unlocked):
+    try:
+        return sum(ACH_POINTS.get(k, 0) for k in (unlocked or {}).keys())
+    except Exception:
+        return 0
+
+
 def _dice_for_pkey(pkey, fallback=""):
     _p = None
     try:
@@ -904,6 +924,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(prof.get("case_history"), list):
                     prof["case_history"] = []
                 prof["dice"] = sanitize_dice(prof.get("dice"))
+                if not isinstance(prof.get("ach_unlocked"), dict):
+                    prof["ach_unlocked"] = {}
+                else:
+                    prof["ach_unlocked"] = {k: int(v or 0) for k, v in prof["ach_unlocked"].items() if k in ACH_POINTS}
                 if not prof.get("sync_code"):
                     for _try in range(20):
                         _cand = "%08d" % random.randint(0, 99999999)
@@ -949,6 +973,13 @@ class Handler(BaseHTTPRequestHandler):
                     prof = _tprof
                     key = _tk
                     _linked_key = _tk
+                elif action == "ach_unlock":
+                    _ids = data.get("ids") or []
+                    if isinstance(_ids, list):
+                        for _aid in _ids:
+                            _aid = str(_aid or "")
+                            if _aid in ACH_POINTS and _aid not in prof["ach_unlocked"]:
+                                prof["ach_unlocked"][_aid] = int(time.time() * 1000)
                 elif action == "name":
                     name = str(data.get("name") or "").strip()[:24]
                     if name:
@@ -1198,6 +1229,7 @@ class Handler(BaseHTTPRequestHandler):
                         "matches": (_tp.get("matches") or [])[-10:],
                         "played_games": _tp.get("played_games") or [], "win_games": _tp.get("win_games") or [],
                         "bankrupt_games": _tp.get("bankrupt_games") or [], "deal_games": _tp.get("deal_games") or [], "buy_games": _tp.get("buy_games") or [],
+                        "ach_unlocked": (_tp.get("ach_unlocked") if isinstance(_tp.get("ach_unlocked"), dict) else {}), "ach_points": _ach_points(_tp.get("ach_unlocked")),
                         "last_seen": _ls, "online": bool(_ls and int(time.time()) - _ls <= 100)}})
                 elif action == "result":
                     gid = str(data.get("gameId") or "")[:64]
@@ -1218,7 +1250,7 @@ class Handler(BaseHTTPRequestHandler):
                 profiles[key] = prof
                 save_profiles()
                 return self.send_json({"ok": True, "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
-                                       "banner": prof.get("banner") or "none", "dice": sanitize_dice(prof.get("dice")), "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "sync_code": prof.get("sync_code") or "", "linked_key": _linked_key, "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
+                                       "banner": prof.get("banner") or "none", "dice": sanitize_dice(prof.get("dice")), "ach_unlocked": prof.get("ach_unlocked") or {}, "ach_points": _ach_points(prof.get("ach_unlocked")), "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "sync_code": prof.get("sync_code") or "", "linked_key": _linked_key, "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
                                        "deals": int(prof.get("deals") or 0), "purchases": int(prof.get("purchases") or 0),
                                        "finished": int(prof.get("finished") or 0), "total_duration": int(prof.get("total_duration") or 0),
                                        "best_property": str(prof.get("best_property") or "")[:40], "best_price": int(prof.get("best_price") or 0),

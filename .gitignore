@@ -1,3 +1,16 @@
+# Секреты и локальные данные — НЕ коммитить
 token.txt
+.env
+.env.*
+
+# Локальное хранилище профиля/аватаров (на Render используется Supabase)
+profiles.json
+avatars.json
+avatars_cache/
+
 __pycache__/
 *.pyc
+
+.DS_Store
+ngrok.exe
+ngrok.zip
