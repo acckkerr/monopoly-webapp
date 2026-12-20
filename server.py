@@ -310,7 +310,7 @@ def _cached_photo_b64(tg_id):
 def fetch_tg_photo_binding(tg_id):
     tok = _bot_token()
     if not tok:
-        return None
+        return None, "no_token"
     try:
         req = urllib.request.Request(
             "https://api.telegram.org/bot%s/getUserProfilePhotos?user_id=%s&limit=1" % (tok, tg_id),
@@ -319,10 +319,10 @@ def fetch_tg_photo_binding(tg_id):
             data = json.loads(r.read().decode("utf-8"))
         photos = ((data or {}).get("result") or {}).get("photos") or []
         if not photos or not photos[0]:
-            return None
+            return None, "no_photos"
         file_id = photos[0][-1].get("file_id")
         if not file_id:
-            return None
+            return None, "no_photos"
         req2 = urllib.request.Request(
             "https://api.telegram.org/bot%s/getFile?file_id=%s" % (tok, file_id),
             headers={"User-Agent": "MonopolyServer/1.0"})
@@ -330,23 +330,23 @@ def fetch_tg_photo_binding(tg_id):
             fdata = json.loads(r2.read().decode("utf-8"))
         file_path = ((fdata or {}).get("result") or {}).get("file_path")
         if not file_path:
-            return None
+            return None, "no_file_path"
         try:
             os.remove(os.path.join(AVATAR_CACHE_DIR, tg_id + ".img"))
         except Exception:
             pass
         ct = cache_avatar_photo(tg_id, "https://api.telegram.org/file/bot%s/%s" % (tok, file_path))
         if not ct:
-            return None
+            return None, "download_failed"
         _b = {"kind": "photo", "photo_url": "", "content_type": ct, "updated": int(time.time())}
         _b64 = _cached_photo_b64(tg_id)
         if _b64:
             _b["photo_b64"] = _b64
         avatars[tg_id] = _b
         save_avatars()
-        return photo_desc(tg_id)
+        return photo_desc(tg_id), "ok"
     except Exception:
-        return None
+        return None, "api_error"
 
 
 def photo_desc(tg_id, fallback=""):
@@ -761,10 +761,15 @@ class Handler(BaseHTTPRequestHandler):
             emoji = sanitize_emoji(data.get("emoji") or data.get("avatar_emoji"))
             photo = sanitize_photo_url(data.get("photo_url"))
             if kind == "fetch_photo":
-                _desc = fetch_tg_photo_binding(tg_id) or binding_to_desc(avatars.get(tg_id), tg_id)
+                _desc, _reason = fetch_tg_photo_binding(tg_id)
+                if not _desc:
+                    _desc = binding_to_desc(avatars.get(tg_id), tg_id)
+                    if _desc and _desc.get("kind") == "photo":
+                        _reason = "stored"
                 if _desc and _desc.get("kind") == "photo":
                     return self.send_json({"ok": True, "avatar": _desc})
-                return self.send_json({"error": "no_photo", "token_configured": bool(_bot_token())}, 404)
+                print(f"[avatar] fetch_photo tg={tg_id} reason={_reason}", flush=True)
+                return self.send_json({"error": "no_photo", "token_configured": bool(_bot_token()), "reason": _reason}, 404)
             if kind == "emoji" and emoji:
                 avatars[tg_id] = {"kind": "emoji", "emoji": emoji, "updated": int(time.time())}
                 save_avatars()
