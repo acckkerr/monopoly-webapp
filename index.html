@@ -3295,12 +3295,15 @@ function diceAssetUrl(path){
   const b=apiBase();
   return (b ? b + '/' : '') + String(path||'').replace(/^\/+/,'');
 }
+/* Версия атласов участвует в URL, чтобы браузер не показывал старые
+   закэшированные текстуры с неправильными гранями 4-6. */
+const DICE_ATLAS_VERSION='20261220-2';
 function applyDiceSkin(id){
   const sk=diceSkinById(id);
   if(_diceSkinApplied===sk.id) return;
   _diceSkinApplied=sk.id;
   try{ localStorage.setItem('mono_dice_current',sk.id); }catch(e){}
-  const atlasUrl=diceAssetUrl('dice_faces/'+sk.id+'-atlas.png');
+  const atlasUrl=diceAssetUrl('dice_faces/'+sk.id+'-atlas.png')+'?v='+DICE_ATLAS_VERSION;
   const atlas='url("'+atlasUrl+'")';
   document.querySelectorAll('.cube').forEach(cube=>{
     cube.classList.add('textured');
