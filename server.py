@@ -787,6 +787,25 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
 
+        # Атмосферные ассеты готической темы (только плоские имена файлов).
+        if path.startswith("/gothic/"):
+            _name = os.path.basename(path)
+            if not re.fullmatch(r"[a-z0-9-]+\.(?:jpg|png)", _name or ""):
+                return self.send_json({"error": "not_found"}, 404)
+            fpath = os.path.join(BASE_DIR, "gothic", _name)
+            if not os.path.exists(fpath):
+                return self.send_json({"error": "not_found"}, 404)
+            with open(fpath, "rb") as f:
+                body = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg" if _name.endswith(".jpg") else "image/png")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "public, max-age=604800")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+
         if path == "/achievements.js":
             fpath = os.path.join(BASE_DIR, "achievements.js")
             try:
