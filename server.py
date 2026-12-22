@@ -1395,7 +1395,7 @@ class Handler(BaseHTTPRequestHandler):
                                          ("samurai", 8), ("whiteblade", 6)], 75),
                         "gold": (400, [("gaze", 34), ("jelly", 34), ("royal", 32),
                                        ("dice-08-ice", 8), ("dice-09-holographic", 6), ("dice-10-artifact", 4),
-                                       ("dragon", 5), ("shadowduel", 5), ("crimsonmoon", 4)], 200),
+                                       ("dragon", 5), ("shadowduel", 5)], 200),
                     }
                     _cid = str(data.get("caseId") or "")
                     _spec = _cases.get(_cid)
