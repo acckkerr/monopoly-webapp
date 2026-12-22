@@ -2675,12 +2675,47 @@
   @media (max-width:640px){ .tr-teams{ grid-template-columns:1fr; } .team-result-box{ padding:16px 12px; } }
 
   /* ---------- Единая система иконок ---------- */
-  .uico{ display:block; width:1em; height:1em; flex:0 0 auto; overflow:visible; }
+  .uico{ display:inline-block; vertical-align:-0.12em; width:1em; height:1em; flex:0 0 auto; overflow:visible; }
   .uico-slot{ display:inline-flex; align-items:center; justify-content:center; line-height:0; }
   [data-ico]{ transition:filter .22s ease, transform .22s ease, color .22s ease; }
   button:hover [data-ico], .prof-tab:hover [data-ico]{ filter:drop-shadow(0 0 6px rgba(246,205,125,.5)); }
   button:active [data-ico]{ transform:scale(.9); }
   @media (prefers-reduced-motion: reduce){ [data-ico]{ transition:none; } }
+
+  /* ---------- Карточки решений: премиальный стиль ---------- */
+  #choiceCard{
+    width:min(400px,92%); padding:20px 20px 18px; border-radius:22px;
+    border:1px solid rgba(246,205,125,.34); color:#f2f7f2;
+    background:
+      radial-gradient(420px 200px at 50% -40%, rgba(246,205,125,.14), transparent 70%),
+      linear-gradient(160deg, rgba(14,46,38,.97), rgba(4,18,15,.98));
+    box-shadow:0 26px 60px rgba(0,0,0,.64), 0 0 34px rgba(246,205,125,.08), inset 0 1px 0 rgba(255,255,255,.08);
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  }
+  #choiceCard::before{ content:''; position:absolute; left:18%; right:18%; top:0; height:1px; background:linear-gradient(90deg,transparent,rgba(246,205,125,.7),transparent); }
+  #choiceCard h2{ font-size:19px; letter-spacing:.2px; color:#fff4da; margin:0 0 6px; padding-right:8px; }
+  #choiceCard p{ color:#9db5ab; font-size:13px; line-height:1.5; margin:0 0 14px; }
+  #choiceCard .cbtns{ gap:9px; }
+  #choiceCard .cbtn{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    border-radius:14px; padding:12px 10px; font-size:14px; font-weight:900; letter-spacing:.2px;
+    color:#241503; background:linear-gradient(135deg,#ffe9b3,#f4ca77 45%,#cf9743);
+    border:none; box-shadow:0 12px 24px rgba(207,151,67,.2), inset 0 1px 0 rgba(255,255,255,.6);
+    transition:transform .18s, filter .18s, box-shadow .18s;
+  }
+  #choiceCard .cbtn:hover{ filter:brightness(1.06); transform:translateY(-1px); }
+  #choiceCard .cbtn:active{ transform:scale(.985); }
+  #choiceCard .cbtn .cbtn-ico{ display:inline-flex; font-size:1.05em; }
+  #choiceCard .cbtn.grey{ background:rgba(255,255,255,.05); color:#e6dfc9; box-shadow:inset 0 0 0 1px rgba(246,205,125,.26); }
+  #choiceCard .cbtn.grey:hover{ background:rgba(246,205,125,.1); }
+  #choiceCard .cbtn.red{ background:linear-gradient(135deg,#ff9a9a,#e45555 55%,#a72c2c); color:#fff; box-shadow:0 10px 22px rgba(167,44,44,.3), inset 0 1px 0 rgba(255,255,255,.35); }
+  #choiceCard .cbtn:disabled{ opacity:.42; filter:grayscale(.4); transform:none; }
+  #decisionTimer{
+    display:flex; width:max-content; align-items:center; justify-content:center; gap:6px;
+    margin:0 auto 10px; padding:4px 12px; border-radius:999px;
+    font-size:12px; font-weight:900; letter-spacing:.4px;
+    color:#ffb4a8; background:rgba(229,57,53,.12); border:1px solid rgba(229,57,53,.35);
+  }
 
   @media (max-width:760px){
     #profPaneCases .prof-section{ padding:18px 14px 20px; border-radius:20px; }
@@ -2879,7 +2914,7 @@
           <div class="prof-idrow"><span>ID: <span id="profIdText">#—</span></span><button type="button" class="prof-copy" id="profCopyId" title="Копировать ID" aria-label="Копировать ID"><span class="uico-slot" data-ico="copy"></span></button><span class="prof-copy-hint" id="profCopyHint">ID скопирован</span></div>
           <div><span class="prof-presence" id="profPresence"><span class="prof-presence-dot"></span><span id="profPresenceText">В сети</span></span></div>
           <div class="prof-bind" id="profBind">Профиль игрока</div>
-          <div class="prof-syncrow"><span>Код синхронизации: <b id="profSyncCode">••••••••</b></span><button type="button" class="prof-eye-btn" id="profSyncEyeBtn" aria-label="Показать код" title="Показать код">👁</button></div>
+          <div class="prof-syncrow"><span>Код синхронизации: <b id="profSyncCode">••••••••</b></span><button type="button" class="prof-eye-btn" id="profSyncEyeBtn" aria-label="Показать код" title="Показать код"><span class="uico-slot" data-ico="eye"></span></button></div>
         </div>
         <button type="button" class="prof-banner-btn" id="profBannerBtn"><span class="uico-slot" data-ico="image"></span>Изменить баннер</button>
       </div>
@@ -3296,7 +3331,13 @@ const UI_ICONS={
   jail:'<path d="M208,88H48a8,8,0,0,0-8,8V208a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V96A8,8,0,0,0,208,88Zm-80,72a20,20,0,1,1,20-20A20,20,0,0,1,128,160Z" opacity="0.2"/><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-80-96a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Z"/>',
   police:'<path d="M184,176h40v24a8,8,0,0,1-8,8H192a8,8,0,0,1-8-8ZM32,200a8,8,0,0,0,8,8H64a8,8,0,0,0,8-8V176H32ZM194.3,60a8,8,0,0,0-6.94-4H68.64a8,8,0,0,0-6.94,4L32,112H224Z" opacity="0.2"/><path d="M240,104H228.64L201.25,56.06A16,16,0,0,0,187.36,48H68.64a16,16,0,0,0-13.89,8.06L27.36,104H16a8,8,0,0,0,0,16h8v80a16,16,0,0,0,16,16H64a16,16,0,0,0,16-16V184h96v16a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V120h8a8,8,0,0,0,0-16ZM68.64,64H187.36l22.85,40H45.79ZM64,200H40V184H64Zm128,0V184h24v16Zm24-32H40V120H216ZM56,144a8,8,0,0,1,8-8H80a8,8,0,0,1,0,16H64A8,8,0,0,1,56,144Zm112,0a8,8,0,0,1,8-8h16a8,8,0,0,1,0,16H176A8,8,0,0,1,168,144ZM96,24a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,24Z"/>',
   jackpot:'<path d="M128,32a96,96,0,1,0,96,96A96,96,0,0,0,128,32Zm0,152a56,56,0,1,1,56-56A56,56,0,0,1,128,184Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,152a48,48,0,1,1,48-48A48.05,48.05,0,0,1,128,176Zm39.21-98.53a63.66,63.66,0,0,0-31.21-13V40.37a87.6,87.6,0,0,1,48.28,20ZM120,64.52a63.66,63.66,0,0,0-31.21,13L71.72,60.4a87.6,87.6,0,0,1,48.28-20ZM77.47,88.79a63.66,63.66,0,0,0-13,31.21H40.37a87.6,87.6,0,0,1,20-48.28ZM64.52,136a63.66,63.66,0,0,0,13,31.21L60.4,184.28a87.6,87.6,0,0,1-20-48.28Zm24.27,42.53A63.66,63.66,0,0,0,120,191.48v24.15a87.6,87.6,0,0,1-48.28-20ZM136,191.48a63.66,63.66,0,0,0,31.21-12.95l17.07,17.07a87.6,87.6,0,0,1-48.28,20Zm42.53-24.27A63.66,63.66,0,0,0,191.48,136h24.15a87.6,87.6,0,0,1-20,48.28ZM191.48,120a63.66,63.66,0,0,0-12.95-31.21L195.6,71.72a87.6,87.6,0,0,1,20,48.28Z"/>',
-  diamond:'<path d="M229.67,133.62l-96,96a7.94,7.94,0,0,1-11.24,0l-96-96a7.94,7.94,0,0,1,0-11.24l96.05-96a7.94,7.94,0,0,1,11.24,0l96,96.05A7.94,7.94,0,0,1,229.67,133.62Z" opacity="0.2"/><path d="M235.33,116.72,139.28,20.66a16,16,0,0,0-22.56,0l-96,96.06a16,16,0,0,0,0,22.56l96.05,96.06h0a16,16,0,0,0,22.56,0l96.05-96.06a16,16,0,0,0,0-22.56ZM128,224h0L32,128,128,32,224,128Z"/>'
+  diamond:'<path d="M229.67,133.62l-96,96a7.94,7.94,0,0,1-11.24,0l-96-96a7.94,7.94,0,0,1,0-11.24l96.05-96a7.94,7.94,0,0,1,11.24,0l96,96.05A7.94,7.94,0,0,1,229.67,133.62Z" opacity="0.2"/><path d="M235.33,116.72,139.28,20.66a16,16,0,0,0-22.56,0l-96,96.06a16,16,0,0,0,0,22.56l96.05,96.06h0a16,16,0,0,0,22.56,0l96.05-96.06a16,16,0,0,0,0-22.56ZM128,224h0L32,128,128,32,224,128Z"/>',
+  eye:'<path d="M128,56C48,56,16,128,16,128s32,72,112,72,112-72,112-72S208,56,128,56Zm0,112a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z" opacity="0.2"/><path d="M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z"/>',
+  eyeSlash:'<path d="M128,56C48,56,16,128,16,128s32,72,112,72,112-72,112-72S208,56,128,56Zm0,112a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z" opacity="0.2"/><path d="M53.92,34.62A8,8,0,1,0,42.08,45.38L61.32,66.55C25,88.84,9.38,123.2,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208a127.11,127.11,0,0,0,52.07-10.83l22,24.21a8,8,0,1,0,11.84-10.76Zm47.33,75.84,41.67,45.85a32,32,0,0,1-41.67-45.85ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.16,133.16,0,0,1,25,128c4.69-8.79,19.66-33.39,47.35-49.38l18,19.75a48,48,0,0,0,63.66,70l14.73,16.2A112,112,0,0,1,128,192Zm6-95.43a8,8,0,0,1,3-15.72,48.16,48.16,0,0,1,38.77,42.64,8,8,0,0,1-7.22,8.71,6.39,6.39,0,0,1-.75,0,8,8,0,0,1-8-7.26A32.09,32.09,0,0,0,134,96.57Zm113.28,34.69c-.42.94-10.55,23.37-33.36,43.8a8,8,0,1,1-10.67-11.92A132.77,132.77,0,0,0,231.05,128a133.15,133.15,0,0,0-23.12-30.77C185.67,75.19,158.78,64,128,64a118.37,118.37,0,0,0-19.36,1.57A8,8,0,1,1,106,49.79,134,134,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41A8,8,0,0,1,247.31,131.26Z"/>',
+  xmark:'<path d="M216,56V200a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40H200A16,16,0,0,1,216,56Z" opacity="0.2"/><path d="M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z"/>',
+  handshake:'<path d="M200,152l-40,40L96,176,40,136,72.68,70.63,128,56l55.32,14.63L183.6,72H144L98.34,116.29a8,8,0,0,0,1.38,12.42C117.23,139.9,141,139.13,160,120Z" opacity="0.2"/><path d="M254.3,107.91,228.78,56.85a16,16,0,0,0-21.47-7.15L182.44,62.13,130.05,48.27a8.14,8.14,0,0,0-4.1,0L73.56,62.13,48.69,49.7a16,16,0,0,0-21.47,7.15L1.7,107.9a16,16,0,0,0,7.15,21.47l27,13.51,55.49,39.63a8.06,8.06,0,0,0,2.71,1.25l64,16a8,8,0,0,0,7.6-2.1l55.07-55.08,26.42-13.21a16,16,0,0,0,7.15-21.46Zm-54.89,33.37L165,113.72a8,8,0,0,0-10.68.61C136.51,132.27,116.66,130,104,122L147.24,80h31.81l27.21,54.41ZM41.53,64,62,74.22,36.43,125.27,16,115.06Zm116,119.13L99.42,168.61l-49.2-35.14,28-56L128,64.28l9.8,2.59-45,43.68-.08.09a16,16,0,0,0,2.72,24.81c20.56,13.13,45.37,11,64.91-5L188,152.66Zm62-57.87-25.52-51L214.47,64,240,115.06Zm-87.75,92.67a8,8,0,0,1-7.75,6.06,8.13,8.13,0,0,1-1.95-.24L80.41,213.33a7.89,7.89,0,0,1-2.71-1.25L51.35,193.26a8,8,0,0,1,9.3-13l25.11,17.94L126,208.24A8,8,0,0,1,131.82,217.94Z"/>',
+  alarm:'<path d="M216,136a88,88,0,1,1-88-88A88,88,0,0,1,216,136Z" opacity="0.2"/><path d="M128,40a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,40Zm0,176a80,80,0,1,1,80-80A80.09,80.09,0,0,1,128,216ZM61.66,37.66l-32,32A8,8,0,0,1,18.34,58.34l32-32A8,8,0,0,1,61.66,37.66Zm176,32a8,8,0,0,1-11.32,0l-32-32a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,237.66,69.66ZM184,128a8,8,0,0,1,0,16H128a8,8,0,0,1-8-8V80a8,8,0,0,1,16,0v48Z"/>',
+  gavel:'<path d="M149.66,45.66l-64,64a8,8,0,0,1-11.32,0l-16-16a8,8,0,0,1,0-11.32l64-64a8,8,0,0,1,11.32,0l16,16A8,8,0,0,1,149.66,45.66Zm88,76.68-16-16a8,8,0,0,0-11.32,0l-64,64a8,8,0,0,0,0,11.32l16,16a8,8,0,0,0,11.32,0l64-64A8,8,0,0,0,237.66,122.34Z" opacity="0.2"/><path d="M243.32,116.69l-16-16a16,16,0,0,0-20.84-1.53L156.84,49.52a16,16,0,0,0-1.52-20.84l-16-16a16,16,0,0,0-22.63,0l-64,64a16,16,0,0,0,0,22.63l16,16a16,16,0,0,0,20.83,1.52L96.69,124,31.31,189.38A25,25,0,0,0,66.63,224.7L132,159.32l7.17,7.16a16,16,0,0,0,1.52,20.84l16,16a16,16,0,0,0,22.63,0l64-64A16,16,0,0,0,243.32,116.69ZM80,104,64,88l64-64,16,16ZM55.32,213.38a9,9,0,0,1-12.69,0,9,9,0,0,1,0-12.68L108,135.32,120.69,148ZM101,105.66,145.66,61,195,110.34,150.35,155ZM168,192l-16-16,4-4h0l56-56h0l4-4,16,16Z"/>'
 };
 function uiIcon(name,cls){
   const inner=UI_ICONS[name]||UI_ICONS.dot;
@@ -3414,7 +3455,7 @@ let _syncShown=false;
 function renderSyncCodeRow(){
   const el=document.getElementById('profSyncCode'); if(!el) return;
   el.textContent=_syncShown?(myProfile.sync_code||'—'):'••••••••';
-  const btn=document.getElementById('profSyncEyeBtn'); if(btn) btn.textContent=_syncShown?'🙈':'👁';
+  const btn=document.getElementById('profSyncEyeBtn'); if(btn) btn.innerHTML=uiIcon(_syncShown?'eyeSlash':'eye');
 }
 document.getElementById('profSyncEyeBtn').addEventListener('click',()=>{ _syncShown=!_syncShown; renderSyncCodeRow(); haptic('light'); });
 function setFirstRunMsg(txt,ok){ const m=document.getElementById('firstRunMsg'); if(!m) return; m.textContent=txt||''; m.classList.toggle('ok',!!ok); }
@@ -4499,13 +4540,17 @@ function renderChoiceCard(){
   const cfg=choiceStack[choiceStack.length-1];
   if(!cfg||choiceStack.length-1<=parkedChoiceIdx){ card.classList.remove('show'); state.choicePending=!!cfg; return; }
   state.choicePending=true;
-  $('choiceTitle').textContent=cfg.title;
+  const _stripLead=s=>String(s||'').replace(/^[^\p{L}\p{N}]+/u,'');
+  $('choiceTitle').textContent=_stripLead(cfg.title);
   $('choiceText').innerHTML=cfg.text||'';
   const btns=$('choiceBtns'); btns.innerHTML='';
   const wrap=document.createElement('div'); wrap.className='cbtnrow';
+  const ICO_FOR_VAL={roll:'dice',buy:'bag',paid:'coin',yes:'check',no:'xmark',pass:'chevronRight',bid:'gavel',surrender:'warning'};
   cfg.buttons.forEach(b=>{
     const btn=document.createElement('button');
-    btn.className='cbtn '+(b.cls||''); btn.textContent=b.label;
+    const _ico=ICO_FOR_VAL[b.value];
+    btn.className='cbtn '+(b.cls||'');
+    btn.innerHTML=(_ico?'<span class="cbtn-ico">'+uiIcon(_ico)+'</span>':'')+escapeHtml(_stripLead(b.label));
     if(b.disabled) btn.disabled=true;
     btn.addEventListener('click',()=>{
       haptic('medium');
@@ -5882,7 +5927,7 @@ function tickTurnTimer(){
   const badge=document.querySelector('#players .pcard.awaiting .turnbadge')||document.querySelector('#players .pcard.active .turnbadge');
   const dtEl=$('decisionTimer');
   if(dtEl){
-    if(decLeft!=null){ dtEl.style.display='block'; dtEl.textContent='⏱ Осталось: '+Math.floor(decLeft/60)+':'+String(decLeft%60).padStart(2,'0'); }
+    if(decLeft!=null){ dtEl.style.display='inline-flex'; dtEl.textContent='Осталось: '+Math.floor(decLeft/60)+':'+String(decLeft%60).padStart(2,'0'); }
     else dtEl.style.display='none';
   }
   if(showLeft==null){
