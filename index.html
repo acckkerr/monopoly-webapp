@@ -2774,6 +2774,13 @@
   .ch-meta{ display:flex; gap:12px; font-size:9.5px; color:#8fa79b; margin-bottom:4px; flex-wrap:wrap; }
   .ch-meta b{ color:#ffe7b0; }
   .ch-axis{ display:flex; justify-content:space-between; font-size:8.5px; color:#6f8a80; margin-top:2px; }
+  .ch-rows{ display:flex; flex-direction:column; gap:5px; margin-top:6px; }
+  .ch-row{ display:grid; grid-template-columns:40px 1fr 62px; align-items:center; gap:8px; font-size:10px; }
+  .ch-date{ color:#c6d4cc; font-weight:800; }
+  .ch-bar{ height:8px; border-radius:99px; background:rgba(255,255,255,.06); overflow:hidden; }
+  .ch-bar i{ display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,rgba(59,130,246,.8),#f6cd7d); }
+  .ch-val{ color:#ffe7b0; font-weight:800; text-align:right; white-space:nowrap; }
+  .ch-more{ font-size:9px; color:#6f8a80; margin-top:5px; }
   .ch-games{ fill:rgba(59,130,246,.42); } .ch-wins{ fill:#f6cd7d; }
   .stats-modes{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .stat-mode{ border-radius:16px; padding:12px; border:1px solid rgba(255,255,255,.08); background:linear-gradient(170deg,rgba(14,42,35,.82),rgba(4,16,13,.9)); position:relative; overflow:hidden; }
@@ -6363,32 +6370,27 @@ function renderStatsCards(){
   ];
   box.innerHTML=cards.map(c=>'<div class="stat-card" style="--sc:'+c[3]+'"><span class="stat-card-ico">'+uiIcon(c[2])+'</span><b class="stat-card-val">'+escapeHtml(String(c[1]))+'</b><span class="stat-card-lab">'+escapeHtml(c[0])+'</span></div>').join('');
 }
+function activityRowsHtml(daily, days){
+  days=days||30;
+  const cutoff=Date.now()-days*86400000;
+  const rows=Object.keys(daily||{}).map(k=>Object.assign({k:k},daily[k]||{}))
+    .filter(r=>(Number(r.games)||0)>0 && (new Date(r.k+'T23:59:59').getTime()||0)>=cutoff)
+    .sort((a,b)=>String(b.k).localeCompare(String(a.k)));
+  if(!rows.length) return '<div class="prof-empty" style="padding:16px 8px">Нет активности за период</div>';
+  const max=Math.max(...rows.map(r=>Number(r.games)||0));
+  const total=rows.reduce((a,r)=>a+(Number(r.games)||0),0), wins=rows.reduce((a,r)=>a+(Number(r.wins)||0),0);
+  const shown=rows.slice(0,10);
+  const fd=k=>{ const p=String(k).split('-'); return p[2]+'.'+p[1]; };
+  return '<div class="ch-meta"><span>Матчей: <b>'+total+'</b></span><span>Побед: <b>'+wins+'</b></span><span>'+days+' дн.</span></div>'
+    +'<div class="ch-rows">'+shown.map(r=>{
+      const g=Number(r.games)||0,w=Number(r.wins)||0;
+      return '<div class="ch-row"><span class="ch-date">'+fd(r.k)+'</span><span class="ch-bar"><i style="width:'+Math.max(6,Math.round(g/max*100))+'%"></i></span><span class="ch-val">'+g+' м · '+w+' п</span></div>';
+    }).join('')+'</div>'
+    +(rows.length>shown.length?'<div class="ch-more">и ещё '+(rows.length-shown.length)+' дн. с активностью</div>':'');
+}
 function renderStatsChart(){
   const box=$('statsChart'); if(!box) return;
-  const daily=(statsData&&statsData.daily)||{};
-  const days=statsPeriod?Math.min(statsPeriod,90):Math.min(90,Math.max(14,Object.keys(daily).length));
-  const keys=[];
-  for(let i=days-1;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); keys.push(d.toLocaleDateString('sv-SE')); }
-  const vals=keys.map(k=>daily[k]||{games:0,wins:0});
-  const max=Math.max(1,...vals.map(v=>Number(v.games)||0));
-  const total=vals.reduce((a,v)=>a+(Number(v.games)||0),0);
-  const winTotal=vals.reduce((a,v)=>a+(Number(v.wins)||0),0);
-  if(!total){ box.innerHTML='<div class="prof-empty" style="padding:22px 8px">Нет данных за период</div>'; return; }
-  const fmtDay=k=>{ const p=String(k).split('-'); return p[2]+'.'+p[1]; };
-  const W=320,H=104,bw=W/keys.length;
-  let bars='';
-  vals.forEach((v,i)=>{
-    const g=Number(v.games)||0,w=Number(v.wins)||0;
-    const hg=(g/max)*H*0.86, hw=(w/max)*H*0.86;
-    const x=i*bw+bw*0.18, ww=Math.max(1.5,bw*0.64);
-    bars+='<g><title>'+fmtDay(keys[i])+': '+g+' матчей, '+w+' побед</title>';
-    if(hg>0) bars+='<rect class="ch-games" x="'+x.toFixed(1)+'" y="'+(H-hg).toFixed(1)+'" width="'+ww.toFixed(1)+'" height="'+hg.toFixed(1)+'" rx="2"/>';
-    if(hw>0) bars+='<rect class="ch-wins" x="'+x.toFixed(1)+'" y="'+(H-hw).toFixed(1)+'" width="'+ww.toFixed(1)+'" height="'+hw.toFixed(1)+'" rx="2"/>';
-    bars+='</g>';
-  });
-  box.innerHTML='<div class="ch-meta"><span>Матчей: <b>'+total+'</b></span><span>Побед: <b>'+winTotal+'</b></span><span>'+days+' дн.</span></div>'
-    +'<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" class="stats-svg">'+bars+'</svg>'
-    +'<div class="ch-axis"><span>'+fmtDay(keys[0])+'</span><span>'+fmtDay(keys[Math.floor(days/2)])+'</span><span>'+fmtDay(keys[days-1])+'</span></div>';
+  box.innerHTML=activityRowsHtml((statsData&&statsData.daily)||{}, statsPeriod?Math.min(statsPeriod,90):90);
 }
 function renderStatsModes(){
   const box=$('statsModes'); if(!box) return;
@@ -6495,28 +6497,7 @@ async function loadStats(){
 }
 /* ================= Публичная статистика другого игрока ================= */
 let otherStatsKey=null, otherHistPage=1, otherHistMode='';
-function ofChartHtml(daily){
-  const keys=[]; for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); keys.push(d.toLocaleDateString('sv-SE')); }
-  const vals=keys.map(k=>(daily||{})[k]||{games:0,wins:0});
-  const total=vals.reduce((a,v)=>a+(Number(v.games)||0),0);
-  if(!total) return '<div class="prof-empty" style="padding:18px 8px">Нет данных для графика</div>';
-  const winTotal=vals.reduce((a,v)=>a+(Number(v.wins)||0),0);
-  const fmtDay=k=>{ const p=String(k).split('-'); return p[2]+'.'+p[1]; };
-  const max=Math.max(1,...vals.map(v=>Number(v.games)||0));
-  const W=320,H=90,bw=W/keys.length; let bars='';
-  vals.forEach((v,i)=>{
-    const g=Number(v.games)||0,w=Number(v.wins)||0;
-    const hg=(g/max)*H*.86, hw=(w/max)*H*.86;
-    const x=i*bw+bw*.18, ww=Math.max(1.5,bw*.64);
-    bars+='<g><title>'+fmtDay(keys[i])+': '+g+' матчей, '+w+' побед</title>';
-    if(hg>0) bars+='<rect class="ch-games" x="'+x.toFixed(1)+'" y="'+(H-hg).toFixed(1)+'" width="'+ww.toFixed(1)+'" height="'+hg.toFixed(1)+'" rx="2"/>';
-    if(hw>0) bars+='<rect class="ch-wins" x="'+x.toFixed(1)+'" y="'+(H-hw).toFixed(1)+'" width="'+ww.toFixed(1)+'" height="'+hw.toFixed(1)+'" rx="2"/>';
-    bars+='</g>';
-  });
-  return '<div class="ch-meta"><span>Матчей: <b>'+total+'</b></span><span>Побед: <b>'+winTotal+'</b></span><span>14 дн.</span></div>'
-    +'<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" class="stats-svg">'+bars+'</svg>'
-    +'<div class="ch-axis"><span>'+fmtDay(keys[0])+'</span><span>'+fmtDay(keys[keys.length-1])+'</span></div>';
-}
+function ofChartHtml(daily){ return activityRowsHtml(daily||{}, 14); }
 async function loadOtherStats(k){
   otherStatsKey=k;
   const box=$('otherStatsBody'); if(!box) return;
