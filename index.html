@@ -6069,8 +6069,15 @@ async function profDraftUsePhoto(){
           setProfUsePhotoMsg('Не удалось получить фото: запрос к Telegram не удался ('+(r.reason||'api_error')+'). Попробуйте ещё раз или откройте игру с телефона.',false);
         }
         return;
+      } else if(r&&r.error==='initdata_required'){
+        setProfUsePhotoMsg('Сервер не подтвердил вход через Telegram. Откройте игру именно через Telegram Mini App и попробуйте снова.',false);
+        return;
+      } else if(r&&r.error==='wrong_user'){
+        setProfUsePhotoMsg('Фото запрошено для другого Telegram-аккаунта. Перезайдите в игру через Telegram и попробуйте снова.',false);
+        return;
       } else {
-        setProfUsePhotoMsg('Сервер не вернул фото. Попробуйте ещё раз или откройте игру с телефона через Telegram.',false);
+        const why=(r&&r.error)?r.error:('HTTP '+resp.status);
+        setProfUsePhotoMsg('Сервер не вернул фото ('+why+'). Попробуйте ещё раз или откройте игру с телефона через Telegram.',false);
         return;
       }
     }catch(e){
