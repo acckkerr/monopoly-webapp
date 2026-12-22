@@ -61,7 +61,8 @@ def _seat_ok(room, seat, pid):
 
 
 ALLOWED_BANNERS = ("none", "aurora", "sunset", "royal", "ice", "forest",
-                   "snow", "blackhole", "sakura", "maple", "cats", "mask", "galaxy", "neon", "gaze", "jelly")
+                   "snow", "blackhole", "sakura", "maple", "cats", "mask", "galaxy", "neon", "gaze", "jelly",
+                   "samurai", "whiteblade", "lilies", "dragon", "eyedark", "shadowduel", "crimsonmoon")
 # Баннеры, которые существуют только для указанных display_id
 EXCLUSIVE_BANNERS = {"crimsonmoon": (1, 2)}
 
@@ -73,6 +74,22 @@ def case_pool_for_uid(pool, uid):
         u = 0
     out = [(bid, w) for bid, w in pool if bid not in EXCLUSIVE_BANNERS or u in EXCLUSIVE_BANNERS[bid]]
     return out or pool
+
+
+def banner_allowed_for(bid, uid):
+    try:
+        u = int(uid or 0)
+    except Exception:
+        u = 0
+    return bid not in EXCLUSIVE_BANNERS or u in EXCLUSIVE_BANNERS[bid]
+
+
+def uid_of_key(pkey):
+    try:
+        p = profiles.get(sanitize_profile_key(pkey) or "")
+        return int((p or {}).get("uid") or 0)
+    except Exception:
+        return 0
 
 
 def sanitize_banner(v):
@@ -146,7 +163,7 @@ class Room:
         self.title = ((title or "").strip()[:40]) or ("Лобби " + (host_name or "Игрок")[:24])
         self.public = bool(public)
         self.phase = "waiting"
-        self.seats = [{"name": (host_name or "Игрок")[:24], "seat": 0, "pid": new_pid(), "banner": sanitize_banner(banner), "pkey": sanitize_profile_key(pkey), "dice": _dice_for_pkey(sanitize_profile_key(pkey), dice),
+        self.seats = [{"name": (host_name or "Игрок")[:24], "seat": 0, "pid": new_pid(), "banner": (sanitize_banner(banner) if banner_allowed_for(sanitize_banner(banner), uid_of_key(pkey)) else "none"), "pkey": sanitize_profile_key(pkey), "dice": _dice_for_pkey(sanitize_profile_key(pkey), dice),
                        "avatar": avatar or {"kind": "emoji", "emoji": ALLOWED_EMOJIS[0]}}]
         self.state = self.waiting_snapshot()
         self.version = 1
@@ -1139,7 +1156,7 @@ class Handler(BaseHTTPRequestHandler):
                 seat = len(room.seats)
                 pid = new_pid()
                 _pk = sanitize_profile_key(data.get("pkey")) or (("tg:" + sanitize_tg_id(data.get("tg_id"))) if sanitize_tg_id(data.get("tg_id")) else "")
-                room.seats.append({"name": (data.get("name") or "Игрок")[:24], "seat": seat, "pid": pid, "banner": sanitize_banner(data.get("banner")), "pkey": _pk, "dice": _dice_for_pkey(_pk, data.get("dice")), "avatar": avatar})
+                room.seats.append({"name": (data.get("name") or "Игрок")[:24], "seat": seat, "pid": pid, "banner": (sanitize_banner(data.get("banner")) if banner_allowed_for(sanitize_banner(data.get("banner")), uid_of_key(_pk)) else "none"), "pkey": _pk, "dice": _dice_for_pkey(_pk, data.get("dice")), "avatar": avatar})
                 room.state = room.waiting_snapshot()
                 room.version += 1
                 room.cond.notify_all()
@@ -1328,7 +1345,10 @@ class Handler(BaseHTTPRequestHandler):
                     if name:
                         prof["name"] = name
                 elif action == "banner":
-                    prof["banner"] = sanitize_banner(data.get("banner"))
+                    _nb = sanitize_banner(data.get("banner"))
+                    if not banner_allowed_for(_nb, prof.get("uid")):
+                        _nb = "none"
+                    prof["banner"] = _nb
                 elif action == "dice":
                     _nd = sanitize_dice(data.get("dice"))
                     _grants = prof.get("case_grants") or []
