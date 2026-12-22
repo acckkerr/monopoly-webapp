@@ -23,6 +23,8 @@ API (JSON, CORS включён — годится и для статики с Gi
 по коду из 6 символов; это не hardened-auth (initData проверяется на клиенте для имени).
 """
 import base64
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -32,7 +34,7 @@ import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs, quote
+from urllib.parse import urlparse, parse_qs, parse_qsl, quote
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT", "8090"))
@@ -420,6 +422,61 @@ def _bot_token():
             return f.read().strip()
     except Exception:
         return ""
+
+
+def verify_tg_init_data(init_data, max_age=2 * 24 * 3600):
+    """Проверяет подпись Telegram WebApp initData. Возвращает user-dict или None."""
+    tok = _bot_token()
+    if not tok or not init_data:
+        return None
+    try:
+        pairs = dict(parse_qsl(str(init_data), keep_blank_values=True))
+    except Exception:
+        return None
+    received = pairs.pop("hash", "")
+    if not received:
+        return None
+    check = "\n".join("%s=%s" % (k, pairs[k]) for k in sorted(pairs))
+    secret = hmac.new(b"WebAppData", tok.encode("utf-8"), hashlib.sha256).digest()
+    calc = hmac.new(secret, check.encode("utf-8"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(calc, received):
+        return None
+    try:
+        if max_age and int(pairs.get("auth_date") or 0) < time.time() - max_age:
+            return None
+        user = json.loads(pairs.get("user") or "{}")
+        return user if isinstance(user, dict) else None
+    except Exception:
+        return None
+
+
+def _check_profile_auth(data, key):
+    """tg-ключ должен быть подтверждён подписанным initData (если токен бота задан)."""
+    if not key.startswith("tg:"):
+        if data.get("initData") and _bot_token() and verify_tg_init_data(data.get("initData")) is None:
+            return "bad_initdata"
+        return ""
+    if not _bot_token():
+        return ""
+    user = verify_tg_init_data(data.get("initData"))
+    if not user:
+        return "initdata_required"
+    try:
+        return "" if str(user.get("id")) == key[3:] else "wrong_user"
+    except Exception:
+        return "wrong_user"
+
+
+def _check_tg_auth(data, tg_id):
+    if not _bot_token():
+        return ""
+    user = verify_tg_init_data(data.get("initData"))
+    if not user:
+        return "initdata_required"
+    try:
+        return "" if str(user.get("id")) == str(tg_id) else "wrong_user"
+    except Exception:
+        return "wrong_user"
 
 
 def _cached_photo_b64(tg_id):
@@ -990,6 +1047,9 @@ class Handler(BaseHTTPRequestHandler):
             tg_id = sanitize_tg_id(data.get("tg_id") or data.get("tgId"))
             if not tg_id:
                 return self.send_json({"error": "bad_tg_id"}, 400)
+            _auth_err = _check_tg_auth(data, tg_id)
+            if _auth_err:
+                return self.send_json({"error": _auth_err}, 401)
             kind = str(data.get("avatar_kind") or data.get("kind") or "")
             emoji = sanitize_emoji(data.get("emoji") or data.get("avatar_emoji"))
             photo = sanitize_photo_url(data.get("photo_url"))
@@ -1020,6 +1080,9 @@ class Handler(BaseHTTPRequestHandler):
             key = sanitize_profile_key(data.get("key"))
             if not key:
                 return self.send_json({"error": "bad_key"}, 400)
+            _auth_err = _check_profile_auth(data, key)
+            if _auth_err:
+                return self.send_json({"error": _auth_err}, 401)
             action = str(data.get("action") or "get")
             with profiles_lock:
                 prof = profiles.get(key) or {"name": "", "played": 0, "wins": 0, "played_games": [], "win_games": [],

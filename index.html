@@ -3563,6 +3563,7 @@ function apiBase(){
   return String(v).replace(/\/+$/,'');
 }
 async function apiPost(path,body){
+  if(TG&&TG.initData&&body&&typeof body==='object'&&!body.initData) body.initData=TG.initData;
   const r=await fetch(apiBase()+path,{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify(body)});
   if(!r.ok) throw new Error('HTTP '+r.status);
   return r.json();
