@@ -501,12 +501,14 @@ def _check_tg_auth(data, tg_id):
     if not _bot_token():
         return ""
     user, reason = check_tg_init_data(data.get("initData"))
-    if not user:
-        return "initdata_missing" if reason == "missing" else "initdata_invalid"
-    try:
-        return "" if str(user.get("id")) == str(tg_id) else "wrong_user"
-    except Exception:
-        return "wrong_user"
+    if user:
+        try:
+            return "" if str(user.get("id")) == str(tg_id) else "wrong_user"
+        except Exception:
+            return "wrong_user"
+    if check_session_token(data.get("session"), "tg:" + str(tg_id)):
+        return ""
+    return "initdata_missing" if reason == "missing" else "initdata_invalid"
 
 
 def _cached_photo_b64(tg_id):

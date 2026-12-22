@@ -6027,12 +6027,15 @@ $('profBackBtn').addEventListener('click',()=>{ haptic('medium'); closeProfile()
 $('profSave').addEventListener('click',async()=>{
   const btnText=$('profSaveText'); const oldTxt=btnText?btnText.textContent:'';
   const n=($('profName').value||'').trim();
+  /* фиксируем выбор на момент клика: фоновый запрос профиля не должен его переписать */
+  const _draftAv=profDraft&&profDraft.avatar?JSON.parse(JSON.stringify(profDraft.avatar)):null;
+  const _draftBanner=profDraft?(profDraft.banner||'none'):'none';
   if(n){ $('lbName').value=n; $('topUserName').textContent=n; $('profNameText').textContent=n; await saveMyName(n); }
   if(profDraft){
     let _savedAv=null;
-    if(profDraft.avatar&&profDraft.avatar.kind==='emoji'&&profDraft.avatar.emoji) chooseAvatarEmoji(profDraft.avatar.emoji);
-    else if(profDraft.avatar&&profDraft.avatar.kind==='photo') _savedAv=await useTelegramPhotoNow();
-    await saveMyBanner(profDraft.banner||'none');
+    if(_draftAv&&_draftAv.kind==='emoji'&&_draftAv.emoji) chooseAvatarEmoji(_draftAv.emoji);
+    else if(_draftAv&&_draftAv.kind==='photo') _savedAv=await useTelegramPhotoNow();
+    await saveMyBanner(_draftBanner);
     profDraft.avatar=_savedAv||currentAvatarDesc(); profDraft.name=n||profDraft.name;
   }
   renderAvatarGrid(); renderProfBanners(); renderProfInventoryPreview(); renderProfInventory(currentProfCat);
@@ -6110,7 +6113,7 @@ async function profDraftUsePhoto(){
     if(btn){ btn.dataset.busy='1'; btn.disabled=true; btn.textContent='Получаю фото…'; }
     setProfUsePhotoMsg('',true);
     try{
-      const _avBody={tg_id:uid,avatar_kind:'fetch_photo'};
+      const _avBody={tg_id:uid,key:profileKey(),avatar_kind:'fetch_photo'};
       try{ const _i=tgInitData(); if(_i) _avBody.initData=_i; }catch(e){}
       const resp=await fetch(apiBase()+'/api/avatar/set',{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify(_avBody)});
       let r=null; try{ r=await resp.json(); }catch(e){}
@@ -6158,7 +6161,7 @@ async function profDraftUsePhoto(){
   }
   setProfAvatar(profDraft.avatar); renderAvatarGrid(); haptic('medium');
 }
-async function bindAvatarToServer(payload){ const u=tgUserObj(); const _tid=(u&&u.id)?String(u.id):((profileKey().indexOf('tg:')===0)?profileKey().slice(3):''); if(!_tid) return null; try{ const r=await apiPost('/api/avatar/set',Object.assign({tg_id:_tid},payload)); return r&&r.avatar?r.avatar:null; }catch(e){ return null; } }
+async function bindAvatarToServer(payload){ const u=tgUserObj(); const _tid=(u&&u.id)?String(u.id):((profileKey().indexOf('tg:')===0)?profileKey().slice(3):''); if(!_tid) return null; try{ const r=await apiPost('/api/avatar/set',Object.assign({tg_id:_tid,key:profileKey()},payload)); return r&&r.avatar?r.avatar:null; }catch(e){ return null; } }
 function chooseAvatarEmoji(em){
   saveAvatarChoice(em); const d=currentAvatarDesc(); applyTopAvatar(d);
   try{ setProfAvatar(d); }catch(e){}
