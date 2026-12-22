@@ -1155,8 +1155,11 @@ class Handler(BaseHTTPRequestHandler):
                     _tk = None; _tprof = None
                     if _code:
                         for _k, _p in list(profiles.items()):
-                            if _k != key and _p.get("sync_code") == _code:
-                                _tk = _k; _tprof = _p; break
+                            if str(_p.get("sync_code") or "") != _code:
+                                continue
+                            if _k == key:
+                                return self.send_json({"error": "same_account"}, 400)
+                            _tk = _k; _tprof = _p; break
                     if not _tk:
                         prof["sync_fails"] = int(prof.get("sync_fails") or 0) + 1
                         if prof["sync_fails"] >= 10:
