@@ -3562,7 +3562,7 @@ function applyTopAvatar(desc){
 }
 function syncTopFromServerAvatar(desc){
   if(!desc) return;
-  if(desc.kind==='photo') _serverAvatarDesc=desc;
+  if(desc.kind==='photo'){ _serverAvatarDesc=desc; try{ updateProfUsePhotoBtn(); }catch(e){} }
   let _choice=''; try{ _choice=loadAvatarChoice(); }catch(e){}
   if(desc.kind==='emoji'&&desc.emoji){
     if(desc.explicit){ saveAvatarChoice(desc.emoji); applyTopAvatar(desc); try{ if(players&&players[0]) applyPlayerAvatar(players[0],desc); }catch(e){} }
@@ -6059,7 +6059,8 @@ function updateProfUsePhotoBtn(){
   try{
     const u=tgUserObj();
     const hasTg=!!tgInitData();
-    show=!!(hasTg&&((u&&u.id)||/^tg:\d+$/.test(profileKey()||'')));
+    const hasStored=!!_serverAvatarDesc;
+    show=!!((hasTg||hasStored)&&((u&&u.id)||/^tg:\d+$/.test(profileKey()||'')));
   }catch(e){}
   const b=document.getElementById('profUsePhoto'); if(b) b.style.display=show?'block':'none';
 }
@@ -6092,6 +6093,15 @@ async function profDraftUsePhoto(){
   if(u&&u.photo_url){
     profDraft.avatar={kind:'photo',emoji:AVATAR_OPTIONS[0],tg_id:String(u.id),photo_url:u.photo_url,url:u.photo_url};
     setProfUsePhotoMsg('Фото из Telegram выбрано — нажмите «Сохранить изменения».',true);
+  } else if(uid && !tgInitData()){
+    const stored=_serverAvatarDesc||await probeServerPhoto(uid);
+    if(stored){
+      profDraft.avatar=stored;
+      setProfUsePhotoMsg('Фото из Telegram восстановлено — нажмите «Сохранить изменения».',true);
+    } else {
+      setProfUsePhotoMsg('Сохранённого фото нет. Откройте игру через Telegram, чтобы получить его.',false);
+      return;
+    }
   } else if(uid){
     if(btn){ btn.dataset.busy='1'; btn.disabled=true; btn.textContent='Получаю фото…'; }
     setProfUsePhotoMsg('',true);
@@ -6159,7 +6169,7 @@ async function useTelegramPhotoNow(){
   try{ setProfAvatar(d); }catch(e){}
   renderAvatarGrid(); haptic('medium');
   const u=tgUserObj();
-  const av=await bindAvatarToServer(u&&u.photo_url?{avatar_kind:'photo',photo_url:u.photo_url}:{preserve_existing:true});
+  const av=tgInitData()?await bindAvatarToServer(u&&u.photo_url?{avatar_kind:'photo',photo_url:u.photo_url}:{preserve_existing:true}):null;
   if(av){ syncTopFromServerAvatar(av); try{ setProfAvatar(av); }catch(e){} }
   return av;
 }
