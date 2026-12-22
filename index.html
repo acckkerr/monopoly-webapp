@@ -2684,7 +2684,7 @@
 
   /* ---------- Карточки решений: премиальный стиль ---------- */
   #choiceCard{
-    width:min(400px,92%); padding:20px 20px 18px; border-radius:22px;
+    width:min(340px,92%); padding:14px 16px 12px; border-radius:18px;
     border:1px solid rgba(246,205,125,.34); color:#f2f7f2;
     background:
       radial-gradient(420px 200px at 50% -40%, rgba(246,205,125,.14), transparent 70%),
@@ -2693,12 +2693,12 @@
     backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
   }
   #choiceCard::before{ content:''; position:absolute; left:18%; right:18%; top:0; height:1px; background:linear-gradient(90deg,transparent,rgba(246,205,125,.7),transparent); }
-  #choiceCard h2{ font-size:19px; letter-spacing:.2px; color:#fff4da; margin:0 0 6px; padding-right:8px; }
-  #choiceCard p{ color:#9db5ab; font-size:13px; line-height:1.5; margin:0 0 14px; }
-  #choiceCard .cbtns{ gap:9px; }
+  #choiceCard h2{ font-size:16px; letter-spacing:.2px; color:#fff4da; margin:0 0 4px; padding-right:8px; }
+  #choiceCard p{ color:#9db5ab; font-size:12.5px; line-height:1.45; margin:0 0 10px; }
+  #choiceCard .cbtns{ gap:7px; }
   #choiceCard .cbtn{
-    display:flex; align-items:center; justify-content:center; gap:8px;
-    border-radius:14px; padding:12px 10px; font-size:14px; font-weight:900; letter-spacing:.2px;
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    border-radius:12px; padding:10px 8px; font-size:13px; font-weight:900; letter-spacing:.2px;
     color:#241503; background:linear-gradient(135deg,#ffe9b3,#f4ca77 45%,#cf9743);
     border:none; box-shadow:0 12px 24px rgba(207,151,67,.2), inset 0 1px 0 rgba(255,255,255,.6);
     transition:transform .18s, filter .18s, box-shadow .18s;
@@ -2712,10 +2712,47 @@
   #choiceCard .cbtn:disabled{ opacity:.42; filter:grayscale(.4); transform:none; }
   #decisionTimer{
     display:flex; width:max-content; align-items:center; justify-content:center; gap:6px;
-    margin:0 auto 10px; padding:4px 12px; border-radius:999px;
-    font-size:12px; font-weight:900; letter-spacing:.4px;
+    margin:0 auto 8px; padding:3px 10px; border-radius:999px;
+    font-size:11px; font-weight:900; letter-spacing:.4px;
     color:#ffb4a8; background:rgba(229,57,53,.12); border:1px solid rgba(229,57,53,.35);
   }
+
+  /* ---------- Попап полей и панель обмена ---------- */
+  .popup-box, .trade-panel{
+    border-radius:20px; border:1px solid rgba(246,205,125,.3); color:#f2f7f2;
+    background:
+      radial-gradient(440px 230px at 50% -40%, rgba(246,205,125,.12), transparent 70%),
+      linear-gradient(160deg, rgba(14,46,38,.97), rgba(4,18,15,.98));
+    box-shadow:0 26px 60px rgba(0,0,0,.64), 0 0 30px rgba(246,205,125,.07), inset 0 1px 0 rgba(255,255,255,.07);
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  }
+  .popup-box h2{ font-size:17px; color:#fff4da; margin:0 0 3px; letter-spacing:.2px; }
+  .popup-box .psub{ color:#9db5ab; font-size:12px; margin-bottom:9px; }
+  .popup-box .psub b{ color:#ffe7b0; }
+  .trade-panel h3{ display:flex; align-items:center; gap:8px; font-size:16px; color:#fff4da; }
+  .trade-hint{ color:#9db5ab; font-size:12px; }
+  .trade-side h4{ color:#f6cd7d; letter-spacing:1.2px; }
+  .trade-money2 .tp-moneylabel{ color:#c9bb93; font-size:11px; font-weight:800; min-width:52px; }
+  .trade-money2 input[type=range]{ accent-color:#f6cd7d; }
+  .trade-money2 b{ color:#ffe7b0; }
+  .trade-panel .trprev{ background:rgba(0,0,0,.28); border:1px solid rgba(246,205,125,.14); color:#dbe8df; border-radius:12px; }
+  .trade-btns{ display:flex; gap:8px; margin-top:10px; }
+  .trade-btns .cbtn{ flex:1; }
+  .cbtn{
+    display:flex; align-items:center; justify-content:center; gap:7px;
+    border-radius:12px; padding:10px 12px; font-size:13px; font-weight:900; letter-spacing:.2px;
+    color:#241503; background:linear-gradient(135deg,#ffe9b3,#f4ca77 45%,#cf9743);
+    border:none; box-shadow:0 10px 20px rgba(207,151,67,.18), inset 0 1px 0 rgba(255,255,255,.6);
+    transition:transform .18s, filter .18s, box-shadow .18s;
+  }
+  .cbtn:hover{ filter:brightness(1.06); transform:translateY(-1px); }
+  .cbtn:active{ transform:scale(.985); }
+  .cbtn.grey{ background:rgba(255,255,255,.05); color:#e6dfc9; box-shadow:inset 0 0 0 1px rgba(246,205,125,.26); }
+  .cbtn.red{ background:linear-gradient(135deg,#ff9a9a,#e45555 55%,#a72c2c); color:#fff; box-shadow:0 10px 22px rgba(167,44,44,.28), inset 0 1px 0 rgba(255,255,255,.35); }
+  .cbtn:disabled{ opacity:.45; filter:grayscale(.35); }
+  .mini{ border-radius:9px; border:1px solid rgba(246,205,125,.3); background:rgba(246,205,125,.12); color:#ffe7b0; font-weight:800; padding:5px 9px; }
+  .mini.grey{ background:rgba(255,255,255,.05); color:#cfd8d3; border-color:rgba(255,255,255,.14); }
+  .mini.red{ background:rgba(228,85,85,.16); color:#ffb3b3; border-color:rgba(228,85,85,.4); }
 
   @media (max-width:760px){
     #profPaneCases .prof-section{ padding:18px 14px 20px; border-radius:20px; }
@@ -5448,8 +5485,8 @@ function openAssets(p){
       });
       /* trader определён выше */
       const canTradeWith=trader&&trader.alive&&!trader.isBot&&trader.id!==p.id&&p.alive&&!(state.teamMode&&trader.team===p.team);
-      if(canTradeWith) html+='<button class="cbtn" id="assetsTradeOther" style="margin-top:12px;background:#7e57c2"'+(trader.id===state.current?'':' disabled')+'>🤝 Обменять с '+escapeHtml(p.name)+'</button>'+(trader.id===state.current?'':'<div class="psub" style="margin-top:6px">Обмен доступен только в ваш ход.</div>');
-      if(trader&&p.alive&&!p.isBot&&p.id===trader.id&&state.started&&!state.over) html+='<button class="cbtn red" id="assetsSurrender" style="margin-top:12px">🏳️ Сдаться</button>';
+      if(canTradeWith) html+='<button class="cbtn" id="assetsTradeOther" style="margin-top:12px"'+(trader.id===state.current?'':' disabled')+'>'+uiIcon('handshake')+' Обменять с '+escapeHtml(p.name)+'</button>'+(trader.id===state.current?'':'<div class="psub" style="margin-top:6px">Обмен доступен только в ваш ход.</div>');
+      if(trader&&p.alive&&!p.isBot&&p.id===trader.id&&state.started&&!state.over) html+='<button class="cbtn red" id="assetsSurrender" style="margin-top:12px">'+uiIcon('warning')+' Сдаться</button>';
       html+='<button class="cbtn grey" id="popupClose" style="margin-top:8px">Закрыть</button>';
       box.innerHTML=html;
       popup.classList.add('show');
@@ -5658,7 +5695,7 @@ function startBoardTrade(me,other,cb){
   state.tradeSelecting={meId:me.id,otherId:other.id,give:[],get:[],cb:cb};
   const panel=document.createElement('div');
   panel.id='tradePanel'; panel.className='trade-panel glass';
-  panel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3>🤝 Обмен с '+escapeHtml(other.name)+'</h3><button class="tbtn" id="tpCollapse" type="button" style="padding:4px 10px;flex:0 0 auto">Свернуть</button></div>'+
+  panel.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3>'+uiIcon('handshake')+' Обмен с '+escapeHtml(other.name)+'</h3><button class="tbtn" id="tpCollapse" type="button" style="padding:4px 10px;flex:0 0 auto">Свернуть</button></div>'+
     '<div class="trade-hint">Тыкайте поля на доске.</div>'+
     '<div class="trade-cols2">'+
     '<div class="trade-side"><div id="tpGiveChips"></div></div>'+
@@ -5667,7 +5704,7 @@ function startBoardTrade(me,other,cb){
     '<div class="trade-money2"><span class="tp-moneylabel">Отдаёте</span><input type="range" id="tpGiveMoney" min="0" max="'+Math.max(0,Math.floor(me.balance/100)*100)+'" step="100" value="0"><b id="tpGiveVal">0k</b></div>'+
     '<div class="trade-money2"><span class="tp-moneylabel">Получаете</span><input type="range" id="tpGetMoney" min="0" max="'+Math.max(0,Math.floor(other.balance/100)*100)+'" step="100" value="0"><b id="tpGetVal">0k</b></div>'+
     '</div><div class="trade-msg" id="tpMsg"></div><div class="trprev" id="tpPreview"></div>'+
-    '<div class="trade-btns"><button class="cbtn grey" id="tpCancel">Отмена</button><button class="cbtn" id="tpGo" disabled>🤝 Предложить обмен</button></div>';
+    '<div class="trade-btns"><button class="cbtn grey" id="tpCancel">Отмена</button><button class="cbtn" id="tpGo" disabled>'+uiIcon('handshake')+' Предложить обмен</button></div>';
   $('board').appendChild(panel);
   panel.querySelector('#tpGiveMoney').addEventListener('input',updateTradePanel);
   panel.querySelector('#tpGetMoney').addEventListener('input',updateTradePanel);
@@ -5688,9 +5725,9 @@ function openTrade(me,other){
 function pickPartnerInPopup(box,me){
   return new Promise(res=>{
     const others=players.filter(x=>x.alive&&x.id!==me.id&&!(state.teamMode&&x.team===me.team));
-    let h='<h2>🤝 Обмен полей</h2><div class="psub">Выберите игрока, которому предложить сделку:</div>';
-    others.forEach(o=>{ h+='<button class="cbtn" style="margin-bottom:8px;background:'+o.color+'" data-pid="'+o.id+'">'+escapeHtml(o.name)+' — '+money(o.balance)+'</button>'; });
-    h+='<button class="cbtn grey" id="trBack">← Назад</button>';
+    let h='<h2>'+uiIcon('handshake')+' Обмен полей</h2><div class="psub">Выберите игрока, которому предложить сделку:</div>';
+    others.forEach(o=>{ h+='<button class="cbtn" style="margin-bottom:8px" data-pid="'+o.id+'"><span class="cdot" style="background:'+o.color+'"></span>'+escapeHtml(o.name)+' — '+money(o.balance)+'</button>'; });
+    h+='<button class="cbtn grey" id="trBack">'+uiIcon('back')+' Назад</button>';
     box.innerHTML=h;
     box.querySelectorAll('button[data-pid]').forEach(b=>b.addEventListener('click',()=>res(players[+b.dataset.pid])));
     box.querySelector('#trBack').addEventListener('click',()=>res(null));
