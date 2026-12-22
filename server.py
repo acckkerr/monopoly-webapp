@@ -507,7 +507,7 @@ def rankings(key, metric="wins", mode=""):
         if not isinstance(p, dict):
             continue
         st = ensure_stats(p)
-        if _num(st.get("games")) < min_games:
+        if _num(st.get("games")) < max(1, min_games):
             continue
         if mode and not _num(((st.get("modes", {}) or {}).get(mode, {}) or {}).get("games")):
             continue
