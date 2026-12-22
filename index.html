@@ -2778,8 +2778,7 @@
   .ch-row{ display:grid; grid-template-columns:40px 1fr 62px; align-items:center; gap:8px; font-size:10px; }
   .ch-date{ color:#c6d4cc; font-weight:800; }
   .ch-bar{ height:8px; border-radius:99px; background:rgba(255,255,255,.06); overflow:hidden; }
-  .ch-bar .ch-g{ display:block; height:100%; border-radius:99px; background:rgba(59,130,246,.8); }
-  .ch-bar .ch-w{ display:block; height:100%; background:#f6cd7d; border-radius:99px 0 0 99px; }
+  .ch-bar i{ display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,rgba(59,130,246,.8),#f6cd7d); }
   .ch-val{ color:#ffe7b0; font-weight:800; text-align:right; white-space:nowrap; }
   .ch-more{ font-size:9px; color:#6f8a80; margin-top:5px; }
   .ch-games{ fill:rgba(59,130,246,.42); } .ch-wins{ fill:#f6cd7d; }
@@ -2794,10 +2793,10 @@
   .stat-mode-grid b{ font-size:14px; color:#ffe7b0; }
   .stat-mode-partners{ position:relative; margin-top:7px; font-size:9px; color:#8fa79b; }
   .stats-detail{ display:grid; grid-template-columns:1fr 1fr; gap:5px 14px; }
-  .stat-detail-row{ display:flex; align-items:center; gap:7px; padding:7px 9px; border-radius:10px; background:rgba(0,0,0,.2); border:1px solid rgba(255,255,255,.045); font-size:12px; color:#c6d4cc; }
-  .stat-detail-ico{ display:inline-flex; color:#f6cd7d; font-size:15px; flex:0 0 auto; }
+  .stat-detail-row{ display:flex; align-items:center; gap:8px; padding:10px 12px; border-radius:10px; background:rgba(0,0,0,.2); border:1px solid rgba(255,255,255,.045); font-size:13.5px; color:#c6d4cc; }
+  .stat-detail-ico{ display:inline-flex; color:#f6cd7d; font-size:18px; flex:0 0 auto; }
   .stat-detail-lab{ flex:1; min-width:0; }
-  .stat-detail-row b{ color:#ffe7b0; font-size:13px; white-space:nowrap; }
+  .stat-detail-row b{ color:#ffe7b0; font-size:15.5px; white-space:nowrap; }
   .stats-ach{ display:flex; flex-direction:column; gap:6px; }
   .stat-ach{ display:flex; align-items:center; gap:9px; border-radius:12px; padding:8px 10px; background:rgba(0,0,0,.2); border:1px solid rgba(255,255,255,.05); }
   .stat-ach.done{ border-color:rgba(246,205,125,.35); box-shadow:0 0 14px rgba(246,205,125,.08); }
@@ -3238,12 +3237,6 @@
         </div>
         <div class="stats-rank" id="statsRank"></div>
         <h4 class="prof-subhead">История матчей</h4>
-        <div class="stats-filters">
-          <select class="stats-select" id="histMode"><option value="">Все режимы</option><option value="classic">Классический</option><option value="team">2 на 2</option></select>
-          <select class="stats-select" id="histResult"><option value="">Любой результат</option><option value="win">Победа</option><option value="lose">Поражение</option><option value="draw">Ничья</option></select>
-          <input class="menu-input stats-search" id="histQ" placeholder="Поиск по нику">
-          <button type="button" class="stats-sort" id="histSort">↓ Дата</button>
-        </div>
         <div id="statsHistory"></div>
         <button type="button" class="cbtn grey" id="statsMore" style="display:none;margin-top:10px">Показать ещё</button>
       </div>
@@ -6385,8 +6378,7 @@ function activityRowsHtml(daily, days){
   return '<div class="ch-meta"><span>Матчей: <b>'+total+'</b></span><span>Побед: <b>'+wins+'</b></span><span>'+days+' дн.</span></div>'
     +'<div class="ch-rows">'+shown.map(r=>{
       const g=Number(r.games)||0,w=Number(r.wins)||0;
-      const gw=g?Math.round(w/g*100):0;
-      return '<div class="ch-row"><span class="ch-date">'+fd(r.k)+'</span><span class="ch-bar"><i class="ch-g" style="width:'+Math.max(6,Math.round(g/max*100))+'%"><i class="ch-w" style="width:'+gw+'%"></i></i></span><span class="ch-val">'+g+' м · '+w+' п</span></div>';
+      return '<div class="ch-row"><span class="ch-date">'+fd(r.k)+'</span><span class="ch-bar"><i style="width:'+Math.max(6,Math.round(g/max*100))+'%"></i></span><span class="ch-val">'+g+' м · '+w+' п</span></div>';
     }).join('')+'</div>'
     +(rows.length>shown.length?'<div class="ch-more">и ещё '+(rows.length-shown.length)+' дн. с активностью</div>':'');
 }
@@ -6474,7 +6466,7 @@ async function loadStatsHistory(page){
   const box=$('statsHistory'); if(!box) return;
   const pg=page||1;
   try{
-    const r=await apiPost('/api/matches',{key:profileKey(),page:pg,size:8,mode:statsFilters.mode,result:statsFilters.result,q:statsFilters.q,sort:statsFilters.sort});
+    const r=await apiPost('/api/matches',{key:profileKey(),page:pg,size:20,mode:statsFilters.mode,result:statsFilters.result,q:statsFilters.q,sort:statsFilters.sort});
     if(!r||!r.ok) return;
     if(pg===1) box.innerHTML='';
     const _filtered=!!(statsFilters.mode||statsFilters.result||statsFilters.q);
@@ -7776,7 +7768,7 @@ document.querySelectorAll('#statsPeriod button').forEach(b=>b.addEventListener('
 [['histMode','mode'],['histResult','result']].forEach(pair=>{ const el=$(pair[0]); if(el) el.addEventListener('change',()=>{ statsFilters[pair[1]]=el.value; loadStatsHistory(1); }); });
 { const q=$('histQ'); if(q) q.addEventListener('input',()=>{ clearTimeout(q._t); q._t=setTimeout(()=>{ statsFilters.q=q.value.trim(); loadStatsHistory(1); },450); }); }
 { const s=$('histSort'); if(s) s.addEventListener('click',()=>{ statsFilters.sort=statsFilters.sort==='desc'?'asc':'desc'; s.textContent=(statsFilters.sort==='desc'?'↓':'↑')+' Дата'; loadStatsHistory(1); }); }
-{ const m=$('statsMore'); if(m) m.addEventListener('click',()=>{ const box=$('statsHistory'); const pg=Math.floor((box?box.querySelectorAll('.stat-match').length:0)/8)+1; loadStatsHistory(pg); }); }
+{ const m=$('statsMore'); if(m) m.addEventListener('click',()=>{ const box=$('statsHistory'); const pg=Math.floor((box?box.querySelectorAll('.stat-match').length:0)/20)+1; loadStatsHistory(pg); }); }
 { const h=$('statsHistory'); if(h) h.addEventListener('click',e=>{
   if(e.target.closest('#histReset')){
     statsFilters.mode=''; statsFilters.result=''; statsFilters.q='';
