@@ -49,6 +49,15 @@ def new_pid():
     return "".join(random.choice("0123456789abcdef") for _ in range(12))
 
 
+def _seat_ok(room, seat, pid):
+    """Проверка, что запрос пришёл от владельца места (pid выдаётся при create/join)."""
+    try:
+        s = next((x for x in room.seats if int(x.get("seat", -1)) == int(seat)), None)
+        return bool(s and pid and str(s.get("pid")) == str(pid))
+    except Exception:
+        return False
+
+
 ALLOWED_BANNERS = ("none", "aurora", "sunset", "royal", "ice", "forest",
                    "snow", "blackhole", "sakura", "maple", "cats", "mask", "galaxy", "neon", "gaze", "jelly")
 
@@ -116,7 +125,11 @@ class Room:
     def __init__(self, code, count, host_name, title=None, mode="online", public=True, avatar=None, banner=None, pkey=None, dice=None):
         self.code = code
         self.mode = mode if mode in ("online", "team", "bots") else "online"
-        self.count = 4 if self.mode == "team" else max(2, min(5, int(count or 4)))
+        try:
+            _cnt = int(count or 4)
+        except Exception:
+            _cnt = 4
+        self.count = 4 if self.mode == "team" else max(2, min(5, _cnt))
         self.title = ((title or "").strip()[:40]) or ("Лобби " + (host_name or "Игрок")[:24])
         self.public = bool(public)
         self.phase = "waiting"
@@ -548,6 +561,7 @@ def resolve_avatar(data, seat):
 
 
 def make_code():
+    _cleanup_rooms()
     while True:
         code = "".join(random.choice(ALPHABET) for _ in range(CODE_LEN))
         with rooms_lock:
@@ -555,8 +569,29 @@ def make_code():
                 return code
 
 
+def _cleanup_rooms(max_age=6 * 3600, max_rooms=120):
+    """Убирает заброшенные комнаты, чтобы память сервера не росла бесконечно."""
+    now = time.time()
+    with rooms_lock:
+        for code, room in list(rooms.items()):
+            try:
+                if now - room.created > max_age:
+                    rooms.pop(code, None)
+            except Exception:
+                rooms.pop(code, None)
+        if len(rooms) > max_rooms:
+            for code, room in sorted(rooms.items(), key=lambda kv: kv[1].created)[: len(rooms) - max_rooms]:
+                rooms.pop(code, None)
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+
+    def handle(self):
+        try:
+            super().handle()
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            pass
 
     def log_message(self, fmt, *args):
         pass
@@ -570,7 +605,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "Content-Type, ngrok-skip-browser-warning")
         self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionAbortedError, ConnectionResetError):
+            pass
 
     def do_OPTIONS(self):
         self.send_response(204)
@@ -580,13 +618,23 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
+    MAX_BODY = 2 * 1024 * 1024
+
     def read_json(self):
-        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except Exception:
+            length = 0
+        if length > self.MAX_BODY:
+            self.close_connection = True
+            length = self.MAX_BODY
+        length = max(0, length)
         raw = self.rfile.read(length) if length else b"{}"
         try:
-            return json.loads(raw.decode("utf-8") or "{}")
+            data = json.loads(raw.decode("utf-8") or "{}")
         except Exception:
             return {}
+        return data if isinstance(data, dict) else {}
 
     def get_room(self, code):
         with rooms_lock:
@@ -600,7 +648,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/state":
             code = (qs.get("code") or [""])[0]
             try:
-                since = int((qs.get("since") or ["0"])[0])
+                since = max(0, int((qs.get("since") or ["0"])[0]))
             except ValueError:
                 since = 0
             room = self.get_room(code)
@@ -613,7 +661,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/intents":
             code = (qs.get("code") or [""])[0]
             try:
-                since = int((qs.get("since") or ["0"])[0])
+                since = max(0, int((qs.get("since") or ["0"])[0]))
             except ValueError:
                 since = 0
             room = self.get_room(code)
@@ -907,6 +955,8 @@ class Handler(BaseHTTPRequestHandler):
                 seat = int(data.get("seat", -1))
             except Exception:
                 seat = -1
+            if not _seat_ok(room, seat, data.get("pid")):
+                return self.send_json({"error": "forbidden"}, 403)
             resp, status = {"ok": True}, 200
             with room.cond:
                 if room.phase == "closed":
@@ -1344,6 +1394,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "not_found"}, 404)
             if int(data.get("seat", -1)) != 0:
                 return self.send_json({"error": "forbidden"}, 403)
+            if not _seat_ok(room, 0, data.get("pid")):
+                return self.send_json({"error": "forbidden"}, 403)
             with room.cond:
                 if len(room.seats) < (1 if room.mode in ("bots", "team") else 2):
                     return self.send_json({"error": "not_enough_players"}, 409)
@@ -1358,6 +1410,8 @@ class Handler(BaseHTTPRequestHandler):
             if not room:
                 return self.send_json({"error": "not_found"}, 404)
             if int(data.get("seat", -1)) != 0:
+                return self.send_json({"error": "forbidden"}, 403)
+            if not _seat_ok(room, 0, data.get("pid")):
                 return self.send_json({"error": "forbidden"}, 403)
             state = data.get("state")
             if not isinstance(state, dict):
@@ -1386,6 +1440,8 @@ class Handler(BaseHTTPRequestHandler):
                 seat = -1
             if seat < 0 or seat >= len(room.seats):
                 return self.send_json({"error": "bad_seat"}, 400)
+            if not _seat_ok(room, seat, data.get("pid")):
+                return self.send_json({"error": "forbidden"}, 403)
             it = data.get("intent") or {}
             # В командных комнатах не даём ходить/решать за другого игрока и дублировать действия.
             if room.mode == "team":

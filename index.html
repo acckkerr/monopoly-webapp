@@ -3573,7 +3573,7 @@ async function sendIntent(intent){
   if(!intent.intentId) intent.intentId='i'+String(NET.seat||0)+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
   for(let k=0;k<10;k++){
     try{
-      const r=await apiPost('/api/intent',{code:NET.code,seat:NET.seat,intent:intent});
+      const r=await apiPost('/api/intent',{code:NET.code,seat:NET.seat,pid:NET.pid,intent:intent});
       if(r&&r.ok) return;
     }catch(e){}
     await sleep(1200);
@@ -3605,7 +3605,7 @@ function scheduleBroadcast(immediate){
 }
 async function doBroadcast(){
   if(NET.mode!=='host'||!NET.code||!NET.engineStarted) return;
-  try{ await apiPost('/api/state',{code:NET.code,seat:NET.seat,state:snapshotState()}); }catch(e){}
+  try{ await apiPost('/api/state',{code:NET.code,seat:NET.seat,pid:NET.pid,state:snapshotState()}); }catch(e){}
 }
 function snapshotState(){
   let pend=null;
@@ -3680,7 +3680,7 @@ function exitLobby(){
   try{ sessionStorage.setItem('mono_skip_intro','1'); }catch(e){}
   NET._leftSent=true; NET._inWaiting=false;
   if((NET.mode==='host'||NET.mode==='guest')&&NET.code){
-    apiPost('/api/leave',{code:NET.code,seat:NET.seat}).catch(()=>{}).finally(()=>location.reload());
+    apiPost('/api/leave',{code:NET.code,seat:NET.seat,pid:NET.pid}).catch(()=>{}).finally(()=>location.reload());
     setTimeout(()=>location.reload(),1500);
   } else location.reload();
 }
@@ -3689,7 +3689,7 @@ window.addEventListener('pagehide',()=>{
     if(NET._leftSent||!NET._inWaiting||!NET.code) return;
     if(NET.mode!=='host'&&NET.mode!=='guest') return;
     NET._leftSent=true;
-    const payload=JSON.stringify({code:NET.code,seat:NET.seat});
+    const payload=JSON.stringify({code:NET.code,seat:NET.seat,pid:NET.pid});
     const url=apiBase()+'/api/leave';
     if(navigator.sendBeacon) navigator.sendBeacon(url,new Blob([payload],{type:'text/plain'}));
     else fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:payload,keepalive:true}).catch(()=>{});
@@ -6990,7 +6990,7 @@ function startGame(){
 $('findBtn').addEventListener('click',()=>{ haptic('medium'); findGame(); });
 $('lbJoin').addEventListener('click',()=>{ haptic('medium'); onlineJoin(); });
 $('lbCode').addEventListener('input',e=>{ e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,''); });
-$('waitStart').addEventListener('click',async()=>{ if($('waitStart').disabled) return; try{ await apiPost('/api/hostStart',{code:NET.code,seat:NET.seat}); }catch(e){} });
+$('waitStart').addEventListener('click',async()=>{ if($('waitStart').disabled) return; try{ await apiPost('/api/hostStart',{code:NET.code,seat:NET.seat,pid:NET.pid}); }catch(e){} });
 $('waitLeave').addEventListener('click',()=>exitLobby());
 $('hostLeftOk').addEventListener('click',()=>location.reload());
 try{ if(window.AchUI) AchUI.init(); }catch(e){}

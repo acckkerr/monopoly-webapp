@@ -131,8 +131,35 @@ def bot_loop():
 
 
 class Handler(SimpleHTTPRequestHandler):
+    BLOCKED_NAMES = {"token.txt", "profiles.json", "avatars.json", ".env", ".gitignore"}
+    BLOCKED_DIRS = {"__pycache__", "avatars_cache", ".git"}
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=BASE_DIR, **kwargs)
+
+    def handle(self):
+        try:
+            super().handle()
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            pass
+
+    def _is_blocked(self):
+        rel = os.path.relpath(self.translate_path(self.path), BASE_DIR)
+        parts = rel.split(os.sep)
+        if any(p in self.BLOCKED_DIRS for p in parts):
+            return True
+        name = parts[-1] if parts else ""
+        return name in self.BLOCKED_NAMES or name.endswith(".py")
+
+    def send_head(self):
+        if self._is_blocked():
+            self.send_error(404, "File not found")
+            return None
+        return super().send_head()
+
+    def list_directory(self, path):
+        self.send_error(404, "File not found")
+        return None
 
     def log_message(self, fmt, *args):  # тише в консоли
         sys.stderr.write("[http] %s - %s\n" % (self.address_string(), fmt % args))
