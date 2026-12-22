@@ -301,6 +301,61 @@ def save_profiles():
 
 load_profiles()
 
+
+def _ensure_uid(prof, key):
+    """Выдаёт профилю короткий display_id (1,2,3…), уникальный среди всех профилей."""
+    try:
+        u = int(prof.get("uid") or 0)
+    except Exception:
+        u = 0
+    used = set()
+    for k, p in profiles.items():
+        if k == key or not isinstance(p, dict):
+            continue
+        try:
+            v = int(p.get("uid") or 0)
+            if v > 0:
+                used.add(v)
+        except Exception:
+            pass
+    if u > 0 and u not in used:
+        return u
+    u = 1
+    while u in used:
+        u += 1
+    prof["uid"] = u
+    return u
+
+
+def assign_all_uids():
+    used = set()
+    changed = False
+    for k, p in profiles.items():
+        if not isinstance(p, dict):
+            continue
+        try:
+            u = int(p.get("uid") or 0)
+        except Exception:
+            u = 0
+        if u > 0 and u not in used:
+            used.add(u)
+            continue
+        u = 1
+        while u in used:
+            u += 1
+        p["uid"] = u
+        used.add(u)
+        changed = True
+    if changed:
+        save_profiles()
+
+
+try:
+    assign_all_uids()
+except Exception as _e:
+    print("[storage] uid assignment failed:", _e, flush=True)
+
+
 def drop_legacy_achievements():
     """Удаляет сохранённые достижения старой системы из всех профилей."""
     removed = 0
@@ -658,7 +713,7 @@ def _friend_rows(prof):
             ls = int(p.get("last_seen") or 0)
         except Exception:
             ls = 0
-        out[k] = {"name": str(p.get("name") or "")[:24], "banner": p.get("banner") or "none", "last_seen": ls, "avatar": av, "online": bool(ls and int(time.time()) - ls <= 100)}
+        out[k] = {"uid": int(p.get("uid") or 0), "name": str(p.get("name") or "")[:24], "banner": p.get("banner") or "none", "last_seen": ls, "avatar": av, "online": bool(ls and int(time.time()) - ls <= 100)}
     return out
 
 
@@ -1192,6 +1247,10 @@ class Handler(BaseHTTPRequestHandler):
                     prof["case_history"] = []
                 prof["dice"] = sanitize_dice(prof.get("dice"))
                 prof["achievements"] = _sanitize_achievements(prof.get("achievements"))
+                _uid_before = prof.get("uid")
+                _ensure_uid(prof, key)
+                if prof.get("uid") != _uid_before:
+                    save_profiles()
                 if not prof.get("sync_code"):
                     for _try in range(20):
                         _cand = "%08d" % random.randint(0, 99999999)
@@ -1381,7 +1440,21 @@ class Handler(BaseHTTPRequestHandler):
                         if x in lst:
                             lst.remove(x)
 
-                    _tk = sanitize_profile_key(data.get("target") or data.get("targetKey") or data.get("fromKey"))
+                    _raw_tk = str(data.get("target") or data.get("targetKey") or data.get("fromKey") or "").strip()
+                    _tk = sanitize_profile_key(_raw_tk)
+                    if not _tk:
+                        _m = re.fullmatch(r"#?(\d{1,9})", _raw_tk)
+                        if _m:
+                            _want = int(_m.group(1))
+                            for _k2, _p2 in profiles.items():
+                                try:
+                                    if int((_p2 or {}).get("uid") or 0) == _want:
+                                        _tk = _k2
+                                        break
+                                except Exception:
+                                    pass
+                            if not _tk:
+                                _tk = sanitize_profile_key("tg:" + _m.group(1))
                     if not _tk or _tk == key:
                         return self.send_json({"error": "bad_target"}, 400)
                     _tg = _tk[3:] if _tk.startswith("tg:") else ""
@@ -1506,7 +1579,7 @@ class Handler(BaseHTTPRequestHandler):
                     except Exception:
                         _ls = 0
                     return self.send_json({"ok": True, "target": _tk, "avatar": _av, "profile": {
-                        "name": str(_tp.get("name") or "")[:24], "banner": _tp.get("banner") or "none",
+                        "uid": int(_tp.get("uid") or 0), "name": str(_tp.get("name") or "")[:24], "banner": _tp.get("banner") or "none",
                         "achievements": _sanitize_achievements(_tp.get("achievements")), "ach_points": _ach_points(_tp.get("achievements")),
                         "played": int(_tp.get("played") or 0), "wins": int(_tp.get("wins") or 0),
                         "earnings": int(_tp.get("earnings") or 0), "bankruptcies": int(_tp.get("bankruptcies") or 0),
@@ -1535,7 +1608,7 @@ class Handler(BaseHTTPRequestHandler):
                                 prof["coins"] = int(prof.get("coins") or 0) + 75
                 profiles[key] = prof
                 save_profiles()
-                return self.send_json({"ok": True, "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
+                return self.send_json({"ok": True, "uid": int(prof.get("uid") or 0), "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
                                        "banner": prof.get("banner") or "none", "avatar": profile_avatar_desc(key), "dice": sanitize_dice(prof.get("dice")), "achievements": prof.get("achievements") or {}, "ach_points": _ach_points(prof.get("achievements")), "ach_count": len(prof.get("achievements") or {}), "ach_new": _ach_new, "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "sync_code": prof.get("sync_code") or "", "linked_key": _linked_key, "session_token": (make_session_token(_linked_key) if _linked_key else ""), "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
                                        "deals": int(prof.get("deals") or 0), "purchases": int(prof.get("purchases") or 0),
                                        "finished": int(prof.get("finished") or 0), "total_duration": int(prof.get("total_duration") or 0),
