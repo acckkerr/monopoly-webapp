@@ -1102,10 +1102,13 @@ class Handler(BaseHTTPRequestHandler):
             key = sanitize_profile_key(data.get("key"))
             if not key:
                 return self.send_json({"error": "bad_key"}, 400)
-            _auth_err = _check_profile_auth(data, key)
-            if _auth_err:
-                return self.send_json({"error": _auth_err}, 401)
             action = str(data.get("action") or "get")
+            # Вход по коду синхронизации: код сам по себе является доказательством,
+            # поэтому запрос принимается даже с ещё не подтверждённого tg-ключа.
+            if action != "sync_redeem":
+                _auth_err = _check_profile_auth(data, key)
+                if _auth_err:
+                    return self.send_json({"error": _auth_err}, 401)
             with profiles_lock:
                 prof = profiles.get(key) or {"name": "", "played": 0, "wins": 0, "played_games": [], "win_games": [],
                                               "banner": "none", "dice": "dice-01-classic", "earnings": 0, "bankruptcies": 0, "bankrupt_games": [],

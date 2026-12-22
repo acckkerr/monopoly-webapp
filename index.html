@@ -3383,7 +3383,14 @@ document.getElementById('firstRunRedeemBtn').addEventListener('click',async()=>{
       haptic('medium');
       setTimeout(()=>firstRunDone(),900);
     } else setFirstRunMsg(r&&r.error==='locked'?'Слишком много неверных попыток. Подождите минуту и попробуйте снова.':(r&&r.error==='bad_code'?'Код неверный. Проверьте код в профиле аккаунта на другом устройстве.':('Ошибка: '+((r&&r.error)||'нет соединения'))),false);
-  }catch(e){ setFirstRunMsg('Нет соединения с сервером',false); }
+  }catch(e){
+    const c=e&&e.code;
+    setFirstRunMsg(
+      c==='locked'?'Слишком много неверных попыток. Подождите минуту и попробуйте снова.'
+      :(c==='bad_code'?'Код неверный. Проверьте код в профиле аккаунта на другом устройстве.'
+      :((c==='initdata_required'||c==='wrong_user')?'Не удалось подтвердить аккаунт. Войдите заново.'
+      :'Нет соединения с сервером')),false);
+  }
 });
 async function fetchMyProfile(){
   let _local=''; try{ _local=localStorage.getItem('mono_name_'+profileKey())||''; }catch(e){}
@@ -3572,7 +3579,11 @@ async function apiPost(path,body){
     }
   }catch(e){}
   const r=await fetch(apiBase()+path,{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify(body)});
-  if(!r.ok) throw new Error('HTTP '+r.status);
+  if(!r.ok){
+    let code='http_'+r.status;
+    try{ const j=await r.json(); if(j&&j.error) code=j.error; }catch(e){}
+    const err=new Error(code); err.status=r.status; err.code=code; throw err;
+  }
   return r.json();
 }
 async function apiGet(path){ const r=await fetch(apiBase()+path,{headers:{'ngrok-skip-browser-warning':'1'}}); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
