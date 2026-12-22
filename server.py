@@ -62,6 +62,17 @@ def _seat_ok(room, seat, pid):
 
 ALLOWED_BANNERS = ("none", "aurora", "sunset", "royal", "ice", "forest",
                    "snow", "blackhole", "sakura", "maple", "cats", "mask", "galaxy", "neon", "gaze", "jelly")
+# Баннеры, которые существуют только для указанных display_id
+EXCLUSIVE_BANNERS = {"crimsonmoon": (1, 2)}
+
+
+def case_pool_for_uid(pool, uid):
+    try:
+        u = int(uid or 0)
+    except Exception:
+        u = 0
+    out = [(bid, w) for bid, w in pool if bid not in EXCLUSIVE_BANNERS or u in EXCLUSIVE_BANNERS[bid]]
+    return out or pool
 
 
 def sanitize_banner(v):
@@ -1391,6 +1402,7 @@ class Handler(BaseHTTPRequestHandler):
                     if not _spec:
                         return self.send_json({"error": "bad_case"}, 400)
                     _price, _pool, _refund = _spec
+                    _pool = case_pool_for_uid(_pool, prof.get("uid"))
                     _bal = int(prof.get("coins") or 0)
                     if _bal < _price:
                         return self.send_json({"error": "insufficient_coins", "coins": _bal}, 400)

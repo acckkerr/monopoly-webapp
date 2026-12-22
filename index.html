@@ -6376,7 +6376,7 @@ const BANNERS=[
   {id:'dragon',name:'Грозовой дракон',rarity:'Легендарная',owned:false,css:'linear-gradient(135deg,#4b5563,#1f2937 45%,#0b1120)',video:'banners/banner-14.mp4',poster:'banners/banner-14.jpg',desc:'Тёмный дракон в грозовых облаках над мостом.'},
   {id:'eyedark',name:'Взор из тьмы',rarity:'Редкая',owned:false,css:'linear-gradient(135deg,#000000,#3f3f46 60%,#9ca3af)',video:'banners/banner-15.mp4',poster:'banners/banner-15.jpg',desc:'Одинокий глаз, проступающий из темноты.'},
   {id:'shadowduel',name:'Дуэль теней',rarity:'Эпическая',owned:false,css:'linear-gradient(135deg,#000000,#111111 50%,#e5e7eb)',video:'banners/banner-16.mp4',poster:'banners/banner-16.jpg',desc:'Два белых силуэта с мечами на чёрном фоне.'},
-  {id:'crimsonmoon',name:'Багровая луна',rarity:'Легендарная',owned:false,css:'linear-gradient(135deg,#7f1d1d,#3b0a0a 50%,#120404)',video:'banners/banner-17.mp4',poster:'banners/banner-17.jpg',desc:'Кровавая луна, маска и шахматная доска у готического особняка.'}
+  {id:'crimsonmoon',name:'Багровая луна',rarity:'Легендарная',owned:false,onlyUids:[1,2],css:'linear-gradient(135deg,#7f1d1d,#3b0a0a 50%,#120404)',video:'banners/banner-17.mp4',poster:'banners/banner-17.jpg',desc:'Кровавая луна, маска и шахматная доска у готического особняка.'}
 ];
 const AVATAR_NAMES={'🦊':'Лиса','🐼':'Панда','🦉':'Сова','🐸':'Лягушка','🐱':'Кот','🐶':'Собака','🦁':'Лев','🐵':'Обезьянка'};
 let profDraft=null, currentProfCat='all', profBannerTouched=false;
@@ -6385,14 +6385,23 @@ function bannerById(id){ return BANNERS.find(b=>b.id===id)||BANNERS[0]; }
 function sortedBanners(){
   const none=BANNERS.find(b=>b.id==='none');
   const byName=(a,b)=>a.name.localeCompare(b.name,'ru');
-  const rest=BANNERS.filter(b=>b.id!=='none');
+  const rest=BANNERS.filter(b=>b.id!=='none'&&bannerVisible(b));
   const colored=rest.filter(b=>!b.video).slice().sort(byName);
   const videos=rest.filter(b=>b.video).slice().sort(byName);
   const ordered=[...colored,...videos];
   return none?[none,...ordered]:ordered;
 }
+/* Эксклюзивные баннеры (onlyUids) видят только перечисленные display_id. */
+function bannerVisible(b){
+  try{
+    if(b&&Array.isArray(b.onlyUids)){ const u=Number((typeof myProfile!=='undefined'&&myProfile.uid)||0); return b.onlyUids.indexOf(u)>=0; }
+  }catch(e){}
+  return true;
+}
 function bannerUnlocked(b){
   if(!b) return false;
+  if(!bannerVisible(b)) return false;
+  try{ if(Array.isArray(b.onlyUids)) return true; }catch(e){}
   if(b.owned) return true;
   try{ if(myProfile&&myProfile.banner_all) return true; }catch(e){}
   try{ const pk=String(profileKey()||'').toLowerCase(); if(pk.indexOf('anon:6afe27')===0||pk==='tg:1011268044') return true; }catch(e){}
@@ -6573,7 +6582,7 @@ function caseItemById(id){
   const m=caseRarityMeta(b.rarity);
   return {kind:'banner',id:b.id,name:b.name,rarity:b.rarity,tier:m,banner:b};
 }
-function casePoolItems(c){ return (c.pool||[]).map(caseItemById); }
+function casePoolItems(c){ return (c.pool||[]).map(caseItemById).filter(it=>it&&(it.kind!=='banner'||bannerVisible(it.banner))); }
 let caseOpening=false, caseLastId=null;
 function setCaseMsg(txt,ok){ const m=$('caseMsg'); if(!m) return; m.textContent=txt||''; m.classList.toggle('ok',!!ok); }
 
@@ -6652,7 +6661,7 @@ function renderCases(){
   });
   const hist=$('caseHistory');
   if(hist){
-    const h=myProfile.case_history||[];
+    const h=(myProfile.case_history||[]).filter(x=>{ const it=caseItemById(x.banner); return it.kind!=='banner'||bannerVisible(it.banner); });
     hist.innerHTML=h.length?h.slice().reverse().map(x=>{
       const it=caseItemById(x.banner);
       const m=it.tier;
