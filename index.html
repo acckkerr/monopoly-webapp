@@ -3390,6 +3390,8 @@ document.getElementById('firstRunRedeemBtn').addEventListener('click',async()=>{
       same_account:'Это код вашего текущего аккаунта — вы уже в нём на этом устройстве.',
       bad_code:'Код неверный. Проверьте код в профиле аккаунта на другом устройстве.',
       initdata_required:'Не удалось подтвердить аккаунт. Войдите заново.',
+      initdata_missing:'Telegram не передал данные входа. Откройте игру через кнопку бота в Telegram.',
+      initdata_invalid:'Не удалось проверить подпись Telegram. Проверьте токен бота на сервере.',
       wrong_user:'Не удалось подтвердить аккаунт. Войдите заново.'
     };
     setFirstRunMsg(msgs[c]||'Нет соединения с сервером',false);
@@ -6068,6 +6070,12 @@ async function profDraftUsePhoto(){
         } else {
           setProfUsePhotoMsg('Не удалось получить фото: запрос к Telegram не удался ('+(r.reason||'api_error')+'). Попробуйте ещё раз или откройте игру с телефона.',false);
         }
+        return;
+      } else if(r&&r.error==='initdata_missing'){
+        setProfUsePhotoMsg('Telegram не передал данные входа. Откройте игру через кнопку бота в Telegram и попробуйте снова.',false);
+        return;
+      } else if(r&&r.error==='initdata_invalid'){
+        setProfUsePhotoMsg('Не удалось проверить подпись Telegram. На сервере должен быть указан токен того же бота, через которого открыта игра.',false);
         return;
       } else if(r&&r.error==='initdata_required'){
         setProfUsePhotoMsg('Сервер не подтвердил вход через Telegram. Откройте игру именно через Telegram Mini App и попробуйте снова.',false);

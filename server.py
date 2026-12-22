@@ -424,30 +424,38 @@ def _bot_token():
         return ""
 
 
-def verify_tg_init_data(init_data, max_age=2 * 24 * 3600):
-    """Проверяет подпись Telegram WebApp initData. Возвращает user-dict или None."""
+def check_tg_init_data(init_data, max_age=2 * 24 * 3600):
+    """Проверяет initData. Возвращает (user, reason): reason = '' | 'no_token' | 'missing' | 'hash' | 'expired' | 'user'."""
     tok = _bot_token()
-    if not tok or not init_data:
-        return None
+    if not tok:
+        return None, "no_token"
+    if not init_data:
+        return None, "missing"
     try:
         pairs = dict(parse_qsl(str(init_data), keep_blank_values=True))
     except Exception:
-        return None
+        return None, "hash"
     received = pairs.pop("hash", "")
     if not received:
-        return None
+        return None, "hash"
     check = "\n".join("%s=%s" % (k, pairs[k]) for k in sorted(pairs))
     secret = hmac.new(b"WebAppData", tok.encode("utf-8"), hashlib.sha256).digest()
     calc = hmac.new(secret, check.encode("utf-8"), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(calc, received):
-        return None
+        return None, "hash"
     try:
         if max_age and int(pairs.get("auth_date") or 0) < time.time() - max_age:
-            return None
+            return None, "expired"
         user = json.loads(pairs.get("user") or "{}")
-        return user if isinstance(user, dict) else None
+        if not isinstance(user, dict) or not user.get("id"):
+            return None, "user"
+        return user, ""
     except Exception:
-        return None
+        return None, "user"
+
+
+def verify_tg_init_data(init_data, max_age=2 * 24 * 3600):
+    return check_tg_init_data(init_data, max_age)[0]
 
 
 def _session_secret():
@@ -481,20 +489,20 @@ def _check_profile_auth(data, key):
         return ""
     if not _bot_token():
         return ""
-    user = verify_tg_init_data(data.get("initData"))
+    user, reason = check_tg_init_data(data.get("initData"))
     if user:
         return "" if str(user.get("id")) == key[3:] else "wrong_user"
     if check_session_token(data.get("session"), key):
         return ""
-    return "initdata_required"
+    return "initdata_missing" if reason == "missing" else "initdata_required"
 
 
 def _check_tg_auth(data, tg_id):
     if not _bot_token():
         return ""
-    user = verify_tg_init_data(data.get("initData"))
+    user, reason = check_tg_init_data(data.get("initData"))
     if not user:
-        return "initdata_required"
+        return "initdata_missing" if reason == "missing" else "initdata_invalid"
     try:
         return "" if str(user.get("id")) == str(tg_id) else "wrong_user"
     except Exception:
