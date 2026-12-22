@@ -133,7 +133,8 @@ def public_stats_payload(viewer, target, tp):
             "rent_in", "rent_out", "taxes", "rewards", "visited", "best_prop", "best_prop_price",
             "profit_prop", "profit_value")}
         out["modes"] = st.get("modes")
-        out["ach_count"] = len(tp.get("stats_ach") or {})
+        out["ach_count"] = len(_sanitize_achievements(tp.get("achievements"))) if can["achievements"] else 0
+        out["stats_ach_count"] = len(tp.get("stats_ach") or {})
     if can["charts"] and can["stats"]:
         out["daily"] = st.get("daily")
     if can["achievements"]:

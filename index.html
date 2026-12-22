@@ -2843,23 +2843,23 @@
   /* ---------- Публичная статистика / приватность / сравнение ---------- */
   .other-stats-body{ position:relative; }
   .of-cards{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
-  .of-card{ background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.05); border-radius:10px; padding:10px 6px; text-align:center; }
-  .of-card b{ display:block; font-size:20px; line-height:1.1; color:#ffe7b0; }
-  .of-card span{ display:block; font-size:9.5px; color:#8fa79b; margin-top:2px; }
+  .of-card{ background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.05); border-radius:11px; padding:12px 8px; text-align:center; }
+  .of-card b{ display:block; font-size:23px; line-height:1.1; color:#ffe7b0; }
+  .of-card span{ display:block; font-size:10.5px; color:#8fa79b; margin-top:2px; }
   .of-modes{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:9px; }
   .of-mode{ border-radius:12px; border:1px solid rgba(255,255,255,.07); background:rgba(0,0,0,.18); padding:9px; }
-  .of-mode-head{ display:flex; align-items:center; gap:6px; font-size:12px; color:#f4ecd8; }
+  .of-mode-head{ display:flex; align-items:center; gap:6px; font-size:13px; color:#f4ecd8; }
   .of-mode-head svg{ color:#f6cd7d; }
-  .of-wr{ margin-left:auto; font-size:10.5px; font-weight:900; color:#f6cd7d; }
+  .of-wr{ margin-left:auto; font-size:11.5px; font-weight:900; color:#f6cd7d; }
   .of-mode-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:6px; }
-  .of-mode-grid span{ font-size:9px; color:#8fa79b; display:flex; flex-direction:column; }
-  .of-mode-grid b{ font-size:13px; color:#ffe7b0; }
+  .of-mode-grid span{ font-size:10px; color:#8fa79b; display:flex; flex-direction:column; }
+  .of-mode-grid b{ font-size:15px; color:#ffe7b0; }
   .of-chart{ margin-top:9px; height:auto; border-radius:12px; border:1px solid rgba(246,205,125,.12); background:rgba(0,0,0,.2); padding:6px 8px; }
   .of-chart .stats-svg{ height:90px; }
   .of-ranks{ display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
   .of-rank{ font-size:9px; color:#8fa79b; border:1px solid rgba(255,255,255,.08); border-radius:99px; padding:3px 8px; display:inline-flex; gap:5px; align-items:center; }
   .of-rank b{ color:#f6cd7d; font-size:10px; }
-  .of-sub{ font-size:12px; color:#f2e2bd; margin:14px 0 7px; }
+  .of-sub{ font-size:13.5px; color:#f2e2bd; margin:14px 0 7px; }
   .of-lock{ display:flex; align-items:center; gap:8px; padding:12px; border-radius:12px; border:1px dashed rgba(246,205,125,.25); color:#8fa79b; font-size:11.5px; background:rgba(0,0,0,.18); }
   .of-lock.small{ padding:8px 10px; font-size:10.5px; margin-top:6px; }
   .of-achs{ display:flex; flex-wrap:wrap; gap:5px; }
@@ -2869,9 +2869,9 @@
   .of-history{ display:flex; flex-direction:column; gap:5px; }
   .of-match{ display:flex; align-items:center; gap:8px; border-radius:10px; padding:6px 8px; background:rgba(0,0,0,.2); border:1px solid rgba(255,255,255,.05); }
   .of-match-main{ flex:1; min-width:0; display:flex; flex-direction:column; }
-  .of-match-main b{ font-size:11px; }
-  .of-match-main small{ font-size:9px; color:#8fa79b; }
-  .of-match-side{ font-size:9.5px; color:#8fa79b; }
+  .of-match-main b{ font-size:12.5px; }
+  .of-match-main small{ font-size:10px; color:#8fa79b; }
+  .of-match-side{ font-size:10.5px; color:#8fa79b; }
   .priv-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
   .priv-grid label{ display:flex; flex-direction:column; gap:4px; font-size:10px; color:#8fa79b; font-weight:700; }
   .priv-sel{ background:rgba(0,0,0,.25); border:1px solid rgba(246,205,125,.22); color:#e8f1ea; border-radius:9px; padding:7px 8px; font-family:inherit; font-size:11px; }
@@ -6302,6 +6302,13 @@ function fmtDurSec(sec){
   if(m>0) return m+' мин '+String(s).padStart(2,'0')+' сек';
   return s+' сек';
 }
+function fmtShortDur(sec){
+  sec=Math.max(0,Math.round(+sec||0));
+  const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60;
+  if(h>0) return h+'ч '+m+'м';
+  if(m>0) return m+'м '+s+'с';
+  return s+'с';
+}
 function fmtMatchDur(sec){
   sec=Math.max(0,Math.round(+sec||0));
   const m=Math.floor(sec/60), s=sec%60;
@@ -6351,7 +6358,7 @@ function renderStatsCards(){
   const cards=[
     ['Матчей',games,'bars','#59e1bd'],['Побед',wins,'trophy','#f6cd7d'],['Поражений',Number(s.losses)||0,'skull','#ff9aa5'],
     ['% побед',wr+'%','star','#f6cd7d'],['Монет',fmtEarn((statsData&&statsData.coins)||0),'coin','#f6cd7d'],
-    ['Заработано',fmtEarn(s.earned),'gift','#59e1bd'],['Ср. матч',avg?fmtDurSec(avg):'—','clock','#5aa9ff'],
+    ['Заработано',fmtEarn(s.earned),'gift','#59e1bd'],['Ср. матч',avg?fmtShortDur(avg):'—','clock','#5aa9ff'],
     ['Лучшая серия',Number(s.best_streak)||0,'bolt','#f6cd7d'],['Часов в игре',fmtHours(s.duration),'clock','#b47cff']
   ];
   box.innerHTML=cards.map(c=>'<div class="stat-card" style="--sc:'+c[3]+'"><span class="stat-card-ico">'+uiIcon(c[2])+'</span><b class="stat-card-val">'+escapeHtml(String(c[1]))+'</b><span class="stat-card-lab">'+escapeHtml(c[0])+'</span></div>').join('');
@@ -6528,7 +6535,7 @@ async function loadOtherStats(k){
     else h+='<div class="of-modes">'+[['classic','Классический','dice'],['team','2 на 2','team']].map(m=>{
       const ms=((d.modes||{})[m[0]])||{}; const g=Number(ms.games)||0,w=Number(ms.wins)||0;
       return '<div class="of-mode"><div class="of-mode-head">'+uiIcon(m[2])+'<b>'+m[1]+'</b><span class="of-wr">'+(g?Math.round(w*100/g):0)+'%</span></div>'
-        +'<div class="of-mode-grid"><span><b>'+g+'</b>матчей</span><span><b>'+w+'</b>побед</span><span><b>'+(ms.losses||0)+'</b>поражений</span><span><b>'+(g?fmtDurSec(Math.round((ms.duration||0)/g)):'—')+'</b>ср. время</span>'
+        +'<div class="of-mode-grid"><span><b>'+g+'</b>матчей</span><span><b>'+w+'</b>побед</span><span><b>'+(ms.losses||0)+'</b>поражений</span><span><b>'+(g?fmtShortDur(Math.round((ms.duration||0)/g)):'—')+'</b>ср. время</span>'
         +(m[0]==='team'?'<span><b>'+Object.keys(ms.partners||{}).length+'</b>напарников</span>':'')+'</div></div>';
     }).join('')+'</div>';
     if(can.charts) h+='<div class="of-chart">'+ofChartHtml(d.daily)+'</div>';
