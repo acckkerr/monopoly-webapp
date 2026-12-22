@@ -572,6 +572,42 @@ def photo_desc(tg_id, fallback=""):
     return d
 
 
+_photo_fetch_at = {}
+_photo_fetch_lock = threading.Lock()
+
+
+def ensure_tg_photo(tg_id):
+    """Подтягивает фото из Telegram один раз и кэширует на сервере (не чаще раза в 10 минут)."""
+    if not tg_id or not _bot_token():
+        return None
+    try:
+        if ("tg:" + str(tg_id)) not in profiles:
+            return None
+    except Exception:
+        return None
+    now = time.time()
+    with _photo_fetch_lock:
+        if now - _photo_fetch_at.get(tg_id, 0) < 600:
+            return None
+        _photo_fetch_at[tg_id] = now
+    desc, reason, detail = fetch_tg_photo_binding(tg_id)
+    if not desc:
+        print(f"[avatar] lazy fetch tg={tg_id} reason={reason} detail={detail}", flush=True)
+    return desc
+
+
+def profile_avatar_desc(key):
+    try:
+        if not str(key).startswith("tg:"):
+            return None
+        tid = sanitize_tg_id(str(key)[3:])
+        if not tid:
+            return None
+        return binding_to_desc(avatars.get(tid), tid)
+    except Exception:
+        return None
+
+
 def store_photo_binding(tg_id, url):
     ct = cache_avatar_photo(tg_id, url)
     _b = {"kind": "photo", "photo_url": url,
@@ -761,6 +797,12 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/api/avatar/"):
             tg_id = sanitize_tg_id(path.rsplit("/", 1)[-1])
             binding = avatars.get(tg_id) if tg_id else None
+            if tg_id and not binding:
+                try:
+                    ensure_tg_photo(tg_id)
+                except Exception:
+                    pass
+                binding = avatars.get(tg_id)
             if not tg_id or not binding or binding.get("kind") != "photo":
                 return self.send_json({"error": "not_found"}, 404)
             cache_path = os.path.join(AVATAR_CACHE_DIR, tg_id + ".img")
@@ -1475,7 +1517,7 @@ class Handler(BaseHTTPRequestHandler):
                 profiles[key] = prof
                 save_profiles()
                 return self.send_json({"ok": True, "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
-                                       "banner": prof.get("banner") or "none", "dice": sanitize_dice(prof.get("dice")), "achievements": prof.get("achievements") or {}, "ach_points": _ach_points(prof.get("achievements")), "ach_count": len(prof.get("achievements") or {}), "ach_new": _ach_new, "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "sync_code": prof.get("sync_code") or "", "linked_key": _linked_key, "session_token": (make_session_token(_linked_key) if _linked_key else ""), "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
+                                       "banner": prof.get("banner") or "none", "avatar": profile_avatar_desc(key), "dice": sanitize_dice(prof.get("dice")), "achievements": prof.get("achievements") or {}, "ach_points": _ach_points(prof.get("achievements")), "ach_count": len(prof.get("achievements") or {}), "ach_new": _ach_new, "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "sync_code": prof.get("sync_code") or "", "linked_key": _linked_key, "session_token": (make_session_token(_linked_key) if _linked_key else ""), "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
                                        "deals": int(prof.get("deals") or 0), "purchases": int(prof.get("purchases") or 0),
                                        "finished": int(prof.get("finished") or 0), "total_duration": int(prof.get("total_duration") or 0),
                                        "best_property": str(prof.get("best_property") or "")[:40], "best_price": int(prof.get("best_price") or 0),

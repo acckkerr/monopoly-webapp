@@ -3233,7 +3233,8 @@ if (TG) { try { TG.ready(); TG.expand(); } catch(e){} }
 function tgInitData(){
   try{ if(TG&&TG.initData) return TG.initData; }catch(e){}
   try{
-    const m=(location.hash||'').match(/(?:^#|&)tgWebAppData=([^&]+)/);
+    const m=(location.hash||'').match(/(?:^#|&)tgWebAppData=([^&]+)/)
+      ||(location.search||'').match(/(?:^\?|&)tgWebAppData=([^&]+)/);
     if(m) return decodeURIComponent(m[1]);
   }catch(e){}
   return '';
@@ -3312,6 +3313,20 @@ function applyProfileResp(r){
   }catch(e){}
   try{ applyDiceSkin(myProfile.dice); }catch(e){}
   try{ if(myProfile.dice&&myProfile.dice!==_prevDice) renderDiceGrid(); }catch(e){}
+  try{
+    if(r.avatar){
+      const _same=_serverAvatarDesc&&JSON.stringify(_serverAvatarDesc)===JSON.stringify(r.avatar);
+      if(!_same) syncTopFromServerAvatar(r.avatar);
+      if(r.avatar.kind==='photo'){
+        _serverAvatarDesc=r.avatar;
+        if(profDraft&&!loadAvatarChoice()){
+          profDraft.avatar=r.avatar;
+          const _pp=$('profPaneProfile');
+          if(_pp&&_pp.style.display!=='none'){ setProfAvatar(r.avatar); renderAvatarGrid(); }
+        }
+      }
+    }
+  }catch(e){}
   try{ renderSyncCodeRow(); }catch(e){}
   try{ const _u2=tgUserObj(); if(_u2&&_u2.id&&!window._codeLoginManual){ const _fm=$('firstRunModal'); if(_fm) _fm.classList.remove('show'); } }catch(e){}
   try{ if(window.AchStore) AchStore.onOwnProfile(r); }catch(e){}
@@ -3490,9 +3505,11 @@ async function syncEarnings(){
   }catch(e){}
   earnSyncBusy=false;
 }
+let _serverAvatarDesc=null;
 function currentAvatarDesc(){
   const u=tgUserObj(); const choice=loadAvatarChoice();
   if(choice) return {kind:'emoji',emoji:choice,tg_id:u&&u.id?String(u.id):''};
+  if(_serverAvatarDesc) return _serverAvatarDesc;
   if(u&&u.photo_url) return {kind:'photo',emoji:AVATAR_OPTIONS[0],tg_id:u.id?String(u.id):'',photo_url:u.photo_url,url:u.photo_url};
   return {kind:'emoji',emoji:AVATAR_OPTIONS[0],tg_id:u&&u.id?String(u.id):''};
 }
@@ -3545,6 +3562,7 @@ function applyTopAvatar(desc){
 }
 function syncTopFromServerAvatar(desc){
   if(!desc) return;
+  if(desc.kind==='photo') _serverAvatarDesc=desc;
   let _choice=''; try{ _choice=loadAvatarChoice(); }catch(e){}
   if(desc.kind==='emoji'&&desc.emoji){
     if(desc.explicit){ saveAvatarChoice(desc.emoji); applyTopAvatar(desc); try{ if(players&&players[0]) applyPlayerAvatar(players[0],desc); }catch(e){} }
@@ -3555,6 +3573,16 @@ function syncTopFromServerAvatar(desc){
   saveAvatarChoice('');
   applyTopAvatar(desc);
   try{ if(players&&players[0]) applyPlayerAvatar(players[0],desc); }catch(e){}
+}
+async function probeServerPhoto(tid){
+  if(!tid) return null;
+  try{
+    const r=await fetch(apiBase()+'/api/avatar/'+encodeURIComponent(tid),{cache:'no-store'});
+    if(!r.ok) return null;
+    const ct=r.headers.get('content-type')||'';
+    if(ct.indexOf('image/')!==0) return null;
+    return {kind:'photo',tg_id:String(tid),url:'/api/avatar/'+tid};
+  }catch(e){ return null; }
 }
 async function refreshAvatarFromServerForProfile(){
   try{
@@ -6028,7 +6056,11 @@ document.querySelectorAll('#setTheme button').forEach(b=>b.addEventListener('cli
 /* --- выбор аватарки --- */
 function updateProfUsePhotoBtn(){
   let show=false;
-  try{ const u=tgUserObj(); show=!!((u&&u.id)||/^tg:\d+$/.test(profileKey()||'')); }catch(e){}
+  try{
+    const u=tgUserObj();
+    const hasTg=!!tgInitData();
+    show=!!(hasTg&&((u&&u.id)||/^tg:\d+$/.test(profileKey()||'')));
+  }catch(e){}
   const b=document.getElementById('profUsePhoto'); if(b) b.style.display=show?'block':'none';
 }
 function renderAvatarGrid(){
@@ -7055,7 +7087,7 @@ applyTopAvatar();
 try{ const _tu=tgUserObj(); const _pk0=profileKey(); const _tid0=(_tu&&_tu.id)?String(_tu.id):((_pk0.indexOf('tg:')===0)?_pk0.slice(3):'');
 if(_tid0){
   const _pl0=(_tu&&_tu.photo_url)?{avatar_kind:'photo',photo_url:_tu.photo_url,preserve_existing:true}:{preserve_existing:true};
-  bindAvatarToServer(_pl0).then(av=>{ if(av) syncTopFromServerAvatar(av); else applyTopAvatar(); });
+  bindAvatarToServer(_pl0).then(async av=>{ if(av) syncTopFromServerAvatar(av); else { const pd=await probeServerPhoto(_tid0); if(pd) syncTopFromServerAvatar(pd); else applyTopAvatar(); } });
 } }catch(e){}
 /* адрес сервера — из localStorage mono_api (apiBase), настраивается шестерёнкой в меню */
 
