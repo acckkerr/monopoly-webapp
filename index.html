@@ -3562,15 +3562,17 @@ function applyTopAvatar(desc){
 }
 function syncTopFromServerAvatar(desc){
   if(!desc) return;
-  if(desc.kind==='photo'){ _serverAvatarDesc=desc; try{ updateProfUsePhotoBtn(); }catch(e){} }
   let _choice=''; try{ _choice=loadAvatarChoice(); }catch(e){}
-  if(desc.kind==='emoji'&&desc.emoji){
+  if(desc.kind==='photo'){
+    _serverAvatarDesc=desc; try{ updateProfUsePhotoBtn(); }catch(e){}
+    if(_choice) return; /* явный выбор эмодзи не перебиваем сохранённым фото */
+    saveAvatarChoice('');
+  } else if(desc.kind==='emoji'&&desc.emoji){
     if(desc.explicit){ saveAvatarChoice(desc.emoji); applyTopAvatar(desc); try{ if(players&&players[0]) applyPlayerAvatar(players[0],desc); }catch(e){} }
     else if(_choice){ applyTopAvatar(currentAvatarDesc()); }
     else if(currentAvatarDesc().kind!=='photo'){ applyTopAvatar(desc); }
     return;
   }
-  saveAvatarChoice('');
   applyTopAvatar(desc);
   try{ if(players&&players[0]) applyPlayerAvatar(players[0],desc); }catch(e){}
 }
