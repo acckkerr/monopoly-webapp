@@ -1039,7 +1039,11 @@ class Handler(BaseHTTPRequestHandler):
                 elif action == "banner":
                     prof["banner"] = sanitize_banner(data.get("banner"))
                 elif action == "dice":
-                    prof["dice"] = sanitize_dice(data.get("dice"))
+                    _nd = sanitize_dice(data.get("dice"))
+                    _grants = prof.get("case_grants") or []
+                    if _nd != "dice-01-classic" and _nd not in _grants:
+                        return self.send_json({"error": "dice_locked"}, 403)
+                    prof["dice"] = _nd
                 elif action == "earn":
                     try:
                         amt = int(data.get("amount") or 0)
@@ -1092,9 +1096,12 @@ class Handler(BaseHTTPRequestHandler):
                             prof["matches"] = _matches[-50:]
                 elif action == "case_open":
                     _cases = {
-                        "bronze": (50, [("snow", 20), ("cats", 20), ("sakura", 18), ("sunset", 18), ("ice", 12), ("forest", 12)], 30),
-                        "silver": (150, [("blackhole", 22), ("maple", 22), ("galaxy", 20), ("neon", 18), ("mask", 18)], 75),
-                        "gold": (400, [("gaze", 34), ("jelly", 34), ("royal", 32)], 200),
+                        "bronze": (50, [("snow", 20), ("cats", 20), ("sakura", 18), ("sunset", 18), ("ice", 12), ("forest", 12),
+                                        ("dice-02-oak", 10), ("dice-03-marble", 8), ("dice-04-steel", 6)], 30),
+                        "silver": (150, [("blackhole", 22), ("maple", 22), ("galaxy", 20), ("neon", 18), ("mask", 18),
+                                         ("dice-05-crystal", 10), ("dice-06-imperial", 8), ("dice-07-ruby", 6)], 75),
+                        "gold": (400, [("gaze", 34), ("jelly", 34), ("royal", 32),
+                                       ("dice-08-ice", 8), ("dice-09-holographic", 6), ("dice-10-artifact", 4)], 200),
                     }
                     _cid = str(data.get("caseId") or "")
                     _spec = _cases.get(_cid)
@@ -1108,6 +1115,8 @@ class Handler(BaseHTTPRequestHandler):
                     def _already(_bid):
                         if _bid in (prof.get("case_grants") or []):
                             return True
+                        if _bid.startswith("dice-"):
+                            return False
                         if _bid in ("none", "aurora", "snow", "cats"):
                             return True
                         _pd = int(prof.get("played") or 0); _wn = int(prof.get("wins") or 0); _dl = int(prof.get("deals") or 0)
@@ -1130,7 +1139,11 @@ class Handler(BaseHTTPRequestHandler):
                     _hist = prof.get("case_history") or []
                     _hist.append({"case": _cid, "banner": _pick, "duplicate": _dup, "refund": (_refund if _dup else 0), "ts": _now_inv})
                     prof["case_history"] = _hist[-50:]
-                    _case_prize = {"case": _cid, "banner": _pick, "duplicate": _dup, "refund": (_refund if _dup else 0), "price": _price, "coins": _bal}
+                    _is_dice = _pick.startswith("dice-")
+                    _case_prize = {"case": _cid, "banner": _pick, "kind": ("dice" if _is_dice else "banner"),
+                                   "duplicate": _dup, "refund": (_refund if _dup else 0), "price": _price, "coins": _bal}
+                    if _is_dice:
+                        _case_prize["dice"] = _pick
                 elif action in ("friend_add", "friend_respond", "friend_remove"):
                     def _fl(p, f):
                         v = p.get(f)
