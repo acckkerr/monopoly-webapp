@@ -3238,7 +3238,7 @@
         </div>
         <div class="stats-rank" id="statsRank"></div>
         <h4 class="prof-subhead">История матчей</h4>
-        <div class="stats-note">Учитываются онлайн-матчи в комнатах длиннее 30 секунд. Игры с ботами и незавершённые партии не считаются.</div>
+        <div class="stats-note">Учитываются онлайн-матчи в комнатах и локальные партии (боты/hotseat) длиннее 30 секунд.</div>
         <div id="statsHistory"></div>
         <button type="button" class="cbtn grey" id="statsMore" style="display:none;margin-top:10px">Показать ещё</button>
       </div>
@@ -3820,6 +3820,20 @@ function recordProfileFinish(won){
   const g='finish:'+gid; if(NET._profFinishGame===g) return; NET._profFinishGame=g;
   const dur=Math.max(0,Math.min(86400,Math.round((Date.now()-gid)/1000)));
   apiPost('/api/profile',{key:profileKey(),action:'finish',gameId:String(gid),won:!!won,duration:dur}).then(r=>{ if(r&&r.ok) applyProfileResp(r); }).catch(()=>{});
+}
+function reportLocalMatch(winner){
+  try{
+    if(NET.mode!=='local'||!state.started||!state.startedAt) return;
+    const me=players[0]; if(!me) return;
+    const dur=Math.max(0,Math.round((Date.now()-state.startedAt)/1000));
+    if(dur<30) return;
+    let owned=0; try{ owned=BOARD.filter(t=>t.type==='street'&&ownsTile(me,t)).length; }catch(e){}
+    apiPost('/api/profile',{key:profileKey(),action:'match_report',name:me.name,
+      started:state.startedAt,duration:dur,mode:state.mode,
+      won:!!(winner&&winner.id===me.id),winner:winner?winner.name:'',
+      balance:Math.round(me.balance),props:owned,earned:Math.round(me.earned||0),turns:me.turns||0,acc:me.acc||null
+    }).then(r=>{ if(r&&r.ok) statsData=null; }).catch(()=>{});
+  }catch(e){}
 }
 /* Общий заработок: суммарный прирост собственного баланса за игру (дельты рендеров/снапшотов) */
 let ownPrevBalance=null, ownGameId=null, pendingEarn=0, earnSyncBusy=false;
@@ -5349,6 +5363,7 @@ async function winGameTeam(winTeam){
 }
 async function winGame(winner){
   if(state.over) return; state.over=true;
+  try{ reportLocalMatch(winner); }catch(e){}
   const tr=computeClassicResult(winner);
   state.classicResult=tr;
   NET.winnerName=winner?winner.name:null; scheduleBroadcast(true);
@@ -6440,10 +6455,12 @@ function statMatchRow(m){
   const dur=m.duration?fmtDurSec(m.duration):'';
   return '<button type="button" class="stat-match" data-mid="'+escapeHtml(String(m.id||''))+'">'
     +'<span class="stat-match-res '+m.result+'">'+res+'</span>'
-    +'<span class="stat-match-main"><b>'+(m.mode==='team'?'2 на 2':'Классический')+'</b><small>'+escapeHtml(when)+(dur?' · '+dur:'')+'</small></span>'
+    +'<span class="stat-match-main"><b>'+escMatchMode(m.mode)+'</b><small>'+escapeHtml(when)+(dur?' · '+dur:'')+'</small></span>'
     +'<span class="stat-match-side"><b>'+fmtEarn(m.balance||0)+'</b><small>'+(m.props||0)+' полей</small></span>'
     +'</button>';
 }
+const MATCH_MODE_LABEL={classic:'Классический',team:'2 на 2',bots:'С ботами',hotseat:'На телефоне',local:'Локальный'};
+function escMatchMode(m){ return MATCH_MODE_LABEL[m]||'Классический'; }
 function openMatchDetail(mid){
   const box=$('statsHistory'); if(!box) return;
   const btn=box.querySelector('[data-mid="'+mid+'"]'); if(!btn) return;
@@ -6457,7 +6474,7 @@ function openMatchDetail(mid){
     showInfo('Матч · '+res,
       '<div class="match-detail">'
       +'<div class="md-line"><span>Дата</span><b>'+escapeHtml(when)+'</b></div>'
-      +'<div class="md-line"><span>Режим</span><b>'+(m.mode==='team'?'2 на 2':'Классический')+'</b></div>'
+      +'<div class="md-line"><span>Режим</span><b>'+escMatchMode(m.mode)+'</b></div>'
       +'<div class="md-line"><span>Длительность</span><b>'+(m.duration?fmtDurSec(m.duration):'—')+'</b></div>'
       +'<div class="md-line"><span>Баланс на финише</span><b>'+fmtEarn(m.balance||0)+'</b></div>'
       +'<div class="md-line"><span>Недвижимость</span><b>'+(m.props||0)+' · 🏠 '+(m.houses||0)+' · 🏨 '+(m.hotels||0)+'</b></div>'

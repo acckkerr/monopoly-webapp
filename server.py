@@ -529,6 +529,53 @@ def record_room_match(room, state):
     return match
 
 
+LOCAL_MODES = ("bots", "hotseat", "local", "classic", "team")
+
+
+def record_client_match(key, data):
+    """Матч, сыгранный локально (боты/hotseat): клиент присылает отчёт, сервер помечает его непроверенным."""
+    started_raw = _num(data.get("started"))
+    started = int(started_raw / 1000) if started_raw > 10 ** 12 else int(started_raw)
+    duration = max(0, min(86400, _num(data.get("duration"))))
+    if started <= 0 or duration < 30:
+        return {"error": "bad_match"}, 400
+    mode = str(data.get("mode") or "bots")
+    if mode not in LOCAL_MODES:
+        mode = "bots"
+    mid = "local:%s:%s" % (key, started)
+    with profiles_lock:
+        prof = profiles.get(key)
+        if prof is None:
+            return {"error": "not_found"}, 404
+        name = str(prof.get("name") or data.get("name") or "Игрок")[:24]
+    entry = {"pkey": key, "seat": 0, "name": name, "team": None,
+             "won": bool(data.get("won")), "draw": bool(data.get("draw")),
+             "balance": _num(data.get("balance")), "turns": _num(data.get("turns")),
+             "earned": _num(data.get("earned")),
+             "acc": data.get("acc") if isinstance(data.get("acc"), dict) else {},
+             "props": _num(data.get("props")), "houses": 0, "hotels": 0, "mate": ""}
+    match = {"id": mid, "code": "local", "mode": mode, "started": started, "ended": started + duration,
+             "duration": duration, "winnerTeam": None, "winner": str(data.get("winner") or "")[:24],
+             "players": [entry], "verified": False}
+    with matches_lock:
+        if mid in matches:
+            return {"ok": True, "dup": True, "id": mid}, 200
+        matches[mid] = match  # резерв против одновременного двойного отчёта
+    try:
+        with profiles_lock:
+            prof = profiles.get(key)
+            if prof is not None:
+                apply_match_to_profile(prof, match, entry)
+                save_profiles()
+        with matches_lock:
+            save_matches()
+    except Exception:
+        with matches_lock:
+            matches.pop(mid, None)
+        raise
+    return {"ok": True, "id": mid}, 200
+
+
 def stats_summary(prof):
     st = ensure_stats(prof)
     keys = ("games", "wins", "losses", "draws", "duration", "earned", "spent", "streak", "best_streak",
@@ -1758,6 +1805,9 @@ class Handler(BaseHTTPRequestHandler):
                 _auth_err = _check_profile_auth(data, key)
                 if _auth_err:
                     return self.send_json({"error": _auth_err}, 401)
+            if action == "match_report":
+                _res, _status = record_client_match(key, data)
+                return self.send_json(_res, _status)
             with profiles_lock:
                 prof = profiles.get(key) or {"name": "", "played": 0, "wins": 0, "played_games": [], "win_games": [],
                                               "banner": "none", "dice": "dice-01-classic", "earnings": 0, "bankruptcies": 0, "bankrupt_games": [],
