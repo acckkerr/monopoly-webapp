@@ -2598,6 +2598,77 @@
   @keyframes caseDiceFloat{ 0%,100%{ transform:translateY(0) rotate(-2deg) } 50%{ transform:translateY(-7px) rotate(2deg) } }
   .item-banner-big.dice .item-banner-img{ object-fit:contain; padding:10px; }
 
+  /* ---------- Командный режим 2 на 2 ---------- */
+  .team-0{ --tc:#3b82f6; --tcg:rgba(59,130,246,.38); }
+  .team-1{ --tc:#ef4444; --tcg:rgba(239,68,68,.38); }
+  .team-bar{ display:flex; flex-direction:column; gap:6px; margin:0 0 8px; }
+  .team-chip{
+    display:flex; align-items:center; gap:8px; padding:7px 9px; border-radius:12px;
+    border:1px solid rgba(255,255,255,.10);
+    background:linear-gradient(160deg,rgba(16,40,34,.92),rgba(5,18,15,.94));
+    position:relative; overflow:hidden; transition:box-shadow .3s,border-color .3s;
+  }
+  .team-chip::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--tc); }
+  .team-chip.active{ border-color:var(--tc); box-shadow:0 0 18px var(--tcg), inset 0 0 0 1px var(--tc); }
+  .team-chip.mine{ background:linear-gradient(160deg,rgba(20,48,40,.95),rgba(6,22,18,.96)); }
+  .team-dot{ width:8px; height:8px; border-radius:50%; background:var(--tc); box-shadow:0 0 10px var(--tcg); flex:0 0 auto; }
+  .team-info{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+  .team-info b{ font-size:11px; letter-spacing:.3px; color:#f1e8cf; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .team-info b em{ font-style:normal; font-size:9px; color:var(--tc); }
+  .team-members{ display:flex; gap:3px; }
+  .tm-ava{ font-size:11px; line-height:1; opacity:.8; }
+  .tm-ava.cur{ opacity:1; filter:drop-shadow(0 0 4px var(--tcg)); }
+  .tm-ava.dead{ opacity:.3; filter:grayscale(1); }
+  .team-cash{ font-size:11.5px; font-weight:900; color:#ffe7b0; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .team-order{ display:flex; gap:4px; justify-content:center; margin-top:2px; }
+  .to-dot{ width:16px; height:16px; border-radius:50%; font-size:8px; display:flex; align-items:center; justify-content:center; border:1px solid rgba(255,255,255,.16); color:#cfd8d3; }
+  .to-dot.team-0{ background:rgba(59,130,246,.16); border-color:rgba(59,130,246,.5); }
+  .to-dot.team-1{ background:rgba(239,68,68,.16); border-color:rgba(239,68,68,.5); }
+  .to-dot.cur{ transform:scale(1.18); box-shadow:0 0 10px rgba(255,231,176,.6); border-color:#ffe7b0; color:#ffe7b0; }
+  .to-dot.dead{ opacity:.3; }
+  .pcard.team-0{ box-shadow:inset 3px 0 0 #3b82f6; }
+  .pcard.team-1{ box-shadow:inset 3px 0 0 #ef4444; }
+  .pteam{ display:inline-block; font-size:8.5px; font-weight:900; letter-spacing:.3px; padding:1px 5px; border-radius:99px; margin-left:4px; background:var(--tcg); color:#fff; vertical-align:1px; }
+  .pteam.ally{ background:rgba(89,225,189,.18); color:#59e1bd; border:1px solid rgba(89,225,189,.35); }
+  #teamResultModal{
+    background:radial-gradient(700px 420px at 50% 10%, rgba(246,205,125,.10), transparent 60%), rgba(2,8,6,.88);
+    backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+  }
+  .team-result-box{
+    width:min(720px,94vw); max-height:calc(100dvh - 28px); overflow-y:auto; border-radius:26px; padding:22px;
+    border:1px solid rgba(246,205,125,.3);
+    background:radial-gradient(520px 280px at 50% 0%, rgba(246,205,125,.10), transparent 66%), linear-gradient(160deg, rgba(12,40,33,.99), rgba(3,14,12,.995));
+    box-shadow:0 34px 90px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.07);
+    animation:caseResultIn .6s cubic-bezier(.2,1.15,.3,1) both;
+  }
+  .tr-head{ text-align:center; position:relative; padding:6px 0 14px; }
+  .tr-cup{ font-size:46px; line-height:1; filter:drop-shadow(0 0 18px rgba(246,205,125,.8)); animation:caseDiceFloat 3s ease-in-out infinite; }
+  .tr-kicker{ font-size:10px; letter-spacing:2.6px; font-weight:900; color:#f6cd7d; margin-top:6px; }
+  .tr-head h2{ margin:4px 0 2px; font-size:26px; color:#fff5dc; text-shadow:0 0 26px var(--tc); }
+  .tr-sub{ color:#9db5ab; font-size:12px; }
+  .tr-teams{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:8px; }
+  .tr-team{ position:relative; border-radius:18px; padding:12px; border:1px solid rgba(255,255,255,.09); background:linear-gradient(170deg,rgba(14,42,35,.85),rgba(4,16,13,.92)); overflow:hidden; }
+  .tr-team::before{ content:''; position:absolute; inset:0; pointer-events:none; background:radial-gradient(220px 120px at 50% 0%, var(--tc), transparent 70%); opacity:.16; }
+  .tr-team.win{ border-color:var(--tc); box-shadow:0 0 28px var(--tc), inset 0 1px 0 rgba(255,255,255,.08); }
+  .tr-team.lose{ opacity:.82; }
+  .tr-team-head{ display:flex; align-items:center; gap:7px; font-size:13px; color:#f4ecd8; position:relative; }
+  .tr-dot{ width:9px; height:9px; border-radius:50%; background:var(--tc); box-shadow:0 0 10px var(--tc); }
+  .tr-tag{ margin-left:auto; font-size:8.5px; font-weight:900; letter-spacing:.6px; padding:3px 7px; border-radius:99px; background:rgba(255,255,255,.06); border:1px solid var(--tc); color:var(--tc); }
+  .tr-metrics{ position:relative; display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:10px 0; }
+  .tr-metric{ background:rgba(0,0,0,.25); border:1px solid rgba(255,255,255,.06); border-radius:10px; padding:6px 4px; text-align:center; }
+  .tr-metric b{ display:block; font-size:13px; color:#ffe7b0; }
+  .tr-metric span{ display:block; font-size:8.5px; color:#8fa79b; margin-top:1px; line-height:1.2; }
+  .tr-players{ position:relative; display:flex; flex-direction:column; gap:5px; }
+  .tr-player{ display:flex; align-items:center; gap:7px; background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.05); border-radius:10px; padding:5px 7px; }
+  .tr-pava{ font-size:15px; }
+  .tr-pinfo{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  .tr-pinfo b{ font-size:11px; color:#eef6f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tr-pinfo span{ font-size:8.5px; color:#8fa79b; }
+  .tr-pout{ font-size:8.5px; color:#ff9aa5; font-weight:800; }
+  .tr-again{ display:block; width:100%; margin-top:14px; border:none; border-radius:14px; padding:14px; font-family:inherit; font-size:15px; font-weight:900; letter-spacing:.5px; color:#241503; background:linear-gradient(135deg,#ffe9b3,#f4ca77 45%,#cf9743); box-shadow:0 14px 30px rgba(207,151,67,.25), inset 0 1px 0 rgba(255,255,255,.65); cursor:pointer; }
+  .tr-again:hover{ filter:brightness(1.06); }
+  @media (max-width:640px){ .tr-teams{ grid-template-columns:1fr; } .team-result-box{ padding:16px 12px; } }
+
   @media (max-width:760px){
     #profPaneCases .prof-section{ padding:18px 14px 20px; border-radius:20px; }
     #profPaneCases .case-grid{ grid-template-columns:1fr; gap:14px; }
@@ -2678,7 +2749,7 @@
           <button type="button" class="mode-card sel" data-mode="bots"><span class="mi" style="color:#c4b5fd"><svg viewBox="0 0 48 48"><line x1="24" y1="6" x2="24" y2="13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="5" r="2.6" fill="currentColor"/><rect x="7" y="13" width="34" height="27" rx="9" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="23" width="5" height="9" rx="2" fill="currentColor"/><rect x="39" y="23" width="5" height="9" rx="2" fill="currentColor"/><circle cx="17" cy="25" r="2.8" fill="#2ee6c8"/><circle cx="31" cy="25" r="2.8" fill="#2ee6c8"/><path d="M18 33h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>С ботами</button>
           <button type="button" class="mode-card" data-mode="hotseat"><span class="mi" style="color:#38bdf8"><svg viewBox="0 0 48 48"><rect x="14" y="5" width="20" height="38" rx="4" fill="rgba(56,189,248,.14)" stroke="currentColor" stroke-width="3"/><rect x="18" y="11" width="12" height="20" rx="2" fill="currentColor" opacity=".65"/><circle cx="24" cy="37" r="2.4" fill="currentColor"/></svg></span>На одном телефоне</button>
           <button type="button" class="mode-card" data-mode="online"><span class="mi" style="color:#38bdf8"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="rgba(56,189,248,.12)" stroke="currentColor" stroke-width="3"/><ellipse cx="24" cy="24" rx="8" ry="17" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 18h32M8 30h32" stroke="currentColor" stroke-width="2.4" fill="none"/></svg></span>Онлайн</button>
-          <button type="button" class="mode-card" data-mode="team" disabled><span class="mbadge">В РАЗРАБОТКЕ</span><span class="mi"><svg viewBox="0 0 48 48"><circle cx="15" cy="17" r="6" fill="#38bdf8"/><path d="M4 40c1-8 5.5-12 11-12s10 4 11 12z" fill="#38bdf8"/><circle cx="34" cy="17" r="6" fill="#f472b6"/><path d="M23 40c1-8 5.5-12 11-12s10 4 11 12z" fill="#f472b6"/></svg></span>2 на 2</button>
+          <button type="button" class="mode-card" data-mode="team"><span class="mi"><svg viewBox="0 0 48 48"><circle cx="15" cy="17" r="6" fill="#38bdf8"/><path d="M4 40c1-8 5.5-12 11-12s10 4 11 12z" fill="#38bdf8"/><circle cx="34" cy="17" r="6" fill="#f472b6"/><path d="M23 40c1-8 5.5-12 11-12s10 4 11 12z" fill="#f472b6"/></svg></span>2 на 2</button>
         </div>
         <label class="menu-label">Количество игроков</label>
         <div class="seg" id="lbCount">
@@ -2730,7 +2801,7 @@
     <label class="menu-label">Режим игры</label>
     <div class="seg" id="crMode">
       <button type="button" data-m="online" class="sel">Обычный</button>
-      <button type="button" data-m="team" disabled>2 на 2</button>
+      <button type="button" data-m="team">2 на 2</button>
       <button type="button" data-m="bots">С ботами</button>
     </div>
     <label class="menu-label">Количество игроков</label>
@@ -2978,6 +3049,10 @@
     </div>
     <div class="case-result-confetti" id="caseResultConfetti"></div>
   </div>
+</div>
+
+<div class="modal-ov" id="teamResultModal" style="z-index:170">
+  <div class="team-result-box" id="teamResultBody"></div>
 </div>
 
 <div class="modal-ov" id="bannerAllModal" style="z-index:155">
@@ -3490,6 +3565,7 @@ async function apiPost(path,body){
 async function apiGet(path){ const r=await fetch(apiBase()+path,{headers:{'ngrok-skip-browser-warning':'1'}}); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
 async function sendIntent(intent){
   if(NET.mode!=='guest'||!NET.code) return;
+  if(!intent.intentId) intent.intentId='i'+String(NET.seat||0)+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
   for(let k=0;k<10;k++){
     try{
       const r=await apiPost('/api/intent',{code:NET.code,seat:NET.seat,intent:intent});
@@ -3546,7 +3622,7 @@ function snapshotState(){
   }
   return {
     phase:'playing',
-    players:players.map(p=>({id:p.id,name:p.name,color:p.color,avatar:p.avatar,avatarUrl:p.avatarUrl||'',avatarFbUrl:p.avatarFbUrl||'',banner:p.banner||'none',dice:p.dice||'dice-01-classic',ping:(p._ping!=null?p._ping:null),isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
+    players:players.map(p=>({id:p.id,name:p.name,color:p.color,team:p.team,turns:p.turns||0,earned:p.earned||0,avatar:p.avatar,avatarUrl:p.avatarUrl||'',avatarFbUrl:p.avatarFbUrl||'',banner:p.banner||'none',dice:p.dice||'dice-01-classic',ping:(p._ping!=null?p._ping:null),isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
     board:BOARD.map(t=>({owner:t.owner,buildings:t.buildings,mortgaged:t.mortgaged,mortRound:(t.mortRound!=null?t.mortRound:null)})),
     current:state.current, round:state.round, pot:state.pot, over:state.over, builtTurn:!!state.builtThisTurn,
     builtStreetIdx:(state.builtStreetIdx!=null?state.builtStreetIdx:-1), builtGroup:state.builtGroup||null, buildRec:state.buildRec||{}, startedAt:state.startedAt||null,
@@ -3555,7 +3631,9 @@ function snapshotState(){
     turnSeat:(state.turnDeadlineSeat!=null?state.turnDeadlineSeat:null),
     log:NET.hostLog||[], pending:pend, lastDice:NET.lastDice||null, achEvents:NET.achEvents||[], winnerName:NET.winnerName||null,
     surrenderMsg:NET.surrenderMsg||null,
-    seats:NET.seats||[], count:(NET.seats||[]).length
+    seats:NET.seats||[], count:(NET.seats||[]).length,
+    teamMode:!!state.teamMode, teamOrder:state.turnOrder||null,
+    teamResult:state.teamResult||null, winnerTeam:(state.winnerTeam!=null?state.winnerTeam:null)
   };
 }
 function roomModeLabel(m){ return m==='team'?'2 на 2':(m==='bots'?'С ботами':'Обычная игра'); }
@@ -3574,11 +3652,11 @@ function applyWaiting(st){
     const _sig=st.seats.map(s=>[s.seat,s.pid||'',s.pkey||'',s.name||'',s.banner||'',s.dice||'',NET.seat,(st.mode||NET.roomMode)||'',JSON.stringify(s.avatar||'')].join(':')).join('|');
     if(list._waitSig!==_sig){
       list._waitSig=_sig;
-      list.innerHTML=st.seats.map(s=>{ let _bs=''; try{ if(s.banner&&s.banner!=='none'&&typeof BANNERS!=='undefined'){ const _b=BANNERS.find(x=>x.id===s.banner); if(_b){ if(_b.video){ _bs='<span class="waitbanner" title="Баннер игрока"><video class="waitbanner-video" src="'+_b.video+'" poster="'+(_b.poster||'')+'" autoplay muted loop playsinline preload="auto"></video><span class="waitbanner-shade"></span></span>'; } else { _bs='<span class="waitbanner" title="Баннер игрока" style="background:linear-gradient(rgba(4,10,16,.55),rgba(4,10,16,.55)),'+bannerBgCss(_b)+'"></span>'; } } } }catch(e){} return '<div class="prow'+(_bs?' hasbanner':'')+'" data-pkey="'+escapeHtml(s.pkey||'')+'">'+_bs+'<span class="waitava" style="background:'+PLAYER_COLORS[s.seat%5]+'">'+seatAvatarInner(s,PLAYER_AVATARS[s.seat%5])+'</span><span class="pn">'+escapeHtml(s.name)+(s.seat===0?' 👑':'')+(s.seat===NET.seat?' (вы)':'')+((st.mode||NET.roomMode)==='team'?(s.seat<2?' · команда 1':' · команда 2'):'')+'</span>'+(s.pkey?'<button type="button" class="friend-btn prof-view-btn" data-pkey="'+escapeHtml(s.pkey)+'">Профиль</button>':'')+'</div>'; }).join('');
+      list.innerHTML=st.seats.map(s=>{ let _bs=''; try{ if(s.banner&&s.banner!=='none'&&typeof BANNERS!=='undefined'){ const _b=BANNERS.find(x=>x.id===s.banner); if(_b){ if(_b.video){ _bs='<span class="waitbanner" title="Баннер игрока"><video class="waitbanner-video" src="'+_b.video+'" poster="'+(_b.poster||'')+'" autoplay muted loop playsinline preload="auto"></video><span class="waitbanner-shade"></span></span>'; } else { _bs='<span class="waitbanner" title="Баннер игрока" style="background:linear-gradient(rgba(4,10,16,.55),rgba(4,10,16,.55)),'+bannerBgCss(_b)+'"></span>'; } } } }catch(e){} return '<div class="prow'+(_bs?' hasbanner':'')+'" data-pkey="'+escapeHtml(s.pkey||'')+'">'+_bs+'<span class="waitava" style="background:'+PLAYER_COLORS[s.seat%5]+'">'+seatAvatarInner(s,PLAYER_AVATARS[s.seat%5])+'</span><span class="pn">'+escapeHtml(s.name)+(s.seat===0?' 👑':'')+(s.seat===NET.seat?' (вы)':'')+((st.mode||NET.roomMode)==='team'?(' · <span style="color:'+(s.seat<2?'#3b82f6':'#ef4444')+';font-weight:800">'+(s.seat<2?'Синяя команда':'Красная команда')+'</span>'):'')+'</span>'+(s.pkey?'<button type="button" class="friend-btn prof-view-btn" data-pkey="'+escapeHtml(s.pkey)+'">Профиль</button>':'')+'</div>'; }).join('');
     }
   }
   const full=st.seats.length>=(st.count||st.seats.length);
-  const canStart=NET.mode==='host'&&(full||(st.mode||NET.roomMode)==='bots');
+  const canStart=NET.mode==='host'&&(full||(st.mode||NET.roomMode)==='bots'||((st.mode||NET.roomMode)==='team'&&st.seats.length>=1));
   const ws=$('waitStatus');
   if(ws) ws.textContent=st.phase==='playing'?'Игра начинается…':('Игроков: '+st.seats.length+' / '+st.count+(NET.mode==='host'?(canStart?(full?' — можно начинать!':' — можно начинать: пустые места займут боты'):' — ждём остальных…'):' — ждём начала игры…'));
   const wb=$('waitStart'); if(wb) wb.disabled=!canStart;
@@ -3719,6 +3797,9 @@ function applySnapshot(st){
     return np;
   });
   if(st.seats) NET.seats=st.seats;
+  state.teamMode=!!st.teamMode;
+  state.turnOrder=st.teamOrder||null;
+  if(state.teamMode) setupTeamEconomy(players,false);
   st.board.forEach((b,i)=>{ BOARD[i].owner=b.owner; BOARD[i].buildings=b.buildings; BOARD[i].mortgaged=b.mortgaged; BOARD[i].mortRound=(b.mortRound!=null?b.mortRound:null); });
   state.current=st.current; state.round=st.round; state.pot=st.pot; state.over=st.over; state.builtThisTurn=!!st.builtTurn;
   state.builtStreetIdx=(st.builtStreetIdx!=null?st.builtStreetIdx:-1); state.builtGroup=st.builtGroup||null; state.buildRec=st.buildRec||{}; if(st.startedAt) state.startedAt=st.startedAt;
@@ -3748,9 +3829,12 @@ function applySnapshot(st){
   }
   if(st.over&&!NET._overShown){
     NET._overShown=true;
-    recordProfileWin(st.startedAt,!!(players[NET.seat]&&st.winnerName&&players[NET.seat].name===st.winnerName));
-    recordProfileFinish(!!(players[NET.seat]&&st.winnerName&&players[NET.seat].name===st.winnerName));
-    showInfo('🏆 Игра окончена','Победитель — <b>'+escapeHtml(st.winnerName||'')+'</b>!','Новая игра').then(()=>location.reload());
+    const _myP=players[NET.seat];
+    const _won=st.teamMode?!!(_myP&&st.winnerTeam!=null&&_myP.team===st.winnerTeam):!!(_myP&&st.winnerName&&_myP.name===st.winnerName);
+    recordProfileWin(st.startedAt,_won);
+    recordProfileFinish(_won);
+    if(st.teamMode&&st.teamResult) showTeamResults(st.teamResult);
+    else showInfo('🏆 Игра окончена','Победитель — <b>'+escapeHtml(st.winnerName||'')+'</b>!','Новая игра').then(()=>location.reload());
   }
 }
 function startOnlineHostGame(seats,totalCount,roomMode){
@@ -3764,6 +3848,15 @@ function startOnlineHostGame(seats,totalCount,roomMode){
     if(s){ const p=makePlayer(i,s.name,false); p._remote=(i!==0); p.pkey=s.pkey||''; p.banner=s.banner||'none'; p.dice=diceSkinById(s.dice).id; applyPlayerAvatar(p,s.avatar); players.push(p); }
     else { const p=makePlayer(i,botNames[botIdx++%botNames.length],true); p._remote=false; players.push(p); }
   }
+  const _isTeam=(roomMode==='team')||(NET.roomMode==='team');
+  state.teamMode=_isTeam;
+  state.turnOrder=_isTeam?[0,2,1,3].filter(i=>i<players.length):null;
+  state.teamEarned=[0,0]; state.teamResult=null; state.winnerTeam=null;
+  if(_isTeam){
+    /* Команда 1 — места 0 и 1, команда 2 — места 2 и 3; ходят по очереди A1→B1→A2→B2 */
+    players.forEach(p=>{ p.team=p.id<2?0:1; });
+    setupTeamEconomy(players,true);
+  }
   BOARD.forEach(t=>{ t.owner=null; t.buildings=0; t.mortgaged=false; });
   state.current=0; state.round=1; state.pot=1000; state.over=false; state.started=true;
   state.startedAt=Date.now(); state.buildRec={}; state.builtThisTurn=false; state.builtStreetIdx=-1; state.builtGroup=null;
@@ -3774,8 +3867,13 @@ function startOnlineHostGame(seats,totalCount,roomMode){
   $('waiting').style.display='none'; $('lobby').style.display='none';
   $('log').innerHTML=''; NET.hostLog=[];
   renderAllTiles(); renderPlayers(); renderTokens(false);
-  addLog('🎉 Онлайн-игра началась! Стартовый капитал каждого — '+money(START_BALANCE)+'.');
-  addLog('Первым ходит <b style="color:'+players[0].color+'">'+escapeHtml(players[0].name)+'</b>. Удачи! 🍀');
+  if(_isTeam){
+    addLog('🤝 Командный режим 2 на 2! Общая казна каждой команды — '+money(START_BALANCE*2)+'. Недвижимость и деньги у союзников общие.');
+    addLog('Порядок ходов: <b style="color:'+TEAM_COLORS[0]+'">'+escapeHtml(players[0]?players[0].name:'')+'</b> → <b style="color:'+TEAM_COLORS[1]+'">'+escapeHtml(players[1]?players[1].name:'')+'</b> → <b style="color:'+TEAM_COLORS[0]+'">'+escapeHtml(players[2]?players[2].name:'')+'</b> → <b style="color:'+TEAM_COLORS[1]+'">'+escapeHtml(players[3]?players[3].name:'')+'</b>.');
+  } else {
+    addLog('🎉 Онлайн-игра началась! Стартовый капитал каждого — '+money(START_BALANCE)+'.');
+    addLog('Первым ходит <b style="color:'+players[0].color+'">'+escapeHtml(players[0].name)+'</b>. Удачи! 🍀');
+  }
   scheduleBroadcast(true);
   setInterval(()=>{ if(NET.pendingDecision) scheduleBroadcast(true); },15000);
   setTimeout(()=>doTurn(),1300);
@@ -3981,14 +4079,14 @@ const TILE_IMGS={
 39:'https://cdn.simpleicons.org/nokia'
 };
 function groupTiles(g){ const out=[]; BOARD.forEach((t,i)=>{ if(t.group===g) out.push(i); }); return out; }
-function ownsAllGroup(p,g){ return groupTiles(g).every(i=>BOARD[i].owner===p.id); }
+function ownsAllGroup(p,g){ return groupTiles(g).every(i=>ownsTile(p,BOARD[i])); }
 function round50(n){ return Math.round(n/50)*50; }
 const CUSTOM_RENT={1:{base:20,br:[100,300,900,1600],hotel:2500},3:{base:40,br:[200,600,1800,3200],hotel:4500}};
 function diceRent(i,diceSum){
   const t=BOARD[i]; if(t.type!=='street'||t.mortgaged||t.owner===null) return 0;
   const base=Math.round(t.price*0.08); const owner=players[t.owner];
   if(GROUPS[t.group].noBuild){
-    const n=groupTiles(t.group).filter(x=>BOARD[x].owner===t.owner).length;
+    const n=groupTiles(t.group).filter(x=>sameOwner(BOARD[x].owner,t.owner)).length;
     if(t.group==='red') return [0,250,500,1000,2000][Math.min(4,n)]||0;
     if(t.group==='games'){ const ds=diceSum||state.lastRollSum||0; return ds*(n>=2?250:100); }
     return base*Math.pow(2,Math.max(0,n-1));
@@ -4013,13 +4111,73 @@ const PLAYER_AVATARS=['🦊','🐼','🦉','🐸','🐯'];
 const BOT_NAMES=['Lashyn','Матвей','Esteban','Johnson'];
 let players=[];
 function makePlayer(id,name,isBot){
-  return {id,name,color:PLAYER_COLORS[id%PLAYER_COLORS.length],avatar:PLAYER_AVATARS[id%PLAYER_AVATARS.length],avatarUrl:'',avatarFbUrl:'',banner:'none',dice:'dice-01-classic',isBot,
+  return {id,name,color:PLAYER_COLORS[id%PLAYER_COLORS.length],avatar:PLAYER_AVATARS[id%PLAYER_AVATARS.length],avatarUrl:'',avatarFbUrl:'',banner:'none',dice:'dice-01-classic',isBot,team:null,turns:0,earned:0,
     balance:15000,pos:0,alive:true,inJail:false,jailAttempts:0,jailCards:0,props:0};
 }
-function ownedBy(p){ const out=[]; BOARD.forEach((t,i)=>{ if(t.type==='street'&&t.owner===p.id) out.push(i); }); return out; }
+function ownedBy(p){ const out=[]; BOARD.forEach((t,i)=>{ if(t.type==='street'&&ownsTile(p,t)) out.push(i); }); return out; }
+
+/* ================= Командный режим 2 на 2 ================= */
+const TEAM_COLORS=['#3b82f6','#ef4444'];
+const TEAM_NAMES=['Синяя команда','Красная команда'];
+function teamOf(p){ return (p&&p.team!=null)?p.team:null; }
+function teamMembers(t){ return players.filter(p=>p.team===t); }
+function teamOfTurn(seat){ const p=players[seat]; return p?p.team:null; }
+/* Два id считаются одним владельцем, если это союзники по команде. */
+function sameOwner(aId,bId){
+  if(aId===bId) return true;
+  if(!state.teamMode||aId==null||bId==null) return false;
+  const a=players[aId], b=players[bId];
+  return !!(a&&b&&a.team!=null&&a.team===b.team);
+}
+function ownsTile(p,t){ return !!(p&&t&&t.owner!=null&&sameOwner(t.owner,p.id)); }
+function ownerOfTile(t){ return (t&&t.owner!=null)?players[t.owner]:null; }
+/* Общая казна: баланс второго союзника читает/пишет баланс первого. */
+function setupTeamEconomy(list,pool){
+  if(!state.teamMode) return;
+  [0,1].forEach(tm=>{
+    const mem=(list||players).filter(p=>p.team===tm);
+    if(!mem.length) return;
+    const base=mem[0];
+    if(pool){ let sum=0; mem.forEach(p=>{ sum+=Number(p.balance)||0; }); base.balance=sum; }
+    mem.slice(1).forEach(p=>{
+      if(p._sharedWith===base) return;
+      Object.defineProperty(p,'balance',{
+        get(){ return base.balance; },
+        set(v){ base.balance=v; },
+        configurable:true, enumerable:true
+      });
+      p._sharedWith=base;
+    });
+  });
+}
+function teamEarn(p,amount){
+  if(!state.teamMode||!p) return;
+  const t=teamOf(p); const v=Math.round(Number(amount)||0);
+  if(t!=null&&v>0) state.teamEarned[t]=(state.teamEarned[t]||0)+v;
+}
+function teamBarHtml(){
+  if(!state.teamMode) return '';
+  const cur=players[state.current];
+  const myTeam=(NET.mode==='guest'&&players[NET.seat])?players[NET.seat].team:(players[0]?players[0].team:null);
+  const rows=[0,1].map(tm=>{
+    const mem=teamMembers(tm); const cash=mem.length?mem[0].balance:0;
+    const active=cur&&cur.team===tm&&!state.over;
+    return '<div class="team-chip team-'+tm+(active?' active':'')+(myTeam===tm?' mine':'')+'">'
+      +'<span class="team-dot"></span>'
+      +'<span class="team-info"><b>'+TEAM_NAMES[tm]+(myTeam===tm?' <em>вы</em>':'')+'</b>'
+      +'<span class="team-members">'+mem.map(p=>'<span class="tm-ava'+(p===cur?' cur':'')+(p.alive?'':' dead')+'" title="'+escapeHtml(p.name)+'">'+escapeHtml(p.avatar||'?')+'</span>').join('')+'</span></span>'
+      +'<span class="team-cash">'+money(cash)+'</span>'
+      +'</div>';
+  }).join('');
+  const order=(state.turnOrder||[]).map(id=>{
+    const p=players[id]; if(!p) return '';
+    return '<span class="to-dot team-'+p.team+(id===state.current?' cur':'')+(p.alive?'':' dead')+'" title="'+escapeHtml(p.name)+'">'+(p.id+1)+'</span>';
+  }).join('');
+  return '<div class="team-bar">'+rows+'<div class="team-order">'+order+'</div></div>';
+}
 
 /* ================= Состояние ================= */
-const state={current:0,round:1,pot:1000,over:false,started:false,mode:'bots',startedAt:null,builtThisTurn:false,builtStreetIdx:-1,builtGroup:null,buildRec:{}};
+const state={current:0,round:1,pot:1000,over:false,started:false,mode:'bots',startedAt:null,builtThisTurn:false,builtStreetIdx:-1,builtGroup:null,buildRec:{},teamMode:false,turnOrder:null,teamEarned:[0,0],teamResult:null,winnerTeam:null};
 const START_BALANCE=15000, PASS_START=2000, START_STOP_BONUS=1000, GAME_TIME_LIMIT_MS=20*60*1000, JAIL_FEE=500;
 function lapPayoutActive(){ return !state.startedAt || (Date.now()-state.startedAt)<GAME_TIME_LIMIT_MS; }
 
@@ -4077,10 +4235,10 @@ function renderTile(i){
   if(stripEl&&t.type==='street'){
     if(t.owner===null) stripEl.textContent=stripFmt(t.price);
     else if(t.mortgaged){ stripEl.innerHTML=LOCK_ICON; }
-    else if(t.group==='games') stripEl.textContent='×'+(groupTiles('games').filter(x=>BOARD[x].owner===t.owner).length>=2?250:100);
+    else if(t.group==='games') stripEl.textContent='×'+(groupTiles('games').filter(x=>sameOwner(BOARD[x].owner,t.owner)).length>=2?250:100);
     else stripEl.textContent=stripFmt(diceRent(i));
   }
-  if(t.owner!==null) el.style.setProperty('--owner',players[t.owner]?players[t.owner].color:'#999'); else el.style.removeProperty('--owner');
+  if(t.owner!==null){ const _ow=ownerOfTile(t); el.style.setProperty('--owner',_ow?(state.teamMode?TEAM_COLORS[_ow.team]:_ow.color):'#999'); } else el.style.removeProperty('--owner');
   const b=el.querySelector('.tbuild');
   if(t.type==='street'){
     if(t.mortgaged) b.innerHTML='<span class="mort-count">'+mortRoundsLeft(t)+'</span>';
@@ -4123,16 +4281,19 @@ function renderPlayers(){
   const oldBanners={};
   box.querySelectorAll('.pcard-banner').forEach(el=>{ oldBanners[el.getAttribute('data-seat')]=el; });
   box.innerHTML='';
+  if(state.teamMode) box.insertAdjacentHTML('beforeend', teamBarHtml());
+  const _myTeam=(NET.mode==='guest'&&players[NET.seat])?players[NET.seat].team:(players[0]?players[0].team:null);
   players.forEach((p,idx)=>{
     const d=document.createElement('div');
     const awaitingSeat=NET.mode==='guest'?NET._guestPendingSeat:(NET.pendingDecision?NET.pendingDecision.seat:(choiceStack.length?choiceStack[choiceStack.length-1].seat:null));
-    d.className='pcard'+(idx===state.current&&!state.over?' active':'')+(p.alive?'':' dead')+(p.id===awaitingSeat?' awaiting':'')+(playerBannerOf(p)?' hasbanner':'');
+    d.className='pcard'+(idx===state.current&&!state.over?' active':'')+(p.alive?'':' dead')+(p.id===awaitingSeat?' awaiting':'')+(playerBannerOf(p)?' hasbanner':'')+(state.teamMode&&p.team!=null?' team-'+p.team:'');
     d.style.setProperty('--pc',p.color);
     d.style.background='';
     const ping=(NET.mode==='guest'&&p.id===NET.seat&&NET.pingMs!=null)?NET.pingMs:(p.ping!=null?p.ping:p._ping);
+    const _teamChip=(state.teamMode&&p.team!=null)?'<span class="pteam team-'+p.team+(p.team===_myTeam?' ally':' foe')+'">К'+(p.team+1)+(p.team===_myTeam?' · союзник':'')+'</span>':'';
     d.innerHTML='<div class="turnbadge"></div>'+(ping!=null?'<div class="pingbadge on" style="color:'+(ping<60?'#4ade80':(ping<150?'#facc15':'#f87171'))+'">📶 '+ping+'ms</div>':'')+
       '<div class="avatar">'+(p.alive?((p.avatar||'🦊')+(p.avatarUrl?'<img src="'+escapeHtml(p.avatarUrl)+'"'+(p.avatarFbUrl?' data-fb="'+escapeHtml(p.avatarFbUrl)+'"':'')+' alt="" loading="lazy" referrerpolicy="no-referrer" onerror="if(this.dataset.fb){this.src=this.dataset.fb;this.removeAttribute(\'data-fb\')}else{this.remove()}">':'')):'💀')+'</div>'+
-      '<div class="ptexts"><div class="pname">'+escapeHtml(p.name)+(p.isBot?'':' 👤')+'</div>'+
+      '<div class="ptexts"><div class="pname">'+escapeHtml(p.name)+(p.isBot?'':' 👤')+_teamChip+'</div>'+
       '<div class="pmoney"><b>'+money(p.balance)+'</b></div></div>';
     const _pb=playerBannerOf(p);
     if(_pb){
@@ -4512,13 +4673,13 @@ async function moveTo(p,index){
 }
 
 /* ================= Деньги, долги, банкротство ================= */
-function addMoney(p,amount){ p.balance+=amount; renderPlayers(); achFire('onMoneyGain', p); }
+function addMoney(p,amount){ p.balance+=amount; if(amount>0) teamEarn(p,amount); renderPlayers(); achFire('onMoneyGain', p); }
 async function liquidate(p,need){
   // сначала продаём филиалы/отели
   let guard=0;
   while(p.balance<need&&guard++<200){
     let idx=-1;
-    for(let i=0;i<40;i++){ const t=BOARD[i]; if(t.type==='street'&&t.owner===p.id&&t.buildings>0){ idx=i; break; } }
+    for(let i=0;i<40;i++){ const t=BOARD[i]; if(t.type==='street'&&ownsTile(p,t)&&t.buildings>0){ idx=i; break; } }
     if(idx<0) break;
     const t=BOARD[idx], g=GROUPS[t.group];
     if(t.buildings>=5){ t.buildings=4; p.balance+=g.build; addLog('продаёт отель компании '+t.name+' за '+fmt(g.build),p); }
@@ -4528,7 +4689,7 @@ async function liquidate(p,need){
   guard=0;
   while(p.balance<need&&guard++<100){
     let idx=-1;
-    for(let i=0;i<40;i++){ const t=BOARD[i]; if(t.type==='street'&&t.owner===p.id&&!t.mortgaged){ idx=i; break; } }
+    for(let i=0;i<40;i++){ const t=BOARD[i]; if(t.type==='street'&&ownsTile(p,t)&&!t.mortgaged){ idx=i; break; } }
     if(idx<0) break;
     const t=BOARD[idx]; t.mortgaged=true; t.mortRound=state.round; const v=Math.round(t.price/2); p.balance+=v;
     addLog('закладывает поле '+t.name+' за '+fmt(v),p); renderTile(idx); renderPlayers(); achFire('onMortgage', p, idx);
@@ -4545,7 +4706,7 @@ function refreshPayModalButtons(){
 function totalBudget(p){
   let sum=p.balance;
   BOARD.forEach(t=>{
-    if(t.type!=='street'||t.owner!==p.id) return;
+    if(t.type!=='street'||!ownsTile(p,t)) return;
     const g=GROUPS[t.group];
     if(!t.mortgaged) sum+=Math.round(t.price/2);
     if(t.buildings>=5) sum+=g.build*5;
@@ -4574,7 +4735,7 @@ async function payModalHuman(payer,amount,creditor,reason){
 async function doSurrender(p,skipConfirm){
   if(!p||!p.alive||state.over) return;
   if(!skipConfirm){
-    const v=await showChoice('🏳️ Сдаться?','Вы потеряете все поля и деньги, игра для вас закончится. Продолжить?',[
+    const v=await showChoice('🏳️ Сдаться?',(state.teamMode?'Ваша команда потеряет все поля и деньги, игра для команды закончится.':'Вы потеряете все поля и деньги, игра для вас закончится.')+' Продолжить?',[
       {label:'🏳️ Сдаться',value:'yes',cls:'red'},
       {label:'Отмена',value:'no',cls:'grey'}
     ],{seat:p.id});
@@ -4608,12 +4769,13 @@ async function payAmount(payer,amount,creditor,reason){
     }
   }
   payer.balance-=amount;
-  if(creditor) creditor.balance+=amount; else state.pot+=Math.round(amount*0.5);
+  if(creditor){ creditor.balance+=amount; teamEarn(creditor,amount); creditor.earned=(creditor.earned||0)+amount; } else state.pot+=Math.round(amount*0.5);
   addLog('платит '+toName+' '+fmt(amount)+(reason?' — '+reason:''),payer);
   achFire('onPayment', payer, amount, creditor, reason);
   renderPlayers(); return true;
 }
 async function bankrupt(p,creditor){
+  if(state.teamMode&&p&&p.team!=null) return bankruptTeam(p,creditor);
   addLog('💸 БАНКРОТ! '+(creditor?('имущество переходит игроку '+creditor.name):'имущество возвращается банку'),p);
   if(NET.mode!=='guest'&&p.id===0&&!p.isBot) recordProfileBankrupt(state.startedAt);
   achFire('onBankrupt', p, creditor);
@@ -4629,6 +4791,88 @@ async function bankrupt(p,creditor){
   if(creditor&&!creditor.isBot) achFire('evaluate', creditor);
   const alive=players.filter(x=>x.alive);
   if(alive.length<=1) await winGame(alive[0]||p);
+}
+async function bankruptTeam(p,creditor){
+  if(state.over) return;
+  const tm=p.team, other=1-tm;
+  const mates=teamMembers(tm);
+  addLog('💸 БАНКРОТ! '+TEAM_NAMES[tm]+' не может расплатиться',p);
+  if(NET.mode!=='guest'&&mates.some(m=>m.id===0&&!m.isBot)) recordProfileBankrupt(state.startedAt);
+  achFire('onBankrupt', p, creditor);
+  const winner=teamMembers(other).find(x=>x.alive)||teamMembers(other)[0]||players.find(x=>x.team===other)||p;
+  mates.forEach(m=>{ m.alive=false; m.inJail=false; m.jailCards=0; });
+  if(mates[0]) mates[0].balance=0;
+  renderAllTiles(); renderPlayers(); renderTokens(false);
+  await winGameTeam(other);
+}
+function computeTeamResult(winTeam){
+  const teams=[0,1].map(tm=>{
+    const mem=teamMembers(tm);
+    let props=0,houses=0,hotels=0,assetVal=0;
+    BOARD.forEach(t=>{
+      if(t.type!=='street') return;
+      const ow=ownerOfTile(t); if(!ow||ow.team!==tm) return;
+      props++;
+      if(t.buildings>=5) hotels++; else houses+=t.buildings;
+      const g=GROUPS[t.group];
+      assetVal+=(t.mortgaged?Math.round(t.price/2):t.price)+(g.build?g.build*t.buildings:0);
+    });
+    const cash=mem.length?Math.max(0,Math.round(mem[0].balance)):0;
+    return {team:tm,cash,props,houses,hotels,capital:cash+assetVal,earned:Math.round(state.teamEarned[tm]||0),
+      players:mem.map(m=>{
+        let mp=0,mh=0,mho=0;
+        BOARD.forEach(t=>{ if(t.type==='street'&&t.owner===m.id){ mp++; if(t.buildings>=5) mho++; else mh+=t.buildings; } });
+        return {seat:m.id,name:m.name,avatar:m.avatar||'🦊',alive:!!m.alive,props:mp,houses:mh,hotels:mho,turns:m.turns||0,earned:Math.round(m.earned||0)};
+      })};
+  });
+  return {winner:winTeam, teams:teams};
+}
+function teamResultHtml(tr){
+  const win=tr.teams.find(t=>t.team===tr.winner)||tr.teams[0];
+  const lose=tr.teams.find(t=>t.team!==tr.winner)||tr.teams[1];
+  const teamCard=(t,isWin)=>{
+    const c=TEAM_COLORS[t.team];
+    return '<div class="tr-team'+(isWin?' win':' lose')+'" style="--tc:'+c+'">'
+      +'<div class="tr-team-head"><span class="tr-dot"></span><b>'+TEAM_NAMES[t.team]+'</b><span class="tr-tag">'+(isWin?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span></div>'
+      +'<div class="tr-metrics">'
+      +'<div class="tr-metric"><b>'+fmtEarn(t.capital)+'</b><span>Общий капитал</span></div>'
+      +'<div class="tr-metric"><b>'+fmtEarn(t.cash)+'</b><span>Общая казна</span></div>'
+      +'<div class="tr-metric"><b>'+t.props+'</b><span>Недвижимость</span></div>'
+      +'<div class="tr-metric"><b>'+t.houses+'</b><span>Дома</span></div>'
+      +'<div class="tr-metric"><b>'+t.hotels+'</b><span>Отели</span></div>'
+      +'<div class="tr-metric"><b>'+fmtEarn(t.earned)+'</b><span>Заработано</span></div>'
+      +'</div>'
+      +'<div class="tr-players">'+t.players.map(pl=>'<div class="tr-player">'
+        +'<span class="tr-pava">'+escapeHtml(pl.avatar)+'</span>'
+        +'<span class="tr-pinfo"><b>'+escapeHtml(pl.name)+'</b><span>ходов: '+pl.turns+' · полей: '+pl.props+' · 🏠 '+pl.houses+' · 🏨 '+pl.hotels+' · аренда: '+fmtEarn(pl.earned)+'</span></span>'
+        +(pl.alive?'':'<span class="tr-pout">выбыл</span>')
+        +'</div>').join('')+'</div>'
+      +'</div>';
+  };
+  return '<div class="tr-head" style="--tc:'+TEAM_COLORS[win.team]+'"><div class="tr-cup">🏆</div><div class="tr-kicker">ПОБЕДА В МАТЧЕ 2 НА 2</div><h2>'+TEAM_NAMES[win.team]+'</h2><div class="tr-sub">Командная Монополия завершена</div></div>'
+    +'<div class="tr-teams">'+teamCard(win,true)+teamCard(lose,false)+'</div>'
+    +'<button class="tr-again" type="button" onclick="location.reload()">Новая игра</button>';
+}
+function showTeamResults(tr){
+  if(!tr) return;
+  const m=$('teamResultModal'), b=$('teamResultBody');
+  if(!m||!b) return;
+  b.innerHTML=teamResultHtml(tr);
+  m.classList.add('show');
+}
+async function winGameTeam(winTeam){
+  if(state.over) return;
+  state.over=true; state.winnerTeam=winTeam;
+  const tr=computeTeamResult(winTeam);
+  state.teamResult=tr;
+  NET.winnerName=TEAM_NAMES[winTeam]; scheduleBroadcast(true);
+  achFire('onGameEnd', players.find(p=>p.team===winTeam)||players[0]);
+  const me=players[NET.mode==='guest'?NET.seat:0];
+  const won=!!(me&&me.team===winTeam);
+  recordProfileWin(state.startedAt,won);
+  if(NET.mode!=='guest') recordProfileFinish(won);
+  sendResultToBot({game:'monopoly',result:'win:'+TEAM_NAMES[winTeam],round:state.round});
+  showTeamResults(tr);
 }
 async function winGame(winner){
   if(state.over) return; state.over=true;
@@ -4800,9 +5044,11 @@ async function _resolveLandingBase(p){
     case 'street': {
       const dblRent=!!p._doubleRentOnce; p._doubleRentOnce=false;
       if(t.owner===null){ await tryBuy(p,idx); }
-      else if(t.owner===p.id){ addLog('на своём поле '+t.name,p); }
+      else if(ownsTile(p,t)){ addLog('на своём поле '+t.name,p); }
       else {
-        const owner=players[t.owner]; if(!owner||!owner.alive) break;
+        const owner=ownerOfTile(t);
+        const _ownerAlive=owner&&(state.teamMode?teamMembers(owner.team).some(x=>x.alive):owner.alive);
+        if(!owner||!_ownerAlive) break;
         if(t.mortgaged){ addLog('поле '+t.name+' заложено — ничего не платит',p); break; }
         let rent=diceRent(idx); if(dblRent) rent*=2;
         addLog('попадает на '+t.name+(t.buildings>=5?', отель!':t.buildings>0 ?', филиалы ×'+t.buildings:'')+' — аренда '+fmt(rent),p);
@@ -4845,7 +5091,7 @@ async function resolveLanding(p){
 
 /* ================= Строительство и активы ================= */
 function canBuildOn(p,idx){
-  const t=BOARD[idx]; if(t.type!=='street'||t.owner!==p.id||t.mortgaged) return null;
+  const t=BOARD[idx]; if(t.type!=='street'||!ownsTile(p,t)||t.mortgaged) return null;
   if(GROUPS[t.group].noBuild) return null; // на спецполях филиалов нет
   if(!ownsAllGroup(p,t.group)) return null;
   if(groupMortgageBlocked(t.group)) return null; // в группе есть заложенное поле — строить нельзя
@@ -4901,7 +5147,7 @@ async function botBuild(p){
   renderAllTiles(); renderPlayers();
 }
 function applyAssetAction(p,act,i){
-  const t=BOARD[i]; if(!t||t.owner!==p.id||!p.alive) return false;
+  const t=BOARD[i]; if(!t||!ownsTile(p,t)||!p.alive) return false;
   const g=GROUPS[t.group];
   if(act==='sellb'){
     if(t.buildings>=5){ p.balance+=g.build; t.buildings=4; addLog('продаёт отель у '+t.name+' +'+fmt(g.build)+' (остаётся 4 филиала)',p); }
@@ -4960,7 +5206,7 @@ function openAssets(p){
         html+='</div>';
       });
       /* trader определён выше */
-      const canTradeWith=trader&&trader.alive&&!trader.isBot&&trader.id!==p.id&&p.alive;
+      const canTradeWith=trader&&trader.alive&&!trader.isBot&&trader.id!==p.id&&p.alive&&!(state.teamMode&&trader.team===p.team);
       if(canTradeWith) html+='<button class="cbtn" id="assetsTradeOther" style="margin-top:12px;background:#7e57c2"'+(trader.id===state.current?'':' disabled')+'>🤝 Обменять с '+escapeHtml(p.name)+'</button>'+(trader.id===state.current?'':'<div class="psub" style="margin-top:6px">Обмен доступен только в ваш ход.</div>');
       if(trader&&p.alive&&!p.isBot&&p.id===trader.id&&state.started&&!state.over) html+='<button class="cbtn red" id="assetsSurrender" style="margin-top:12px">🏳️ Сдаться</button>';
       html+='<button class="cbtn grey" id="popupClose" style="margin-top:8px">Закрыть</button>';
@@ -4998,7 +5244,7 @@ function onTileClick(i){
   const box=$('popupBox'); box.classList.remove('wide'); box.classList.remove('med');
   let html='<h2><span class="picon">'+(TILE_IMGS[i]?'<img src="'+TILE_IMGS[i]+'" alt="" style="width:100%;height:auto;display:block" onerror="if(!this.dataset.r){this.dataset.r=1;setTimeout(function(el){el.src=el.src;},1500,this);}else{this.remove();}">':(ICONS[TILE_ICONS[i]]||t.icon))+'</span> '+escapeHtml(t.name)+'</h2>';
   if(t.type==='street'){
-    const g=GROUPS[t.group], owner=t.owner!==null?players[t.owner]:null;
+    const g=GROUPS[t.group], owner=ownerOfTile(t);
     const base=Math.round(t.price*0.08);
     html+='<div class="psub"><span style="display:inline-block;width:12px;height:12px;border-radius:3px;background:'+g.color+';vertical-align:-1px"></span> Группа «'+g.label+'» • '+(owner?('Текущая аренда: <b>'+fmt(diceRent(i))+'</b>'):('Цена: <b>'+fmt(t.price)+'</b>'))+'</div>';
     if(g.noBuild){
@@ -5084,7 +5330,7 @@ function propValueFor(p,idx){
   const t=BOARD[idx]; if(!t) return 0;
   let v=t.price;
   const others=groupTiles(t.group).filter(x=>x!==idx);
-  const ownedOthers=others.filter(x=>BOARD[x].owner===p.id).length;
+  const ownedOthers=others.filter(x=>ownsTile(p,BOARD[x])).length;
   if(others.length&&ownedOthers===others.length) v+=Math.round(t.price*0.9);
   else v+=Math.round(ownedOthers*t.price*0.22);
   return v;
@@ -5114,7 +5360,7 @@ function executeTrade(a,b,aMoney,aProps,bMoney,bProps){
   achFire('onTradeExecuted', a, b, aProps, bProps);
 }
 /* Выбор полей для обмена — кликами прямо по доске */
-function tradeEligible(i,pid){ const t=BOARD[i]; return t.type==='street'&&t.owner===pid&&t.buildings===0; }
+function tradeEligible(i,pid){ const t=BOARD[i]; return t.type==='street'&&sameOwner(t.owner,pid)&&t.buildings===0; }
 function refreshTradeTile(i){
   const ts=state.tradeSelecting; const el=tileEl(i); if(!el) return;
   el.classList.toggle('trade-sel-mine',!!(ts&&ts.give.includes(i)));
@@ -5149,7 +5395,7 @@ function toggleTradeTile(i){
   const setMsg=s=>{ if(msg) msg.textContent=s||''; };
   if(t.type!=='street'){ setMsg('Обменивать можно только улицы.'); return; }
   let list=null;
-  if(t.owner===ts.meId) list=ts.give; else if(t.owner===ts.otherId) list=ts.get;
+  if(sameOwner(t.owner,ts.meId)) list=ts.give; else if(sameOwner(t.owner,ts.otherId)) list=ts.get;
   else { setMsg('Это поле другого игрока — его обменять нельзя.'); return; }
   const at=list.indexOf(i);
   if(at>=0){ list.splice(at,1); }
@@ -5200,7 +5446,7 @@ function openTrade(me,other){
 }
 function pickPartnerInPopup(box,me){
   return new Promise(res=>{
-    const others=players.filter(x=>x.alive&&x.id!==me.id);
+    const others=players.filter(x=>x.alive&&x.id!==me.id&&!(state.teamMode&&x.team===me.team));
     let h='<h2>🤝 Обмен полей</h2><div class="psub">Выберите игрока, которому предложить сделку:</div>';
     others.forEach(o=>{ h+='<button class="cbtn" style="margin-bottom:8px;background:'+o.color+'" data-pid="'+o.id+'">'+escapeHtml(o.name)+' — '+money(o.balance)+'</button>'; });
     h+='<button class="cbtn grey" id="trBack">← Назад</button>';
@@ -5210,7 +5456,7 @@ function pickPartnerInPopup(box,me){
   });
 }
 async function handleProposedTrade(me,other,t){
-  const valid=t.giveProps.every(i=>BOARD[i].owner===me.id)&&t.getProps.every(i=>BOARD[i].owner===other.id)&&me.balance>=t.giveMoney&&other.balance>=t.getMoney;
+  const valid=t.giveProps.every(i=>sameOwner(BOARD[i].owner,me.id))&&t.getProps.every(i=>sameOwner(BOARD[i].owner,other.id))&&me.balance>=t.giveMoney&&other.balance>=t.getMoney;
   if(!valid){
     addLog('🤝 сделка не состоялась: условия изменились');
     return;
@@ -5233,7 +5479,7 @@ async function handleProposedTrade(me,other,t){
   }
 }
 async function proposeTradeMenu(me){
-  const others=players.filter(x=>x.alive&&x.id!==me.id);
+  const others=players.filter(x=>x.alive&&x.id!==me.id&&!(state.teamMode&&x.team===me.team));
   if(!others.length){ await showInfo('🤝 Обмен','Не с кем обмениваться.','Понятно',{seat:me.id}); return; }
   const btns=others.map(o=>({label:o.name+' — '+money(o.balance),value:o.id}));
   btns.push({label:'Отмена',value:null,cls:'grey'});
@@ -5253,7 +5499,7 @@ async function botProposeTrade(bot){
   const human=humans[Math.floor(Math.random()*humans.length)];
   const hProps=ownedBy(human).filter(i=>!BOARD[i].mortgaged&&BOARD[i].buildings===0);
   if(!hProps.length||bot.balance<300) return;
-  let target=hProps.find(i=>groupTiles(BOARD[i].group).every(x=>x===i||BOARD[x].owner===bot.id));
+  let target=hProps.find(i=>groupTiles(BOARD[i].group).every(x=>x===i||sameOwner(BOARD[x].owner,bot.id)));
   if(target===undefined) target=hProps[Math.floor(Math.random()*hProps.length)];
   const price=BOARD[target].price;
   const offer=Math.min(Math.floor(bot.balance/100)*100*0.6, Math.round(price*(0.95+Math.random()*0.4)/100)*100);
@@ -5264,7 +5510,7 @@ async function botProposeTrade(bot){
     {label:'✅ Продать за '+fmt(offer),value:'yes'},
     {label:'❌ Отклонить',value:'no',cls:'grey'}
   ],{seat:human.id,timeoutMs:20000,timeoutValue:'no'});
-  if(v==='yes'&&human.alive&&BOARD[target].owner===human.id&&bot.balance>=offer){
+  if(v==='yes'&&human.alive&&sameOwner(BOARD[target].owner,human.id)&&bot.balance>=offer){
     executeTrade(bot,human,offer,[],0,[target]);
     await sleep(400);
   } else if(v==='yes'){
@@ -5286,6 +5532,7 @@ async function doTurn(){
   if(state.over||!state.started) return;
   const p=players[state.current];
   if(!p||!p.alive){ advanceTurn(); return; }
+  p.turns=(p.turns||0)+1;
   achFire('onTurnStart', p);
   renderPlayers();
   /* лимит построек сбрасывается перед каждым броском (см. resetBuildRec в цикле) */
@@ -5370,7 +5617,16 @@ function advanceTurn(){
   achFire('onTurnEnd', players[state.current]);
   const prevRound=state.round;
   let n=state.current;
-  do{ n=(n+1)%players.length; if(n===0) state.round++; }while(!players[n].alive);
+  if(state.teamMode&&state.turnOrder&&state.turnOrder.length){
+    const ord=state.turnOrder.filter(id=>players[id]&&players[id].alive);
+    if(ord.length){
+      const at=ord.indexOf(n);
+      n=ord[(at+1)%ord.length];
+      if(at<0||at+1>=ord.length) state.round++;
+    } else { n=(n+1)%players.length; }
+  } else {
+    do{ n=(n+1)%players.length; if(n===0) state.round++; }while(!players[n].alive);
+  }
   state.current=n;
   if(state.round!==prevRound) checkMortgageWarnings();
   releaseExpiredMortgages();
@@ -5484,7 +5740,6 @@ function refreshLbNames(){
 }
 function setLbCount(n){ lbCount=n; document.querySelectorAll('#lbCount button').forEach(x=>x.classList.toggle('sel',+x.dataset.n===n)); }
 document.querySelectorAll('#lbMode button').forEach(b=>b.addEventListener('click',()=>{
-  if(b.dataset.mode==='team') return;
   document.querySelectorAll('#lbMode button').forEach(x=>x.classList.remove('sel'));
   b.classList.add('sel'); lbMode=b.dataset.mode;
   $('lbNames').style.display=lbMode==='hotseat'?'grid':'none';
@@ -6681,6 +6936,7 @@ function startGame(){
   if(players[0]) players[0].dice=diceSkinById(myProfile.dice).id;
   players[0].banner=(typeof myProfile!=='undefined'&&myProfile.banner)||'none';
   state.mode=lbMode; state.current=0; state.round=1; state.pot=1000; state.over=false; state.started=true;
+  state.teamMode=false; state.turnOrder=null; state.teamEarned=[0,0]; state.teamResult=null; state.winnerTeam=null;
   state.startedAt=Date.now(); state.buildRec={}; state.builtThisTurn=false; state.builtStreetIdx=-1; state.builtGroup=null;
   players.forEach(p=>{ if(p&&!p.isBot) p.pkey=(p.id===0?profileKey():AchStore.hotseatKey(p.id)); });
   achFire('onGameStart', players);

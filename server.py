@@ -125,6 +125,9 @@ class Room:
         self.state = self.waiting_snapshot()
         self.version = 1
         self.intents = []
+        self.seen_intents = set()
+        self.turn_seat = None
+        self.pending_seat = None
         self.cond = threading.Condition()
         self.created = time.time()
 
@@ -141,10 +144,18 @@ class Room:
 
     def add_intent(self, seat, intent):
         with self.cond:
-            item = dict(intent or {})
+            intent = dict(intent or {})
+            iid = str(intent.get("intentId") or "")[:80]
+            if iid:
+                if iid in self.seen_intents:
+                    return None
+                self.seen_intents.add(iid)
+                if len(self.seen_intents) > 2000:
+                    self.seen_intents = set(list(self.seen_intents)[-1000:])
+            item = dict(intent)
             item["seat"] = seat
             item["_idx"] = len(self.intents)
-            item["intent"] = dict(intent or {})
+            item["intent"] = dict(intent)
             self.intents.append(item)
             self.cond.notify_all()
             return item["_idx"]
@@ -1334,7 +1345,7 @@ class Handler(BaseHTTPRequestHandler):
             if int(data.get("seat", -1)) != 0:
                 return self.send_json({"error": "forbidden"}, 403)
             with room.cond:
-                if len(room.seats) < (1 if room.mode == "bots" else 2):
+                if len(room.seats) < (1 if room.mode in ("bots", "team") else 2):
                     return self.send_json({"error": "not_enough_players"}, 409)
                 room.phase = "playing"
                 room.state = room.waiting_snapshot()
@@ -1353,6 +1364,15 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "bad_state"}, 400)
             # фазу диктует сервер: снапшот до старта не может прикинуться playing
             state["phase"] = room.phase
+            try:
+                room.turn_seat = int(state.get("current")) if state.get("current") is not None else None
+            except Exception:
+                room.turn_seat = None
+            _pend = state.get("pending")
+            try:
+                room.pending_seat = int(_pend.get("seat")) if isinstance(_pend, dict) and _pend.get("seat") is not None else None
+            except Exception:
+                room.pending_seat = None
             ver = room.touch_state(state)
             return self.send_json({"ok": True, "version": ver})
 
@@ -1366,7 +1386,19 @@ class Handler(BaseHTTPRequestHandler):
                 seat = -1
             if seat < 0 or seat >= len(room.seats):
                 return self.send_json({"error": "bad_seat"}, 400)
-            idx = room.add_intent(seat, data.get("intent") or {})
+            it = data.get("intent") or {}
+            # В командных комнатах не даём ходить/решать за другого игрока и дублировать действия.
+            if room.mode == "team":
+                ity = str(it.get("type") or "")
+                if ity in ("asset", "tradePropose") and room.turn_seat is not None and seat != room.turn_seat:
+                    return self.send_json({"error": "not_your_turn"}, 409)
+                if ity == "decision":
+                    allowed = room.pending_seat if room.pending_seat is not None else room.turn_seat
+                    if allowed is not None and seat != allowed:
+                        return self.send_json({"error": "not_your_turn"}, 409)
+            idx = room.add_intent(seat, it)
+            if idx is None:
+                return self.send_json({"ok": True, "dup": True})
             return self.send_json({"ok": True, "idx": idx})
 
         return self.send_json({"error": "not_found"}, 404)
