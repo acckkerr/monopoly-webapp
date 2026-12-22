@@ -3282,6 +3282,24 @@ function saveAvatarChoice(emoji){
     ks.forEach(k=>{ if(emoji) localStorage.setItem('mono_avatar_'+k,emoji); else localStorage.removeItem('mono_avatar_'+k); });
   }catch(e){}
 }
+/* Отдельный маркер «выбрано фото из Telegram»: переживает перезагрузку и не даёт
+   серверному эмодзи перебить выбор фото (и наоборот). */
+function loadPhotoChoice(){
+  try{
+    const keys=[];
+    try{ keys.push(profileKey()); }catch(e){}
+    try{ const mk=myUserKey(); if(keys.indexOf(mk)<0) keys.push(mk); }catch(e){}
+    return keys.some(k=>localStorage.getItem('mono_avatar_photo_'+k)==='1');
+  }catch(e){ return false; }
+}
+function savePhotoChoice(on){
+  try{
+    const ks=[];
+    try{ ks.push(profileKey()); }catch(e){}
+    try{ const mk=myUserKey(); if(ks.indexOf(mk)<0) ks.push(mk); }catch(e){}
+    ks.forEach(k=>{ if(on) localStorage.setItem('mono_avatar_photo_'+k,'1'); else localStorage.removeItem('mono_avatar_photo_'+k); });
+  }catch(e){}
+}
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
 let myProfile={name:'',played:0,wins:0,banner:'none',dice:'dice-01-classic',achievements:{},banner_all:false,sync_code:'',coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
 function profileKey(){
@@ -3509,6 +3527,11 @@ let _serverAvatarDesc=null;
 function currentAvatarDesc(){
   const u=tgUserObj(); const choice=loadAvatarChoice();
   if(choice) return {kind:'emoji',emoji:choice,tg_id:u&&u.id?String(u.id):''};
+  if(loadPhotoChoice()){
+    if(_serverAvatarDesc&&_serverAvatarDesc.kind==='photo') return _serverAvatarDesc;
+    const tid=(u&&u.id)?String(u.id):((profileKey().indexOf('tg:')===0)?profileKey().slice(3):'');
+    if(tid) return {kind:'photo',tg_id:tid,url:'/api/avatar/'+tid};
+  }
   if(_serverAvatarDesc) return _serverAvatarDesc;
   if(u&&u.photo_url) return {kind:'photo',emoji:AVATAR_OPTIONS[0],tg_id:u.id?String(u.id):'',photo_url:u.photo_url,url:u.photo_url};
   return {kind:'emoji',emoji:AVATAR_OPTIONS[0],tg_id:u&&u.id?String(u.id):''};
@@ -3566,9 +3589,15 @@ function syncTopFromServerAvatar(desc){
   if(desc.kind==='photo'){
     _serverAvatarDesc=desc; try{ updateProfUsePhotoBtn(); }catch(e){}
     if(_choice) return; /* явный выбор эмодзи не перебиваем сохранённым фото */
-    saveAvatarChoice('');
-  } else if(desc.kind==='emoji'&&desc.emoji){
-    if(desc.explicit){ saveAvatarChoice(desc.emoji); applyTopAvatar(desc); try{ if(players&&players[0]) applyPlayerAvatar(players[0],desc); }catch(e){} }
+    applyTopAvatar(desc);
+    try{ if(players&&players[0]) applyPlayerAvatar(players[0],desc); }catch(e){}
+    return;
+  }
+  if(desc.kind==='emoji'&&desc.emoji){
+    if(desc.explicit){
+      if(loadPhotoChoice()){ applyTopAvatar(currentAvatarDesc()); return; } /* выбор фото не перебиваем */
+      saveAvatarChoice(desc.emoji); applyTopAvatar(desc); try{ if(players&&players[0]) applyPlayerAvatar(players[0],desc); }catch(e){}
+    }
     else if(_choice){ applyTopAvatar(currentAvatarDesc()); }
     else if(currentAvatarDesc().kind!=='photo'){ applyTopAvatar(desc); }
     return;
@@ -3592,8 +3621,8 @@ async function refreshAvatarFromServerForProfile(){
     const av=await bindAvatarToServer({preserve_existing:true});
     if(!av) return null;
     let _choice=''; try{ _choice=loadAvatarChoice(); }catch(e){}
-    /* явный выбор эмодзи игроком не перебиваем сохранённым фото */
-    if(av.kind==='photo'&&_choice) return av;
+    /* последний явный выбор игрока (эмодзи или фото) не перебиваем серверным */
+    if(_choice||loadPhotoChoice()) return av;
     let fp1=''; try{ fp1=profDraft?JSON.stringify(profDraft.avatar):''; }catch(e){}
     if(fp0&&fp1&&fp0!==fp1) return av;
     if(av.kind==='photo') saveAvatarChoice('');
@@ -6066,7 +6095,7 @@ function updateProfUsePhotoBtn(){
   try{
     const u=tgUserObj();
     const hasTg=!!tgInitData();
-    const hasStored=!!_serverAvatarDesc;
+    const hasStored=!!_serverAvatarDesc||loadPhotoChoice();
     show=!!((hasTg||hasStored)&&((u&&u.id)||/^tg:\d+$/.test(profileKey()||'')));
   }catch(e){}
   const b=document.getElementById('profUsePhoto'); if(b) b.style.display=show?'block':'none';
@@ -6163,7 +6192,7 @@ async function profDraftUsePhoto(){
 }
 async function bindAvatarToServer(payload){ const u=tgUserObj(); const _tid=(u&&u.id)?String(u.id):((profileKey().indexOf('tg:')===0)?profileKey().slice(3):''); if(!_tid) return null; try{ const r=await apiPost('/api/avatar/set',Object.assign({tg_id:_tid,key:profileKey()},payload)); return r&&r.avatar?r.avatar:null; }catch(e){ return null; } }
 function chooseAvatarEmoji(em){
-  saveAvatarChoice(em); const d=currentAvatarDesc(); applyTopAvatar(d);
+  savePhotoChoice(false); saveAvatarChoice(em); const d=currentAvatarDesc(); applyTopAvatar(d);
   try{ setProfAvatar(d); }catch(e){}
   try{ if(players&&players[0]){ applyPlayerAvatar(players[0],d); renderPlayers(); } }catch(e){}
   renderAvatarGrid(); haptic('medium');
@@ -6171,14 +6200,16 @@ function chooseAvatarEmoji(em){
 }
 $('topAva').addEventListener('click',e=>{ e.stopPropagation(); openProfile(); });
 async function useTelegramPhotoNow(){
-  saveAvatarChoice(''); const d=currentAvatarDesc(); applyTopAvatar(d);
+  saveAvatarChoice(''); savePhotoChoice(true); const d=currentAvatarDesc(); applyTopAvatar(d);
   try{ if(players&&players[0]){ applyPlayerAvatar(players[0],d); renderPlayers(); } }catch(e){}
   try{ setProfAvatar(d); }catch(e){}
   renderAvatarGrid(); haptic('medium');
   const u=tgUserObj();
-  const av=tgInitData()?await bindAvatarToServer(u&&u.photo_url?{avatar_kind:'photo',photo_url:u.photo_url}:{preserve_existing:true}):null;
+  let av=null;
+  try{ av=await bindAvatarToServer({avatar_kind:'restore_photo'}); }catch(e){}
+  if(!av){ try{ av=await bindAvatarToServer(u&&u.photo_url?{avatar_kind:'photo',photo_url:u.photo_url}:{preserve_existing:true}); }catch(e){} }
   if(av){ syncTopFromServerAvatar(av); try{ setProfAvatar(av); }catch(e){} }
-  return av;
+  return av||d;
 }
 $('profUsePhoto').addEventListener('click',()=>profDraftUsePhoto());
 

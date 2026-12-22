@@ -805,20 +805,22 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:
                     pass
                 binding = avatars.get(tg_id)
-            if not tg_id or not binding or binding.get("kind") != "photo":
-                return self.send_json({"error": "not_found"}, 404)
-            cache_path = os.path.join(AVATAR_CACHE_DIR, tg_id + ".img")
-            if os.path.exists(cache_path):
+            cache_path = os.path.join(AVATAR_CACHE_DIR, tg_id + ".img") if tg_id else ""
+            # Фото из кэша отдаём, даже если сейчас выбран эмодзи: его можно вернуть кнопкой.
+            if tg_id and cache_path and os.path.exists(cache_path):
                 with open(cache_path, "rb") as f:
                     body = f.read()
+                _ct = _sniff_image_ct(body) or (binding.get("content_type") if isinstance(binding, dict) else "") or "image/jpeg"
                 self.send_response(200)
-                self.send_header("Content-Type", binding.get("content_type") or "image/jpeg")
+                self.send_header("Content-Type", _ct)
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Cache-Control", "public, max-age=86400")
                 self.send_header("Access-Control-Allow-Origin", "*")
                 self.end_headers()
                 self.wfile.write(body)
                 return
+            if not tg_id or not binding or binding.get("kind") != "photo":
+                return self.send_json({"error": "not_found"}, 404)
             if binding.get("photo_b64"):
                 try:
                     body = base64.b64decode(binding.get("photo_b64"))
@@ -1138,9 +1140,24 @@ class Handler(BaseHTTPRequestHandler):
                 print(f"[avatar] fetch_photo tg={tg_id} reason={_reason} detail={_detail}", flush=True)
                 return self.send_json({"error": "no_photo", "token_configured": bool(_bot_token()), "reason": _reason, "detail": _detail}, 404)
             if kind == "emoji" and emoji:
-                avatars[tg_id] = {"kind": "emoji", "emoji": emoji, "updated": int(time.time())}
+                _old = avatars.get(tg_id)
+                _b = {"kind": "emoji", "emoji": emoji, "updated": int(time.time())}
+                if isinstance(_old, dict) and _old.get("kind") == "photo":
+                    # не теряем фото: его можно вернуть кнопкой «Использовать фото из Telegram»
+                    _b["prev_photo"] = {k: _old[k] for k in ("photo_url", "content_type", "photo_b64") if _old.get(k)}
+                avatars[tg_id] = _b
                 save_avatars()
                 return self.send_json({"ok": True, "avatar": {"kind": "emoji", "emoji": emoji, "explicit": True}})
+            if kind == "restore_photo":
+                _cur = avatars.get(tg_id)
+                _pp = _cur.get("prev_photo") if isinstance(_cur, dict) else None
+                if not _pp:
+                    return self.send_json({"error": "no_photo"}, 404)
+                _b = {"kind": "photo", "updated": int(time.time())}
+                _b.update(_pp)
+                avatars[tg_id] = _b
+                save_avatars()
+                return self.send_json({"ok": True, "avatar": photo_desc(tg_id, sanitize_photo_url(_b.get("photo_url")))})
             if photo:
                 if data.get("preserve_existing") and tg_id in avatars:
                     stored = binding_to_desc(avatars[tg_id], tg_id)
