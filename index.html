@@ -2769,8 +2769,11 @@
   .stats-legend{ display:flex; align-items:center; gap:6px; text-transform:none; letter-spacing:0; font-weight:700; font-size:10px; }
   .stats-legend i{ width:8px; height:8px; border-radius:2px; display:inline-block; margin-left:6px; }
   .lg-games{ background:rgba(59,130,246,.5); } .lg-wins{ background:#f6cd7d; }
-  .stats-chart{ height:120px; margin-top:6px; }
-  .stats-svg{ width:100%; height:100%; display:block; }
+  .stats-chart{ height:auto; margin-top:6px; }
+  .stats-svg{ width:100%; height:104px; display:block; }
+  .ch-meta{ display:flex; gap:12px; font-size:9.5px; color:#8fa79b; margin-bottom:4px; flex-wrap:wrap; }
+  .ch-meta b{ color:#ffe7b0; }
+  .ch-axis{ display:flex; justify-content:space-between; font-size:8.5px; color:#6f8a80; margin-top:2px; }
   .ch-games{ fill:rgba(59,130,246,.42); } .ch-wins{ fill:#f6cd7d; }
   .stats-modes{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .stat-mode{ border-radius:16px; padding:12px; border:1px solid rgba(255,255,255,.08); background:linear-gradient(170deg,rgba(14,42,35,.82),rgba(4,16,13,.9)); position:relative; overflow:hidden; }
@@ -2851,7 +2854,8 @@
   .of-mode-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:6px; }
   .of-mode-grid span{ font-size:9px; color:#8fa79b; display:flex; flex-direction:column; }
   .of-mode-grid b{ font-size:13px; color:#ffe7b0; }
-  .of-chart{ margin-top:9px; height:90px; border-radius:12px; border:1px solid rgba(246,205,125,.12); background:rgba(0,0,0,.2); padding:6px 8px; }
+  .of-chart{ margin-top:9px; height:auto; border-radius:12px; border:1px solid rgba(246,205,125,.12); background:rgba(0,0,0,.2); padding:6px 8px; }
+  .of-chart .stats-svg{ height:90px; }
   .of-ranks{ display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
   .of-rank{ font-size:9px; color:#8fa79b; border:1px solid rgba(255,255,255,.08); border-radius:99px; padding:3px 8px; display:inline-flex; gap:5px; align-items:center; }
   .of-rank b{ color:#f6cd7d; font-size:10px; }
@@ -6358,21 +6362,30 @@ function renderStatsChart(){
   for(let i=days-1;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); keys.push(d.toLocaleDateString('sv-SE')); }
   const vals=keys.map(k=>daily[k]||{games:0,wins:0});
   const max=Math.max(1,...vals.map(v=>Number(v.games)||0));
-  const W=320,H=110,bw=W/keys.length;
+  const total=vals.reduce((a,v)=>a+(Number(v.games)||0),0);
+  const winTotal=vals.reduce((a,v)=>a+(Number(v.wins)||0),0);
+  if(!total){ box.innerHTML='<div class="prof-empty" style="padding:22px 8px">Нет данных за период</div>'; return; }
+  const fmtDay=k=>{ const p=String(k).split('-'); return p[2]+'.'+p[1]; };
+  const W=320,H=104,bw=W/keys.length;
   let bars='';
   vals.forEach((v,i)=>{
     const g=Number(v.games)||0,w=Number(v.wins)||0;
     const hg=(g/max)*H*0.86, hw=(w/max)*H*0.86;
     const x=i*bw+bw*0.18, ww=Math.max(1.5,bw*0.64);
+    bars+='<g><title>'+fmtDay(keys[i])+': '+g+' матчей, '+w+' побед</title>';
     if(hg>0) bars+='<rect class="ch-games" x="'+x.toFixed(1)+'" y="'+(H-hg).toFixed(1)+'" width="'+ww.toFixed(1)+'" height="'+hg.toFixed(1)+'" rx="2"/>';
     if(hw>0) bars+='<rect class="ch-wins" x="'+x.toFixed(1)+'" y="'+(H-hw).toFixed(1)+'" width="'+ww.toFixed(1)+'" height="'+hw.toFixed(1)+'" rx="2"/>';
+    bars+='</g>';
   });
-  const total=vals.reduce((a,v)=>a+(Number(v.games)||0),0);
-  box.innerHTML=total?('<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" class="stats-svg">'+bars+'</svg>'):'<div class="prof-empty" style="padding:22px 8px">Нет данных за период</div>';
+  box.innerHTML='<div class="ch-meta"><span>Матчей: <b>'+total+'</b></span><span>Побед: <b>'+winTotal+'</b></span><span>'+days+' дн.</span></div>'
+    +'<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" class="stats-svg">'+bars+'</svg>'
+    +'<div class="ch-axis"><span>'+fmtDay(keys[0])+'</span><span>'+fmtDay(keys[Math.floor(days/2)])+'</span><span>'+fmtDay(keys[days-1])+'</span></div>';
 }
 function renderStatsModes(){
   const box=$('statsModes'); if(!box) return;
   const modes=(statsData&&statsData.modes)||{};
+  const _cg=Number((modes.classic||{}).games)||0, _tg=Number((modes.team||{}).games)||0;
+  if(!_cg&&!_tg){ box.innerHTML='<div class="prof-empty" style="padding:14px 8px">Разбивка по режимам появится после онлайн-матчей: старые партии не хранили режим.</div>'; return; }
   const row=(title,icon,m,color)=>{
     m=m||{}; const g=Number(m.games)||0,w=Number(m.wins)||0,l=Number(m.losses)||0;
     const partners=Object.keys(m.partners||{});
@@ -6478,16 +6491,22 @@ function ofChartHtml(daily){
   const vals=keys.map(k=>(daily||{})[k]||{games:0,wins:0});
   const total=vals.reduce((a,v)=>a+(Number(v.games)||0),0);
   if(!total) return '<div class="prof-empty" style="padding:18px 8px">Нет данных для графика</div>';
+  const winTotal=vals.reduce((a,v)=>a+(Number(v.wins)||0),0);
+  const fmtDay=k=>{ const p=String(k).split('-'); return p[2]+'.'+p[1]; };
   const max=Math.max(1,...vals.map(v=>Number(v.games)||0));
   const W=320,H=90,bw=W/keys.length; let bars='';
   vals.forEach((v,i)=>{
     const g=Number(v.games)||0,w=Number(v.wins)||0;
     const hg=(g/max)*H*.86, hw=(w/max)*H*.86;
     const x=i*bw+bw*.18, ww=Math.max(1.5,bw*.64);
+    bars+='<g><title>'+fmtDay(keys[i])+': '+g+' матчей, '+w+' побед</title>';
     if(hg>0) bars+='<rect class="ch-games" x="'+x.toFixed(1)+'" y="'+(H-hg).toFixed(1)+'" width="'+ww.toFixed(1)+'" height="'+hg.toFixed(1)+'" rx="2"/>';
     if(hw>0) bars+='<rect class="ch-wins" x="'+x.toFixed(1)+'" y="'+(H-hw).toFixed(1)+'" width="'+ww.toFixed(1)+'" height="'+hw.toFixed(1)+'" rx="2"/>';
+    bars+='</g>';
   });
-  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" class="stats-svg">'+bars+'</svg>';
+  return '<div class="ch-meta"><span>Матчей: <b>'+total+'</b></span><span>Побед: <b>'+winTotal+'</b></span><span>14 дн.</span></div>'
+    +'<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" class="stats-svg">'+bars+'</svg>'
+    +'<div class="ch-axis"><span>'+fmtDay(keys[0])+'</span><span>'+fmtDay(keys[keys.length-1])+'</span></div>';
 }
 async function loadOtherStats(k){
   otherStatsKey=k;
@@ -6502,7 +6521,9 @@ async function loadOtherStats(k){
     const wr=s.games?Math.round(s.wins*100/s.games):0;
     const cards=[['Матчей',s.games],['Побед',s.wins],['Поражений',s.losses],['Ничьих',s.draws],['% побед',wr+'%'],['Время',fmtHours(s.duration)],['Серия',s.streak],['Лучшая',s.best_streak],['Достижений',d.ach_count||0]];
     h+='<div class="of-cards">'+cards.map(c=>'<div class="of-card"><b>'+escapeHtml(String(c[1]))+'</b><span>'+c[0]+'</span></div>').join('')+'</div>';
-    h+='<div class="of-modes">'+[['classic','Классический','dice'],['team','2 на 2','team']].map(m=>{
+    const _mc=Number(((d.modes||{}).classic||{}).games)||0, _mt=Number(((d.modes||{}).team||{}).games)||0;
+    if(!_mc&&!_mt) h+='<div class="of-lock small" style="border-style:solid;margin-top:9px">'+uiIcon('bars')+' Разбивка по режимам появится после онлайн-матчей.</div>';
+    else h+='<div class="of-modes">'+[['classic','Классический','dice'],['team','2 на 2','team']].map(m=>{
       const ms=((d.modes||{})[m[0]])||{}; const g=Number(ms.games)||0,w=Number(ms.wins)||0;
       return '<div class="of-mode"><div class="of-mode-head">'+uiIcon(m[2])+'<b>'+m[1]+'</b><span class="of-wr">'+(g?Math.round(w*100/g):0)+'%</span></div>'
         +'<div class="of-mode-grid"><span><b>'+g+'</b>матчей</span><span><b>'+w+'</b>побед</span><span><b>'+(ms.losses||0)+'</b>поражений</span><span><b>'+(g?fmtDurSec(Math.round((ms.duration||0)/g)):'—')+'</b>ср. время</span>'
