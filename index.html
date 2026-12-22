@@ -6528,7 +6528,7 @@ async function loadOtherStats(k){
   let h='';
   if(can.stats&&s){
     const wr=s.games?Math.round(s.wins*100/s.games):0;
-    const cards=[['Матчей',s.games],['Побед',s.wins],['Поражений',s.losses],['% побед',wr+'%'],['Время',fmtHours(s.duration)],['Серия',s.streak],['Лучшая',s.best_streak],['Достижений',d.ach_count||0]];
+    const cards=[['Матчей',s.games],['Побед',s.wins],['Поражений',s.losses],['% побед',wr+'%'],['Время',fmtHours(s.duration)],['Серия',s.streak],['Лучшая',s.best_streak],['Достижений',d.ach_count||0],['Ср. матч',s.games?fmtShortDur(Math.round((Number(s.duration)||0)/s.games)):'—']];
     h+='<div class="of-cards">'+cards.map(c=>'<div class="of-card"><b>'+escapeHtml(String(c[1]))+'</b><span>'+c[0]+'</span></div>').join('')+'</div>';
     const _mc=Number(((d.modes||{}).classic||{}).games)||0, _mt=Number(((d.modes||{}).team||{}).games)||0;
     if(!_mc&&!_mt) h+='<div class="of-lock small" style="border-style:solid;margin-top:9px">'+uiIcon('bars')+' Разбивка по режимам появится после онлайн-матчей.</div>';
