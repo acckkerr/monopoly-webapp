@@ -2674,6 +2674,14 @@
   .tr-rest-row{ display:flex; align-items:center; gap:7px; background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.05); border-radius:10px; padding:5px 7px; }
   @media (max-width:640px){ .tr-teams{ grid-template-columns:1fr; } .team-result-box{ padding:16px 12px; } }
 
+  /* ---------- Единая система иконок ---------- */
+  .uico{ display:block; width:1em; height:1em; flex:0 0 auto; overflow:visible; }
+  .uico-slot{ display:inline-flex; align-items:center; justify-content:center; line-height:0; }
+  [data-ico]{ transition:filter .22s ease, transform .22s ease, color .22s ease; }
+  button:hover [data-ico], .prof-tab:hover [data-ico]{ filter:drop-shadow(0 0 6px rgba(246,205,125,.5)); }
+  button:active [data-ico]{ transform:scale(.9); }
+  @media (prefers-reduced-motion: reduce){ [data-ico]{ transition:none; } }
+
   @media (max-width:760px){
     #profPaneCases .prof-section{ padding:18px 14px 20px; border-radius:20px; }
     #profPaneCases .case-grid{ grid-template-columns:1fr; gap:14px; }
@@ -2744,17 +2752,17 @@
         <h1>Монополия</h1>
         <div class="tag">Играйте • Общайтесь • Побеждайте</div>
       </div>
-      <button class="gear-btn glass" id="gearBtn" type="button" aria-label="Настройки"><svg viewBox="0 0 48 48" width="26" height="26"><g fill="currentColor"><rect x="20" y="2" width="8" height="10" rx="2.5"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(45 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(90 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(135 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(180 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(225 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(270 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(315 24 24)"/><circle cx="24" cy="24" r="12.5"/></g><circle cx="24" cy="24" r="4.8" fill="#10202b"/></svg></button>
+      <button class="gear-btn glass" id="gearBtn" type="button" aria-label="Настройки"><span class="uico-slot" data-ico="settings"></span></button>
     </div>
     <div class="menu-panels">
       <section class="panel glass">
         <input type="hidden" id="lbName" maxlength="24">
         <label class="menu-label">Режимы игры</label>
         <div class="mode-grid" id="lbMode">
-          <button type="button" class="mode-card sel" data-mode="bots"><span class="mi" style="color:#c4b5fd"><svg viewBox="0 0 48 48"><line x1="24" y1="6" x2="24" y2="13" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="5" r="2.6" fill="currentColor"/><rect x="7" y="13" width="34" height="27" rx="9" fill="none" stroke="currentColor" stroke-width="3"/><rect x="4" y="23" width="5" height="9" rx="2" fill="currentColor"/><rect x="39" y="23" width="5" height="9" rx="2" fill="currentColor"/><circle cx="17" cy="25" r="2.8" fill="#2ee6c8"/><circle cx="31" cy="25" r="2.8" fill="#2ee6c8"/><path d="M18 33h12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span>С ботами</button>
-          <button type="button" class="mode-card" data-mode="hotseat"><span class="mi" style="color:#38bdf8"><svg viewBox="0 0 48 48"><rect x="14" y="5" width="20" height="38" rx="4" fill="rgba(56,189,248,.14)" stroke="currentColor" stroke-width="3"/><rect x="18" y="11" width="12" height="20" rx="2" fill="currentColor" opacity=".65"/><circle cx="24" cy="37" r="2.4" fill="currentColor"/></svg></span>На одном телефоне</button>
-          <button type="button" class="mode-card" data-mode="online"><span class="mi" style="color:#38bdf8"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="rgba(56,189,248,.12)" stroke="currentColor" stroke-width="3"/><ellipse cx="24" cy="24" rx="8" ry="17" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M8 18h32M8 30h32" stroke="currentColor" stroke-width="2.4" fill="none"/></svg></span>Онлайн</button>
-          <button type="button" class="mode-card" data-mode="team"><span class="mi"><svg viewBox="0 0 48 48"><circle cx="15" cy="17" r="6" fill="#38bdf8"/><path d="M4 40c1-8 5.5-12 11-12s10 4 11 12z" fill="#38bdf8"/><circle cx="34" cy="17" r="6" fill="#f472b6"/><path d="M23 40c1-8 5.5-12 11-12s10 4 11 12z" fill="#f472b6"/></svg></span>2 на 2</button>
+          <button type="button" class="mode-card sel" data-mode="bots"><span class="mi" style="color:#c4b5fd"><span class="uico-slot" data-ico="bot"></span></span>С ботами</button>
+          <button type="button" class="mode-card" data-mode="hotseat"><span class="mi" style="color:#38bdf8"><span class="uico-slot" data-ico="users"></span></span>На одном телефоне</button>
+          <button type="button" class="mode-card" data-mode="online"><span class="mi" style="color:#38bdf8"><span class="uico-slot" data-ico="globe"></span></span>Онлайн</button>
+          <button type="button" class="mode-card" data-mode="team"><span class="mi"><span class="uico-slot" data-ico="team"></span></span>2 на 2</button>
         </div>
         <label class="menu-label">Количество игроков</label>
         <div class="seg" id="lbCount">
@@ -2764,9 +2772,9 @@
           <button type="button" data-n="5">5</button>
         </div>
         <div id="lbNames" style="display:none"></div>
-        <button class="find-btn" id="findBtn" type="button"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><circle cx="20" cy="20" r="11"/><line x1="28.5" y1="28.5" x2="41" y2="41"/></svg>Найти игру</button>
+        <button class="find-btn" id="findBtn" type="button"><span class="uico-slot" data-ico="search"></span>Найти игру</button>
         <div class="or-div">ИЛИ</div>
-        <button class="create-btn" id="createOpenBtn" type="button"><svg viewBox="0 0 48 48"><circle cx="17" cy="16" r="6.5" fill="#38bdf8"/><path d="M5 40c1.2-8.5 6-12.5 12-12.5s10.8 4 12 12.5z" fill="#38bdf8"/><circle cx="34" cy="18" r="5" fill="#34d399"/><path d="M28 38c.8-6 4-9.5 8.5-9.5 3.4 0 6.2 2 7.5 5.5-2.4 1.2-4.6 3.4-6 6.5z" fill="#34d399" opacity=".85"/></svg>Создать лобби</button>
+        <button class="create-btn" id="createOpenBtn" type="button"><span class="uico-slot" data-ico="userPlus"></span>Создать лобби</button>
         <div style="text-align:center;margin-top:6px"><button class="ghost-link" id="codeToggle" type="button">Войти по коду комнаты</button></div>
         <div id="codeRow" style="display:none;gap:8px;margin-top:2px">
           <input class="menu-input" type="text" id="lbCode" maxlength="6" placeholder="Код комнаты" style="text-transform:uppercase;padding-right:14px">
@@ -2778,7 +2786,7 @@
       <section class="panel glass">
         <div class="pub-head">
           <div class="pub-title">ПУБЛИЧНЫЕ ЛОББИ</div>
-          <button class="refresh-btn" id="pubRefresh" type="button"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M40 24a16 16 0 1 1-4.7-11"/><path d="M40 5v9h-9"/></svg>Обновить</button>
+          <button class="refresh-btn" id="pubRefresh" type="button"><span class="uico-slot" data-ico="refresh"></span>Обновить</button>
         </div>
         <div class="fchips" id="pubFilters">
           <button type="button" class="fchip sel" data-f="all">Все</button>
@@ -2787,13 +2795,13 @@
           <button type="button" class="fchip" data-f="bots">С ботами</button>
         </div>
         <div id="pubList"></div>
-        <button class="showmore" id="pubMore" type="button" style="display:none">Показать ещё<svg viewBox="0 0 48 48" width="15" height="15" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M10 17l14 14 14-14"/></svg></button>
+        <button class="showmore" id="pubMore" type="button" style="display:none">Показать ещё<span class="uico-slot" data-ico="chevronRight"></span></button>
       </section>
     </div>
     <div class="menu-bottom glass">
-      <div class="feat"><span class="fi"><svg viewBox="0 0 48 48"><path d="M20 34h8v6h-8zM14 39h20v4H14z" fill="#f59e0b"/><path d="M13 6h22v9c0 8-4.6 13-11 13S13 23 13 15z" fill="#fbbf24"/><path d="M13 9H8c0 6.5 3.4 10 8.6 10.6M35 9h5c0 6.5-3.4 10-8.6 10.6" fill="none" stroke="#f59e0b" stroke-width="3.4"/><path d="M24 11l1.7 3.8 4.1.4-3.1 2.7.9 4-3.6-2.2-3.6 2.2.9-4-3.1-2.7 4.1-.4z" fill="#fff7ed"/></svg></span><span><b>Разные режимы</b><small>Для любого настроения</small></span></div>
-      <div class="feat"><span class="fi"><svg viewBox="0 0 48 48"><polygon points="27,3 10,28 21,28 17,45 38,19 26,19" fill="#facc15"/></svg></span><span><b>Быстрый старт</b><small>Легко начать</small></span></div>
-      <div class="feat"><span class="fi"><svg viewBox="0 0 48 48"><circle cx="15" cy="17" r="6.5" fill="#38bdf8"/><path d="M3 41c1.2-9 6-13.5 12-13.5s10.8 4.5 12 13.5z" fill="#38bdf8"/><circle cx="34" cy="18" r="5.2" fill="#34d399"/><path d="M26 39c.9-6.4 4.2-10 8.5-10 4.6 0 8.1 3.6 9.2 10z" fill="#34d399"/></svg></span><span><b>Играйте с друзьями</b><small>Или находите новых</small></span></div>
+      <div class="feat"><span class="fi"><span class="uico-slot" data-ico="trophy"></span></span><span><b>Разные режимы</b><small>Для любого настроения</small></span></div>
+      <div class="feat"><span class="fi"><span class="uico-slot" data-ico="bolt"></span></span><span><b>Быстрый старт</b><small>Легко начать</small></span></div>
+      <div class="feat"><span class="fi"><span class="uico-slot" data-ico="users"></span></span><span><b>Играйте с друзьями</b><small>Или находите новых</small></span></div>
     </div>
   </div>
 </div>
@@ -2846,9 +2854,9 @@
 <div id="profilePage">
   <div class="prof-wrap">
     <div class="prof-topbar">
-      <button type="button" class="prof-icon-btn" id="profBackBtn" aria-label="Назад в игру"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg></button>
+      <button type="button" class="prof-icon-btn" id="profBackBtn" aria-label="Назад в игру"><span class="uico-slot" data-ico="back"></span></button>
       <div class="prof-title">Профиль</div>
-      <button type="button" class="prof-icon-btn" id="profGearBtn" aria-label="Настройки"><svg viewBox="0 0 48 48" width="24" height="24"><g fill="currentColor"><rect x="20" y="2" width="8" height="10" rx="2.5"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(45 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(90 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(135 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(180 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(225 24 24)"/><rect x="20" y="2" width="8" height="10" rx="2.5" transform="rotate(270 24 24)"/><circle cx="24" cy="24" r="12.5"/></g><circle cx="24" cy="24" r="4.8" fill="#10202b"/></svg></button>
+      <button type="button" class="prof-icon-btn" id="profGearBtn" aria-label="Настройки"><span class="uico-slot" data-ico="settings"></span></button>
     </div>
 
     <section class="prof-card">
@@ -2857,43 +2865,43 @@
       <div class="prof-card-inner">
         <div class="prof-ava-wrap">
           <span class="prof-ava" id="profAva">🦊</span>
-          <button type="button" class="prof-edit-btn" id="profEditAvaBtn" title="Изменить аватар" aria-label="Изменить аватар"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+          <button type="button" class="prof-edit-btn" id="profEditAvaBtn" title="Изменить аватар" aria-label="Изменить аватар"><span class="uico-slot" data-ico="edit"></span></button>
         </div>
         <div class="prof-head-main">
           <div class="prof-name-row">
             <span class="prof-name" id="profNameText">Игрок</span>
-            <button type="button" class="prof-name-edit" id="profNameEditBtn" title="Изменить имя" aria-label="Изменить имя"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+            <button type="button" class="prof-name-edit" id="profNameEditBtn" title="Изменить имя" aria-label="Изменить имя"><span class="uico-slot" data-ico="edit"></span></button>
           </div>
           <div class="prof-name-edit-row" id="profNameEditRow" style="display:none">
             <input class="menu-input prof-name-input" type="text" id="profName" maxlength="24" placeholder="Игрок">
-            <button type="button" class="prof-name-ok" id="profNameOkBtn" title="Применить" aria-label="Применить имя"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>
+            <button type="button" class="prof-name-ok" id="profNameOkBtn" title="Применить" aria-label="Применить имя"><span class="uico-slot" data-ico="check"></span></button>
           </div>
-          <div class="prof-idrow"><span>ID: <span id="profIdText">#—</span></span><button type="button" class="prof-copy" id="profCopyId" title="Копировать ID" aria-label="Копировать ID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button><span class="prof-copy-hint" id="profCopyHint">ID скопирован</span></div>
+          <div class="prof-idrow"><span>ID: <span id="profIdText">#—</span></span><button type="button" class="prof-copy" id="profCopyId" title="Копировать ID" aria-label="Копировать ID"><span class="uico-slot" data-ico="copy"></span></button><span class="prof-copy-hint" id="profCopyHint">ID скопирован</span></div>
           <div><span class="prof-presence" id="profPresence"><span class="prof-presence-dot"></span><span id="profPresenceText">В сети</span></span></div>
           <div class="prof-bind" id="profBind">Профиль игрока</div>
           <div class="prof-syncrow"><span>Код синхронизации: <b id="profSyncCode">••••••••</b></span><button type="button" class="prof-eye-btn" id="profSyncEyeBtn" aria-label="Показать код" title="Показать код">👁</button></div>
         </div>
-        <button type="button" class="prof-banner-btn" id="profBannerBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>Изменить баннер</button>
+        <button type="button" class="prof-banner-btn" id="profBannerBtn"><span class="uico-slot" data-ico="image"></span>Изменить баннер</button>
       </div>
     </section>
 
     <nav class="prof-tabs">
-      <button type="button" class="prof-tab sel" data-ptab="profile"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-3.9 3.6-6.5 8-6.5s8 2.6 8 6.5Z"/></svg>Профиль</button>
-      <button type="button" class="prof-tab" data-ptab="achievements"><svg viewBox="0 0 48 48" fill="currentColor"><path d="M15 7h18v9c0 5.5-4 9.5-9 9.5S15 21.5 15 16Z"/><path d="M15 10.5H9.5a3 3 0 0 0 3 5.5H15M33 10.5h5.5a3 3 0 0 1-3 5.5H33" fill="none" stroke="currentColor" stroke-width="3"/><rect x="20.5" y="25" width="7" height="6"/><rect x="16" y="33" width="16" height="5" rx="2"/></svg>Достижения</button>
-      <button type="button" class="prof-tab" data-ptab="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/><path d="M9 6V4a3 3 0 0 1 6 0v2"/><rect x="9.5" y="12" width="5" height="4" rx="1" fill="currentColor" stroke="none"/></svg>Инвентарь</button>
-      <button type="button" class="prof-tab" data-ptab="cases"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M12 10H7.2a2.6 2.6 0 1 1 0-5.2C9 4.8 12 10 12 10Zm0 0h4.8a2.6 2.6 0 1 0 0-5.2C15 4.8 12 10 12 10Z"/></svg>Кейсы</button>
-      <button type="button" class="prof-tab" data-ptab="stats"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="4" height="10" rx="1.2"/><rect x="10" y="4" width="4" height="16" rx="1.2"/><rect x="16" y="7" width="4" height="13" rx="1.2"/></svg>Статистика</button>
-      <button type="button" class="prof-tab" data-ptab="friends"><svg viewBox="0 0 48 48" fill="currentColor"><circle cx="17" cy="16" r="6"/><path d="M6 38c1.4-7 5.6-10.5 11-10.5S26.6 31 28 38"/><circle cx="34" cy="18" r="5"/><path d="M30 28.3c4.6.3 8 3.4 9.4 9.7"/></svg>Друзья</button>
+      <button type="button" class="prof-tab sel" data-ptab="profile"><span class="uico-slot" data-ico="user"></span>Профиль</button>
+      <button type="button" class="prof-tab" data-ptab="achievements"><span class="uico-slot" data-ico="trophy"></span>Достижения</button>
+      <button type="button" class="prof-tab" data-ptab="inventory"><span class="uico-slot" data-ico="bag"></span>Инвентарь</button>
+      <button type="button" class="prof-tab" data-ptab="cases"><span class="uico-slot" data-ico="gift"></span>Кейсы</button>
+      <button type="button" class="prof-tab" data-ptab="stats"><span class="uico-slot" data-ico="bars"></span>Статистика</button>
+      <button type="button" class="prof-tab" data-ptab="friends"><span class="uico-slot" data-ico="users"></span>Друзья</button>
     </nav>
 
-    <button class="find-btn prof-save" id="profSave" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l5 5v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1-1-1Z"/><path d="M8 3v5h8V3"/><rect x="8" y="14" width="8" height="7" rx="1"/></svg><span id="profSaveText">Сохранить изменения</span></button>
+    <button class="find-btn prof-save" id="profSave" type="button"><span class="uico-slot" data-ico="save"></span><span id="profSaveText">Сохранить изменения</span></button>
 
     <section class="prof-pane" id="profPaneProfile">
       <div class="prof-section" id="profAvatarSection">
         <div class="prof-ava-banner">
           <div class="prof-ava-col">
             <div class="prof-sec-head">
-              <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.9 0-.6-.2-1-.6-1.4-.4-.4-.7-.8-.7-1.3 0-1 .8-1.9 2-1.9H17a4.5 4.5 0 0 0 4.5-4.5C21.4 5.9 17.1 3 12 3Z"/><circle cx="7.5" cy="10.5" r="1.4" fill="#0c1823"/><circle cx="12" cy="7.5" r="1.4" fill="#0c1823"/><circle cx="16.5" cy="10.5" r="1.4" fill="#0c1823"/></svg></span>Аватар</h3>
+              <h3><span class="prof-sec-ico purple"><span class="uico-slot" data-ico="face"></span></span>Аватар</h3>
             </div>
             <div class="avatar-grid prof-avatar-grid" id="profAvatarGrid"></div>
             <button class="ghost-link" id="profUsePhoto" type="button" style="display:none;padding-left:0;margin-top:10px">Использовать фото из Telegram</button>
@@ -2902,7 +2910,7 @@
           </div>
           <div class="prof-banner-col" id="profBannerSection">
             <div class="prof-sec-head">
-              <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg></span>Баннер</h3>
+              <h3><span class="prof-sec-ico purple"><span class="uico-slot" data-ico="image"></span></span>Баннер</h3>
               <button type="button" class="prof-all-link" id="bannerMoreBtn">Показать больше<span class="arr">→</span></button>
             </div>
             <div class="prof-banner-grid" id="profBannerGrid"></div>
@@ -2913,7 +2921,7 @@
 
       <div class="prof-section">
         <div class="prof-sec-head">
-          <h3><span class="prof-sec-ico teal"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><rect x="7" y="7" width="34" height="34" rx="8"/><circle cx="17" cy="17" r="2.6" fill="currentColor" stroke="none"/><circle cx="31" cy="31" r="2.6" fill="currentColor" stroke="none"/><circle cx="31" cy="17" r="2.6" fill="currentColor" stroke="none"/><circle cx="17" cy="31" r="2.6" fill="currentColor" stroke="none"/></svg></span>Кубик</h3>
+          <h3><span class="prof-sec-ico teal"><span class="uico-slot" data-ico="dice"></span></span>Кубик</h3>
           <button type="button" class="prof-all-link" id="diceMoreBtn">Показать больше<span class="arr">→</span></button>
         </div>
         <div class="dice-grid dice-grid-inline" id="diceSkinGrid"></div>
@@ -2926,7 +2934,7 @@
     <section class="prof-pane" id="profPaneInventory" style="display:none">
       <div class="prof-section">
         <div class="prof-sec-head">
-          <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z"/><path d="M9 6V4a3 3 0 0 1 6 0v2"/><rect x="9.5" y="12" width="5" height="4" rx="1" fill="currentColor" stroke="none"/></svg></span>Инвентарь</h3>
+          <h3><span class="prof-sec-ico purple"><span class="uico-slot" data-ico="bag"></span></span>Инвентарь</h3>
         </div>
         <div class="prof-cats" id="profCats">
           <button type="button" class="prof-cat sel" data-cat="all">Все предметы</button>
@@ -2941,8 +2949,8 @@
     <section class="prof-pane" id="profPaneCases" style="display:none">
       <div class="prof-section">
         <div class="prof-sec-head">
-          <h3><span class="prof-sec-ico gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M12 10v10M12 10H7.2a2.6 2.6 0 1 1 0-5.2C9 4.8 12 10 12 10Zm0 0h4.8a2.6 2.6 0 1 0 0-5.2C15 4.8 12 10 12 10Z"/></svg></span>Кейсы</h3>
-          <span class="case-coins">🪙 <span id="caseCoins">0</span></span>
+          <h3><span class="prof-sec-ico gold"><span class="uico-slot" data-ico="gift"></span></span>Кейсы</h3>
+          <span class="case-coins"><span class="uico-slot" data-ico="coin"></span> <span id="caseCoins">0</span></span>
         </div>
         <div class="prof-ava-note">Монеты начисляются за игры: +25 за партию и +75 за победу. В кейсах выпадают баннеры профиля навсегда; дубликат превращается в монеты.</div>
         <div class="case-grid" id="caseGrid"></div>
@@ -2955,16 +2963,16 @@
     <section class="prof-pane" id="profPaneStats" style="display:none">
       <div class="prof-section">
         <div class="prof-sec-head">
-          <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="10" width="4" height="10" rx="1.2"/><rect x="10" y="4" width="4" height="16" rx="1.2"/><rect x="16" y="7" width="4" height="13" rx="1.2"/></svg></span>Статистика</h3>
+          <h3><span class="prof-sec-ico purple"><span class="uico-slot" data-ico="bars"></span></span>Статистика</h3>
         </div>
         <div class="prof-stat-grid">
-          <div class="prof-stat-card"><span class="prof-stat-ico c-gold"><svg viewBox="0 0 48 48"><path d="M15 7h18v9c0 5.5-4 9.5-9 9.5S15 21.5 15 16Z" fill="currentColor"/><path d="M15 10.5H9.5a3 3 0 0 0 3 5.5H15M33 10.5h5.5a3 3 0 0 1-3 5.5H33" fill="none" stroke="currentColor" stroke-width="3"/><rect x="20.5" y="25" width="7" height="6" fill="currentColor"/><rect x="16" y="33" width="16" height="5" rx="2" fill="currentColor"/></svg></span><b class="prof-stat-val" id="profStWins">0</b><span class="prof-stat-label">Побед</span></div>
-          <div class="prof-stat-card"><span class="prof-stat-ico c-red"><svg viewBox="0 0 48 48"><path d="M14 7h20v13c0 1-1 2-2 2H16c-1 0-2-1-2-2Z" fill="currentColor"/><circle cx="19" cy="14" r="3" fill="#0c1823"/><circle cx="29" cy="14" r="3" fill="#0c1823"/><path d="M16 22v7M21 22v9M27 22v9M32 22v7" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><path d="M18 36h12" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></span><b class="prof-stat-val" id="profStLosses">0</b><span class="prof-stat-label">Поражений</span></div>
-          <div class="prof-stat-card"><span class="prof-stat-ico c-purple"><svg viewBox="0 0 48 48"><path d="M10 38 24 8l14 30Z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><path d="M24 20v7" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/><circle cx="24" cy="32.5" r="2" fill="currentColor"/></svg></span><b class="prof-stat-val" id="profBankrupts">0</b><span class="prof-stat-label">Банкротств</span></div>
-          <div class="prof-stat-card"><span class="prof-stat-ico c-teal"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17h23M27 11l6 6-6 6M40 31H17M21 25l-6 6 6 6"/></svg></span><b class="prof-stat-val" id="profDeals">0</b><span class="prof-stat-label">Заключено сделок</span></div>
-          <div class="prof-stat-card"><span class="prof-stat-ico c-blue"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><rect x="7" y="14" width="34" height="28" rx="4"/><path d="M7 22h34M15 14v28M33 14v28" stroke-linecap="round"/></svg></span><b class="prof-stat-val" id="profPurchases">0</b><span class="prof-stat-label">Куплено объектов</span></div>
-          <div class="prof-stat-card"><span class="prof-stat-ico c-green"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><circle cx="24" cy="25" r="16"/><path d="M24 16v9l7 4M18 4h12"/></svg></span><b class="prof-stat-val small" id="profAvgDur">—</b><span class="prof-stat-label">Средняя продолжительность игры</span></div>
-          <div class="prof-stat-card prof-stat-wide"><span class="prof-stat-ico c-gold"><svg viewBox="0 0 48 48"><path d="M9 35 5 14l11 8 8-13 8 13 11-8-4 21Z" fill="currentColor"/><rect x="9" y="37" width="30" height="5" rx="2" fill="currentColor"/></svg></span><b class="prof-stat-val small" id="profBestProp">—</b><span class="prof-stat-label" id="profBestPropSub">Самая дорогая собственность</span></div>
+          <div class="prof-stat-card"><span class="prof-stat-ico c-gold"><span class="uico-slot" data-ico="trophy"></span></span><b class="prof-stat-val" id="profStWins">0</b><span class="prof-stat-label">Побед</span></div>
+          <div class="prof-stat-card"><span class="prof-stat-ico c-red"><span class="uico-slot" data-ico="skull"></span></span><b class="prof-stat-val" id="profStLosses">0</b><span class="prof-stat-label">Поражений</span></div>
+          <div class="prof-stat-card"><span class="prof-stat-ico c-purple"><span class="uico-slot" data-ico="warning"></span></span><b class="prof-stat-val" id="profBankrupts">0</b><span class="prof-stat-label">Банкротств</span></div>
+          <div class="prof-stat-card"><span class="prof-stat-ico c-teal"><span class="uico-slot" data-ico="swap"></span></span><b class="prof-stat-val" id="profDeals">0</b><span class="prof-stat-label">Заключено сделок</span></div>
+          <div class="prof-stat-card"><span class="prof-stat-ico c-blue"><span class="uico-slot" data-ico="building"></span></span><b class="prof-stat-val" id="profPurchases">0</b><span class="prof-stat-label">Куплено объектов</span></div>
+          <div class="prof-stat-card"><span class="prof-stat-ico c-green"><span class="uico-slot" data-ico="clock"></span></span><b class="prof-stat-val small" id="profAvgDur">—</b><span class="prof-stat-label">Средняя продолжительность игры</span></div>
+          <div class="prof-stat-card prof-stat-wide"><span class="prof-stat-ico c-gold"><span class="uico-slot" data-ico="star"></span></span><b class="prof-stat-val small" id="profBestProp">—</b><span class="prof-stat-label" id="profBestPropSub">Самая дорогая собственность</span></div>
         </div>
         <div class="prof-bar-row"><span>Процент побед</span><b id="profStWinrate">—</b></div>
         <div class="prof-bar"><div class="prof-bar-fill" id="profBarFill" style="width:0%"></div></div>
@@ -2997,8 +3005,8 @@
     <section class="prof-pane" id="profPaneFriends" style="display:none">
       <div class="prof-section">
         <div class="prof-sec-head">
-          <h3><span class="prof-sec-ico purple"><svg viewBox="0 0 48 48" fill="currentColor"><circle cx="17" cy="16" r="6"/><path d="M6 38c1.4-7 5.6-10.5 11-10.5S26.6 31 28 38"/><circle cx="34" cy="18" r="5"/><path d="M30 28.3c4.6.3 8 3.4 9.4 9.7"/></svg></span>Друзья</h3>
-          <button type="button" class="friend-refresh" id="friendRefreshBtn" title="Обновить список"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.3"/><path d="M21 3v6h-6"/></svg>Обновить</button>
+          <h3><span class="prof-sec-ico purple"><span class="uico-slot" data-ico="users"></span></span>Друзья</h3>
+          <button type="button" class="friend-refresh" id="friendRefreshBtn" title="Обновить список"><span class="uico-slot" data-ico="refresh"></span>Обновить</button>
         </div>
         <div class="friend-add-row">
           <input class="menu-input" type="text" id="friendIdInput" maxlength="32" placeholder="ID игрока из Telegram (цифры)" inputmode="numeric">
@@ -3175,8 +3183,8 @@
   <div class="pot" id="potBox" title="Джекпот">🎰 1,000k</div>
   <div class="pot match-timer" id="matchTimerBox" title="Время партии (выплаты за круг отключатся после 20 минут)">🏁 0:00</div>
   <div class="sp"></div>
-  <button class="tbtn" id="achTopBtn" title="Достижения">🏆</button>
-  <button class="tbtn" id="helpBtn" title="Правила">❓</button>
+  <button class="tbtn" id="achTopBtn" title="Достижения"><span class="uico-slot" data-ico="trophy"></span></button>
+  <button class="tbtn" id="helpBtn" title="Правила"><span class="uico-slot" data-ico="help"></span></button>
 </div>
 
 <div class="layout">
@@ -3245,6 +3253,59 @@ function tgUserName(){
   try{ const u2 = tgUserObj(); if(u2) return u2.first_name || u2.username || ""; }catch(e){}
   return "";
 }
+/* ================= Единая система UI-иконок (Premium Emerald + Gold) =================
+   Все иконки: viewBox 24x24, stroke 1.8, round caps/joins, currentColor.
+   Цвет наследуется от контекста (золото/изумруд/редкость), поэтому стиль единый. */
+const UI_ICONS={
+  dot:'<path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Z"/>',
+  settings:'<path d="M230.1,108.76,198.25,90.62c-.64-1.16-1.31-2.29-2-3.41l-.12-36A104.61,104.61,0,0,0,162,32L130,49.89c-1.34,0-2.69,0-4,0L94,32A104.58,104.58,0,0,0,59.89,51.25l-.16,36c-.7,1.12-1.37,2.26-2,3.41l-31.84,18.1a99.15,99.15,0,0,0,0,38.46l31.85,18.14c.64,1.16,1.31,2.29,2,3.41l.12,36A104.61,104.61,0,0,0,94,224l32-17.87c1.34,0,2.69,0,4,0L162,224a104.58,104.58,0,0,0,34.08-19.25l.16-36c.7-1.12,1.37-2.26,2-3.41l31.84-18.1A99.15,99.15,0,0,0,230.1,108.76ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z" opacity="0.2"/><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm109.94-52.79a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21Zm-15,34.91-28.57,16.25a8,8,0,0,0-3,3c-.58,1-1.19,2.06-1.81,3.06a7.94,7.94,0,0,0-1.22,4.21l-.15,32.25a95.89,95.89,0,0,1-25.37,14.3L134,199.13a8,8,0,0,0-3.91-1h-.19c-1.21,0-2.43,0-3.64,0a8.1,8.1,0,0,0-4.1,1l-28.84,16.1A96,96,0,0,1,67.88,201l-.11-32.2a8,8,0,0,0-1.22-4.22c-.62-1-1.23-2-1.8-3.06a8.09,8.09,0,0,0-3-3.06l-28.6-16.29a90.49,90.49,0,0,1,0-28.26L61.67,97.63a8,8,0,0,0,3-3c.58-1,1.19-2.06,1.81-3.06a7.94,7.94,0,0,0,1.22-4.21l.15-32.25a95.89,95.89,0,0,1,25.37-14.3L122,56.87a8,8,0,0,0,4.1,1c1.21,0,2.43,0,3.64,0a8,8,0,0,0,4.1-1l28.84-16.1A96,96,0,0,1,188.12,55l.11,32.2a8,8,0,0,0,1.22,4.22c.62,1,1.23,2,1.8,3.06a8.09,8.09,0,0,0,3,3.06l28.6,16.29A90.49,90.49,0,0,1,222.9,142.12Z"/>',
+  bot:'<path d="M200,56H56A24,24,0,0,0,32,80V192a24,24,0,0,0,24,24H200a24,24,0,0,0,24-24V80A24,24,0,0,0,200,56ZM164,184H92a20,20,0,0,1,0-40h72a20,20,0,0,1,0,40Z" opacity="0.2"/><path d="M200,48H136V16a8,8,0,0,0-16,0V48H56A32,32,0,0,0,24,80V192a32,32,0,0,0,32,32H200a32,32,0,0,0,32-32V80A32,32,0,0,0,200,48Zm16,144a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V80A16,16,0,0,1,56,64H200a16,16,0,0,1,16,16ZM72,108a12,12,0,1,1,12,12A12,12,0,0,1,72,108Zm88,0a12,12,0,1,1,12,12A12,12,0,0,1,160,108Zm4,28H92a28,28,0,0,0,0,56h72a28,28,0,0,0,0-56Zm-24,16v24H116V152ZM80,164a12,12,0,0,1,12-12h8v24H92A12,12,0,0,1,80,164Zm84,12h-8V152h8a12,12,0,0,1,0,24Z"/>',
+  users:'<path d="M136,108A52,52,0,1,1,84,56,52,52,0,0,1,136,108Z" opacity="0.2"/><path d="M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z"/>',
+  team:'<path d="M168,144a40,40,0,1,1-40-40A40,40,0,0,1,168,144ZM64,56A32,32,0,1,0,96,88,32,32,0,0,0,64,56Zm128,0a32,32,0,1,0,32,32A32,32,0,0,0,192,56Z" opacity="0.2"/><path d="M244.8,150.4a8,8,0,0,1-11.2-1.6A51.6,51.6,0,0,0,192,128a8,8,0,0,1,0-16,24,24,0,1,0-23.24-30,8,8,0,1,1-15.5-4A40,40,0,1,1,219,117.51a67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,244.8,150.4ZM190.92,212a8,8,0,1,1-13.85,8,57,57,0,0,0-98.15,0,8,8,0,1,1-13.84-8,72.06,72.06,0,0,1,33.74-29.92,48,48,0,1,1,58.36,0A72.06,72.06,0,0,1,190.92,212ZM128,176a32,32,0,1,0-32-32A32,32,0,0,0,128,176ZM72,120a8,8,0,0,0-8-8A24,24,0,1,1,87.24,82a8,8,0,1,0,15.5-4A40,40,0,1,0,37,117.51,67.94,67.94,0,0,0,9.6,139.19a8,8,0,1,0,12.8,9.61A51.6,51.6,0,0,1,64,128,8,8,0,0,0,72,120Z"/>',
+  globe:'<path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm88,104a87.61,87.61,0,0,1-3.33,24H174.16a157.44,157.44,0,0,0,0-48h38.51A87.61,87.61,0,0,1,216,128ZM102,168H154a115.11,115.11,0,0,1-26,45A115.27,115.27,0,0,1,102,168Zm-3.9-16a140.84,140.84,0,0,1,0-48h59.88a140.84,140.84,0,0,1,0,48ZM40,128a87.61,87.61,0,0,1,3.33-24H81.84a157.44,157.44,0,0,0,0,48H43.33A87.61,87.61,0,0,1,40,128ZM154,88H102a115.11,115.11,0,0,1,26-45A115.27,115.27,0,0,1,154,88Zm52.33,0H170.71a135.28,135.28,0,0,0-22.3-45.6A88.29,88.29,0,0,1,206.37,88ZM107.59,42.4A135.28,135.28,0,0,0,85.29,88H49.63A88.29,88.29,0,0,1,107.59,42.4ZM49.63,168H85.29a135.28,135.28,0,0,0,22.3,45.6A88.29,88.29,0,0,1,49.63,168Zm98.78,45.6a135.28,135.28,0,0,0,22.3-45.6h35.66A88.29,88.29,0,0,1,148.41,213.6Z"/>',
+  search:'<path d="M192,112a80,80,0,1,1-80-80A80,80,0,0,1,192,112Z" opacity="0.2"/><path d="M229.66,218.34,179.6,168.28a88.21,88.21,0,1,0-11.32,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z"/>',
+  userPlus:'<path d="M168,100a60,60,0,1,1-60-60A60,60,0,0,1,168,100Z" opacity="0.2"/><path d="M256,136a8,8,0,0,1-8,8H232v16a8,8,0,0,1-16,0V144H200a8,8,0,0,1,0-16h16V112a8,8,0,0,1,16,0v16h16A8,8,0,0,1,256,136Zm-57.87,58.85a8,8,0,0,1-12.26,10.3C165.75,181.19,138.09,168,108,168s-57.75,13.19-77.87,37.15a8,8,0,0,1-12.25-10.3c14.94-17.78,33.52-30.41,54.17-37.17a68,68,0,1,1,71.9,0C164.6,164.44,183.18,177.07,198.13,194.85ZM108,152a52,52,0,1,0-52-52A52.06,52.06,0,0,0,108,152Z"/>',
+  refresh:'<path d="M216,128a88,88,0,1,1-88-88A88,88,0,0,1,216,128Z" opacity="0.2"/><path d="M224,48V96a8,8,0,0,1-8,8H168a8,8,0,0,1,0-16h28.69L182.06,73.37a79.56,79.56,0,0,0-56.13-23.43h-.45A79.52,79.52,0,0,0,69.59,72.71,8,8,0,0,1,58.41,61.27a96,96,0,0,1,135,.79L208,76.69V48a8,8,0,0,1,16,0ZM186.41,183.29a80,80,0,0,1-112.47-.66L59.31,168H88a8,8,0,0,0,0-16H40a8,8,0,0,0-8,8v48a8,8,0,0,0,16,0V179.31l14.63,14.63A95.43,95.43,0,0,0,130,222.06h.53a95.36,95.36,0,0,0,67.07-27.33,8,8,0,0,0-11.18-11.44Z"/>',
+  chevronRight:'<path d="M176,128,96,208V48Z" opacity="0.2"/><path d="M181.66,122.34l-80-80A8,8,0,0,0,88,48V208a8,8,0,0,0,13.66,5.66l80-80A8,8,0,0,0,181.66,122.34ZM104,188.69V67.31L164.69,128Z"/>',
+  trophy:'<path d="M200,48v63.1c0,39.7-31.75,72.6-71.45,72.9A72,72,0,0,1,56,112V48Z" opacity="0.2"/><path d="M232,64H208V48a8,8,0,0,0-8-8H56a8,8,0,0,0-8,8V64H24A16,16,0,0,0,8,80V96a40,40,0,0,0,40,40h3.65A80.13,80.13,0,0,0,120,191.61V216H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V191.58c31.94-3.23,58.44-25.64,68.08-55.58H208a40,40,0,0,0,40-40V80A16,16,0,0,0,232,64ZM48,120A24,24,0,0,1,24,96V80H48v32q0,4,.39,8Zm144-8.9c0,35.52-29,64.64-64,64.9a64,64,0,0,1-64-64V56H192ZM232,96a24,24,0,0,1-24,24h-.5a81.81,81.81,0,0,0,.5-8.9V80h24Z"/>',
+  bolt:'<path d="M96,240l16-80L48,136,160,16,144,96l64,24Z" opacity="0.2"/><path d="M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z"/>',
+  back:'<path d="M160,48V208L80,128Z" opacity="0.2"/><path d="M163.06,40.61a8,8,0,0,0-8.72,1.73l-80,80a8,8,0,0,0,0,11.32l80,80A8,8,0,0,0,168,208V48A8,8,0,0,0,163.06,40.61ZM152,188.69,91.31,128,152,67.31Z"/>',
+  edit:'<path d="M221.66,90.34,192,120,136,64l29.66-29.66a8,8,0,0,1,11.31,0L221.66,79A8,8,0,0,1,221.66,90.34Z" opacity="0.2"/><path d="M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z"/>',
+  check:'<path d="M232,56V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Z" opacity="0.2"/><path d="M205.66,85.66l-96,96a8,8,0,0,1-11.32,0l-40-40a8,8,0,0,1,11.32-11.32L104,164.69l90.34-90.35a8,8,0,0,1,11.32,11.32Z"/>',
+  copy:'<path d="M216,40V168H168V88H88V40Z" opacity="0.2"/><path d="M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z"/>',
+  image:'<path d="M224,56V178.06l-39.72-39.72a8,8,0,0,0-11.31,0L147.31,164,97.66,114.34a8,8,0,0,0-11.32,0L32,168.69V56a8,8,0,0,1,8-8H216A8,8,0,0,1,224,56Z" opacity="0.2"/><path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z"/>',
+  user:'<path d="M192,96a64,64,0,1,1-64-64A64,64,0,0,1,192,96Z" opacity="0.2"/><path d="M230.92,212c-15.23-26.33-38.7-45.21-66.09-54.16a72,72,0,1,0-73.66,0C63.78,166.78,40.31,185.66,25.08,212a8,8,0,1,0,13.85,8c18.84-32.56,52.14-52,89.07-52s70.23,19.44,89.07,52a8,8,0,1,0,13.85-8ZM72,96a56,56,0,1,1,56,56A56.06,56.06,0,0,1,72,96Z"/>',
+  bag:'<path d="M224,80V200a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H216A8,8,0,0,1,224,80Z" opacity="0.2"/><path d="M216,64H176a48,48,0,0,0-96,0H40A16,16,0,0,0,24,80V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V80A16,16,0,0,0,216,64ZM128,32a32,32,0,0,1,32,32H96A32,32,0,0,1,128,32Zm88,168H40V80H80V96a8,8,0,0,0,16,0V80h64V96a8,8,0,0,0,16,0V80h40Z"/>',
+  gift:'<path d="M208,128v72a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V128Z" opacity="0.2"/><path d="M216,72H180.92c.39-.33.79-.65,1.17-1A29.53,29.53,0,0,0,192,49.57,32.62,32.62,0,0,0,158.44,16,29.53,29.53,0,0,0,137,25.91a54.94,54.94,0,0,0-9,14.48,54.94,54.94,0,0,0-9-14.48A29.53,29.53,0,0,0,97.56,16,32.62,32.62,0,0,0,64,49.57,29.53,29.53,0,0,0,73.91,71c.38.33.78.65,1.17,1H40A16,16,0,0,0,24,88v32a16,16,0,0,0,16,16v64a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V136a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM149,36.51a13.69,13.69,0,0,1,10-4.5h.49A16.62,16.62,0,0,1,176,49.08a13.69,13.69,0,0,1-4.5,10c-9.49,8.4-25.24,11.36-35,12.4C137.7,60.89,141,45.5,149,36.51Zm-64.09.36A16.63,16.63,0,0,1,96.59,32h.49a13.69,13.69,0,0,1,10,4.5c8.39,9.48,11.35,25.2,12.39,34.92-9.72-1-25.44-4-34.92-12.39a13.69,13.69,0,0,1-4.5-10A16.6,16.6,0,0,1,84.87,36.87ZM40,88h80v32H40Zm16,48h64v64H56Zm144,64H136V136h64Zm16-80H136V88h80v32Z"/>',
+  bars:'<path d="M208,40V208H152V40Z" opacity="0.2"/><path d="M224,200h-8V40a8,8,0,0,0-8-8H152a8,8,0,0,0-8,8V80H96a8,8,0,0,0-8,8v40H48a8,8,0,0,0-8,8v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16ZM160,48h40V200H160ZM104,96h40V200H104ZM56,144H88v56H56Z"/>',
+  save:'<path d="M216,83.31V208a8,8,0,0,1-8,8H176V152a8,8,0,0,0-8-8H88a8,8,0,0,0-8,8v64H48a8,8,0,0,1-8-8V48a8,8,0,0,1,8-8H172.69a8,8,0,0,1,5.65,2.34l35.32,35.32A8,8,0,0,1,216,83.31Z" opacity="0.2"/><path d="M219.31,72,184,36.69A15.86,15.86,0,0,0,172.69,32H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V83.31A15.86,15.86,0,0,0,219.31,72ZM168,208H88V152h80Zm40,0H184V152a16,16,0,0,0-16-16H88a16,16,0,0,0-16,16v56H48V48H172.69L208,83.31ZM160,72a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h56A8,8,0,0,1,160,72Z"/>',
+  face:'<path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM80,108a12,12,0,1,1,12,12A12,12,0,0,1,80,108Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,176,108Zm-1.08,48c-10.29,17.79-27.39,28-46.92,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.08-20a8,8,0,1,1,13.84,8Z"/>',
+  dice:'<path d="M216,64V192a24,24,0,0,1-24,24H64a24,24,0,0,1-24-24V64A24,24,0,0,1,64,40H192A24,24,0,0,1,216,64Z" opacity="0.2"/><path d="M192,32H64A32,32,0,0,0,32,64V192a32,32,0,0,0,32,32H192a32,32,0,0,0,32-32V64A32,32,0,0,0,192,32Zm16,160a16,16,0,0,1-16,16H64a16,16,0,0,1-16-16V64A16,16,0,0,1,64,48H192a16,16,0,0,1,16,16ZM104,92A12,12,0,1,1,92,80,12,12,0,0,1,104,92Zm72,0a12,12,0,1,1-12-12A12,12,0,0,1,176,92Zm-72,72a12,12,0,1,1-12-12A12,12,0,0,1,104,164Zm36-36a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm36,36a12,12,0,1,1-12-12A12,12,0,0,1,176,164Z"/>',
+  skull:'<path d="M128,24c-53,0-96,41.19-96,92,0,34.05,19.31,63.78,48,79.69V216a8,8,0,0,0,8,8h80a8,8,0,0,0,8-8V195.69c28.69-15.91,48-45.64,48-79.69C224,65.19,181,24,128,24ZM92,152a20,20,0,1,1,20-20A20,20,0,0,1,92,152Zm72,0a20,20,0,1,1,20-20A20,20,0,0,1,164,152Z" opacity="0.2"/><path d="M92,104a28,28,0,1,0,28,28A28,28,0,0,0,92,104Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,92,144Zm72-40a28,28,0,1,0,28,28A28,28,0,0,0,164,104Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,164,144ZM128,16C70.65,16,24,60.86,24,116c0,34.1,18.27,66,48,84.28V216a16,16,0,0,0,16,16h80a16,16,0,0,0,16-16V200.28C213.73,182,232,150.1,232,116,232,60.86,185.35,16,128,16Zm44.12,172.69a8,8,0,0,0-4.12,7V216H152V192a8,8,0,0,0-16,0v24H120V192a8,8,0,0,0-16,0v24H88V195.69a8,8,0,0,0-4.12-7C56.81,173.69,40,145.84,40,116c0-46.32,39.48-84,88-84s88,37.68,88,84C216,145.83,199.19,173.69,172.12,188.69Z"/>',
+  warning:'<path d="M215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22c6.3-11,22.52-11,28.82,0l87.46,151.87C236,202.79,228.08,216,215.46,216Z" opacity="0.2"/><path d="M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z"/>',
+  swap:'<path d="M208,80v96H48V80Z" opacity="0.2"/><path d="M213.66,181.66l-32,32a8,8,0,0,1-11.32-11.32L188.69,184H48a8,8,0,0,1,0-16H188.69l-18.35-18.34a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,213.66,181.66Zm-139.32-64a8,8,0,0,0,11.32-11.32L67.31,88H208a8,8,0,0,0,0-16H67.31L85.66,53.66A8,8,0,0,0,74.34,42.34l-32,32a8,8,0,0,0,0,11.32Z"/>',
+  building:'<path d="M224,96v16a32,32,0,0,1-64,0V96H96v16a32,32,0,0,1-64,0V96L46.34,45.8A8,8,0,0,1,54,40H202a8,8,0,0,1,7.69,5.8Z" opacity="0.2"/><path d="M231.69,93.81,217.35,43.6A16.07,16.07,0,0,0,202,32H54A16.07,16.07,0,0,0,38.65,43.6L24.31,93.81A7.94,7.94,0,0,0,24,96v16a40,40,0,0,0,16,32v72a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V144a40,40,0,0,0,16-32V96A7.94,7.94,0,0,0,231.69,93.81ZM54,48H202l11.42,40H42.61Zm98,56v8a24,24,0,0,1-48,0v-8ZM51.06,132.2A24,24,0,0,1,40,112v-8H88v8a24,24,0,0,1-35.12,21.26A7.88,7.88,0,0,0,51.06,132.2ZM200,208H56V151.2a40.57,40.57,0,0,0,8,.8,40,40,0,0,0,32-16,40,40,0,0,0,64,0,40,40,0,0,0,32,16,40.57,40.57,0,0,0,8-.8Zm16-96a24,24,0,0,1-11.07,20.2,8.08,8.08,0,0,0-1.8,1.05A24,24,0,0,1,168,112v-8h48Z"/>',
+  clock:'<path d="M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z"/>',
+  star:'<path d="M229.06,108.79l-48.7,42,14.88,62.79a8.4,8.4,0,0,1-12.52,9.17L128,189.09,73.28,222.74a8.4,8.4,0,0,1-12.52-9.17l14.88-62.79-48.7-42A8.46,8.46,0,0,1,31.73,94L95.64,88.8l24.62-59.6a8.36,8.36,0,0,1,15.48,0l24.62,59.6L224.27,94A8.46,8.46,0,0,1,229.06,108.79Z" opacity="0.2"/><path d="M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z"/>',
+  crown:'<path d="M216.71,99.73l-15.6,93.59a8,8,0,0,1-7.89,6.68H62.78a8,8,0,0,1-7.89-6.68L39.29,99.73l.08,0a19.82,19.82,0,0,0,9.22-4.16h0L88,144l32-73.65h0a20,20,0,0,0,15.92,0h0L168,144l39.39-48.48h0a19.82,19.82,0,0,0,9.22,4.16Z" opacity="0.2"/><path d="M248,80a28,28,0,1,0-51.12,15.77l-26.79,33L146,73.4a28,28,0,1,0-36.06,0L85.91,128.74l-26.79-33a28,28,0,1,0-26.6,12L47,194.63A16,16,0,0,0,62.78,208H193.22A16,16,0,0,0,209,194.63l14.47-86.85A28,28,0,0,0,248,80ZM128,40a12,12,0,1,1-12,12A12,12,0,0,1,128,40ZM24,80A12,12,0,1,1,36,92,12,12,0,0,1,24,80ZM193.22,192H62.78L48.86,108.52,81.79,149A8,8,0,0,0,88,152a7.83,7.83,0,0,0,1.08-.07,8,8,0,0,0,6.26-4.74l29.3-67.4a27,27,0,0,0,6.72,0l29.3,67.4a8,8,0,0,0,6.26,4.74A7.83,7.83,0,0,0,168,152a8,8,0,0,0,6.21-3l32.93-40.52ZM220,92a12,12,0,1,1,12-12A12,12,0,0,1,220,92Z"/>',
+  coin:'<path d="M240,132c0,19.88-35.82,36-80,36-19.6,0-37.56-3.17-51.47-8.44h0C146.76,156.85,176,142,176,124V96.72h0C212.52,100.06,240,114.58,240,132ZM176,84c0-19.88-35.82-36-80-36S16,64.12,16,84s35.82,36,80,36S176,103.88,176,84Z" opacity="0.2"/><path d="M184,89.57V84c0-25.08-37.83-44-88-44S8,58.92,8,84v40c0,20.89,26.25,37.49,64,42.46V172c0,25.08,37.83,44,88,44s88-18.92,88-44V132C248,111.3,222.58,94.68,184,89.57ZM232,132c0,13.22-30.79,28-72,28-3.73,0-7.43-.13-11.08-.37C170.49,151.77,184,139,184,124V105.74C213.87,110.19,232,122.27,232,132ZM72,150.25V126.46A183.74,183.74,0,0,0,96,128a183.74,183.74,0,0,0,24-1.54v23.79A163,163,0,0,1,96,152,163,163,0,0,1,72,150.25Zm96-40.32V124c0,8.39-12.41,17.4-32,22.87V123.5C148.91,120.37,159.84,115.71,168,109.93ZM96,56c41.21,0,72,14.78,72,28s-30.79,28-72,28S24,97.22,24,84,54.79,56,96,56ZM24,124V109.93c8.16,5.78,19.09,10.44,32,13.57v23.37C36.41,141.4,24,132.39,24,124Zm64,48v-4.17c2.63.1,5.29.17,8,.17,3.88,0,7.67-.13,11.39-.35A121.92,121.92,0,0,0,120,171.41v23.46C100.41,189.4,88,180.39,88,172Zm48,26.25V174.4a179.48,179.48,0,0,0,24,1.6,183.74,183.74,0,0,0,24-1.54v23.79a165.45,165.45,0,0,1-48,0Zm64-3.38V171.5c12.91-3.13,23.84-7.79,32-13.57V172C232,180.39,219.59,189.4,200,194.87Z"/>',
+  lock:'<path d="M216,96V208a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8H208A8,8,0,0,1,216,96Z" opacity="0.2"/><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-68-56a12,12,0,1,1-12-12A12,12,0,0,1,140,152Z"/>',
+  chance:'<path d="M194.82,151.43l-55.09,20.3-20.3,55.09a7.92,7.92,0,0,1-14.86,0l-20.3-55.09-55.09-20.3a7.92,7.92,0,0,1,0-14.86l55.09-20.3,20.3-55.09a7.92,7.92,0,0,1,14.86,0l20.3,55.09,55.09,20.3A7.92,7.92,0,0,1,194.82,151.43Z" opacity="0.2"/><path d="M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z"/>',
+  chest:'<path d="M232,112v80a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V112h88v32h32V112Z" opacity="0.2"/><path d="M184,40H72A56.06,56.06,0,0,0,16,96v96a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V96A56.06,56.06,0,0,0,184,40Zm40,56v8H192V56.8A40.07,40.07,0,0,1,224,96Zm-88,40H120V104h16Zm-24,16h32a8,8,0,0,0,8-8V120h24v72H80V120h24v24A8,8,0,0,0,112,152Zm40-48V96a8,8,0,0,0-8-8H112a8,8,0,0,0-8,8v8H80V56h96v48ZM64,56.8V104H32V96A40.07,40.07,0,0,1,64,56.8ZM32,120H64v72H32Zm192,72H192V120h32v72Z"/>',
+  tax:'<path d="M224,56V208l-32-16-32,16-32-16L96,208,64,192,32,208V56a8,8,0,0,1,8-8H216A8,8,0,0,1,224,56Z" opacity="0.2"/><path d="M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z"/>',
+  jail:'<path d="M208,88H48a8,8,0,0,0-8,8V208a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V96A8,8,0,0,0,208,88Zm-80,72a20,20,0,1,1,20-20A20,20,0,0,1,128,160Z" opacity="0.2"/><path d="M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-80-96a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Z"/>',
+  police:'<path d="M184,176h40v24a8,8,0,0,1-8,8H192a8,8,0,0,1-8-8ZM32,200a8,8,0,0,0,8,8H64a8,8,0,0,0,8-8V176H32ZM194.3,60a8,8,0,0,0-6.94-4H68.64a8,8,0,0,0-6.94,4L32,112H224Z" opacity="0.2"/><path d="M240,104H228.64L201.25,56.06A16,16,0,0,0,187.36,48H68.64a16,16,0,0,0-13.89,8.06L27.36,104H16a8,8,0,0,0,0,16h8v80a16,16,0,0,0,16,16H64a16,16,0,0,0,16-16V184h96v16a16,16,0,0,0,16,16h24a16,16,0,0,0,16-16V120h8a8,8,0,0,0,0-16ZM68.64,64H187.36l22.85,40H45.79ZM64,200H40V184H64Zm128,0V184h24v16Zm24-32H40V120H216ZM56,144a8,8,0,0,1,8-8H80a8,8,0,0,1,0,16H64A8,8,0,0,1,56,144Zm112,0a8,8,0,0,1,8-8h16a8,8,0,0,1,0,16H176A8,8,0,0,1,168,144ZM96,24a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,24Z"/>',
+  jackpot:'<path d="M128,32a96,96,0,1,0,96,96A96,96,0,0,0,128,32Zm0,152a56,56,0,1,1,56-56A56,56,0,0,1,128,184Z" opacity="0.2"/><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,152a48,48,0,1,1,48-48A48.05,48.05,0,0,1,128,176Zm39.21-98.53a63.66,63.66,0,0,0-31.21-13V40.37a87.6,87.6,0,0,1,48.28,20ZM120,64.52a63.66,63.66,0,0,0-31.21,13L71.72,60.4a87.6,87.6,0,0,1,48.28-20ZM77.47,88.79a63.66,63.66,0,0,0-13,31.21H40.37a87.6,87.6,0,0,1,20-48.28ZM64.52,136a63.66,63.66,0,0,0,13,31.21L60.4,184.28a87.6,87.6,0,0,1-20-48.28Zm24.27,42.53A63.66,63.66,0,0,0,120,191.48v24.15a87.6,87.6,0,0,1-48.28-20ZM136,191.48a63.66,63.66,0,0,0,31.21-12.95l17.07,17.07a87.6,87.6,0,0,1-48.28,20Zm42.53-24.27A63.66,63.66,0,0,0,191.48,136h24.15a87.6,87.6,0,0,1-20,48.28ZM191.48,120a63.66,63.66,0,0,0-12.95-31.21L195.6,71.72a87.6,87.6,0,0,1,20,48.28Z"/>',
+  diamond:'<path d="M229.67,133.62l-96,96a7.94,7.94,0,0,1-11.24,0l-96-96a7.94,7.94,0,0,1,0-11.24l96.05-96a7.94,7.94,0,0,1,11.24,0l96,96.05A7.94,7.94,0,0,1,229.67,133.62Z" opacity="0.2"/><path d="M235.33,116.72,139.28,20.66a16,16,0,0,0-22.56,0l-96,96.06a16,16,0,0,0,0,22.56l96.05,96.06h0a16,16,0,0,0,22.56,0l96.05-96.06a16,16,0,0,0,0-22.56ZM128,224h0L32,128,128,32,224,128Z"/>'
+};
+function uiIcon(name,cls){
+  const inner=UI_ICONS[name]||UI_ICONS.dot;
+  return '<svg class="uico'+(cls?' '+cls:'')+'" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">'+inner+'</svg>';
+}
+function renderIconSlots(root){
+  (root||document).querySelectorAll('[data-ico]').forEach(el=>{ el.innerHTML=uiIcon(el.dataset.ico); });
+}
+renderIconSlots();
 /* ================= Аватары (Telegram / локальный выбор) ================= */
 const AVATAR_OPTIONS=['🦊','🐼','🦉','🐸','🐱','🐶','🦁','🐵'];
 function tgUserObj(){
@@ -4138,13 +4199,13 @@ const ICONS={
 };
 const TILE_ICONS={0:'start',1:'chanel',2:'chance',3:'boss',4:'tax',5:'mercedes',6:'adidas',7:'chance',8:'puma',9:'lacoste',10:'jail',11:'telegram',12:'rockstar',13:'youtube',14:'twitter',15:'audi',16:'coke',17:'chest',18:'pepsi',19:'fanta',20:'jackpot',21:'american',22:'chance',23:'lufthansa',24:'british',25:'ford',26:'maxburger',27:'burgerking',28:'rovio',29:'kfc',30:'police',31:'holiday',32:'radisson',33:'chest',34:'novotel',35:'landrover',36:'diamond',37:'apple',38:'chest',39:'nokia'};
 /* Служебные клетки — живые emoji-иконки, как ракета на СТАРТе */
-ICONS.chance='<span class="emoji-icon">❓</span>';
-ICONS.chest='<span class="emoji-icon">💰</span>';
-ICONS.tax='<span class="emoji-icon">💵</span>';
+ICONS.chance=uiIcon('chance');
+ICONS.chest=uiIcon('chest');
+ICONS.tax=uiIcon('tax');
 ICONS.jail='<span class="emoji-icon">⛓️</span>';
 ICONS.police='<span class="emoji-icon">👮</span>';
 ICONS.jackpot='<span class="emoji-icon">🎰</span>';
-ICONS.diamond='<span class="emoji-icon">💎</span>';
+ICONS.diamond=uiIcon('diamond');
 /* Угловые клетки: объёмные 3D-иконки по референсу */
 ICONS.start='<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="cs-play" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fd8ff"/><stop offset=".55" stop-color="#0b9bff"/><stop offset="1" stop-color="#0057d9"/></linearGradient><linearGradient id="cs-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#46586f"/><stop offset="1" stop-color="#131c29"/></linearGradient><pattern id="cs-check" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="#f8fafc"/><rect width="9" height="9" fill="#111827"/><rect x="9" y="9" width="9" height="9" fill="#111827"/></pattern><clipPath id="cs-flagclip"><path d="M36 22 C56 10 76 24 100 14 L100 50 C76 60 56 46 36 56 Z"/></clipPath></defs><ellipse cx="60" cy="104" rx="44" ry="8" fill="#22d3ee" opacity=".18"/><ellipse cx="60" cy="96" rx="47" ry="14" fill="url(#cs-base)" stroke="#7dd3fc" stroke-opacity=".45"/><ellipse cx="60" cy="88" rx="38" ry="11" fill="#2b3a52"/><g clip-path="url(#cs-flagclip)"><rect x="34" y="8" width="68" height="56" fill="url(#cs-check)"/><path d="M36 22 C56 10 76 24 100 14 L100 50 C76 60 56 46 36 56 Z" fill="none" stroke="#0f172a" stroke-opacity=".25"/></g><rect x="28" y="18" width="8" height="68" rx="4" fill="#9db4cc"/><circle cx="32" cy="18" r="5" fill="#cbd5e1"/><path d="M52 48 L86 68 Q93 72 86 77 L52 97 Q45 73 52 48Z" fill="url(#cs-play)" stroke="#baefff" stroke-width="2.5"/><path d="M56 56 L78 69 L58 82 Q53 69 56 56Z" fill="#ffffff" opacity=".35"/></svg>';
 ICONS.jail='<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="cj-steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2eaf5"/><stop offset=".5" stop-color="#93a9c4"/><stop offset="1" stop-color="#5b728c"/></linearGradient><radialGradient id="cj-glow" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="#f59e0b" stop-opacity=".6"/><stop offset="1" stop-color="#0b0f16" stop-opacity="0"/></radialGradient></defs><rect x="24" y="36" width="72" height="52" rx="6" fill="#11161f"/><rect x="24" y="36" width="72" height="52" rx="6" fill="url(#cj-glow)"/><rect x="31" y="36" width="8" height="52" rx="4" fill="url(#cj-steel)"/><rect x="48" y="36" width="8" height="52" rx="4" fill="url(#cj-steel)"/><rect x="64" y="36" width="8" height="52" rx="4" fill="url(#cj-steel)"/><rect x="81" y="36" width="8" height="52" rx="4" fill="url(#cj-steel)"/><rect x="91" y="38" width="6" height="48" rx="3" fill="url(#cj-steel)" opacity=".75"/><path d="M14 28 Q60 16 106 28 L106 44 Q60 34 14 44 Z" fill="url(#cj-steel)" stroke="#334155" stroke-opacity=".5"/><path d="M14 80 Q60 90 106 80 L106 96 Q60 108 14 96 Z" fill="url(#cj-steel)" stroke="#334155" stroke-opacity=".5"/><circle cx="26" cy="36" r="4" fill="#cbd5e1" stroke="#475569"/><circle cx="94" cy="36" r="4" fill="#cbd5e1" stroke="#475569"/><circle cx="26" cy="90" r="4" fill="#cbd5e1" stroke="#475569"/><circle cx="94" cy="90" r="4" fill="#cbd5e1" stroke="#475569"/><g><rect x="43" y="52" width="20" height="24" rx="9" fill="#f2a66f"/><rect x="43" y="52" width="20" height="8" rx="4" fill="#e08a52"/><path d="M48 62v9M54 62v10M60 62v9" stroke="#b9632f" stroke-width="2.4" stroke-linecap="round" fill="none"/><ellipse cx="66" cy="66" rx="5" ry="7" fill="#f2a66f"/></g><g><rect x="76" y="52" width="20" height="24" rx="9" fill="#f2a66f"/><rect x="76" y="52" width="20" height="8" rx="4" fill="#e08a52"/><path d="M81 62v9M87 62v10M93 62v9" stroke="#b9632f" stroke-width="2.4" stroke-linecap="round" fill="none"/><ellipse cx="73" cy="66" rx="5" ry="7" fill="#f2a66f"/></g></svg>';
@@ -4628,7 +4689,7 @@ function renderDiceGridInto(g,limit){
     const locked=!diceUnlocked(sk.id);
     const b=document.createElement('button'); b.type='button';
     b.className='dice-opt'+(sk.id===cur?' sel':'')+(locked?' locked':'');
-    b.innerHTML='<img src="'+dicePreviewUrl(sk.id)+'" alt="" loading="lazy"><span>'+escapeHtml(sk.name)+'</span><small>'+(locked?'🔒 Заблокирован':escapeHtml(sk.rarity))+'</small>';
+    b.innerHTML='<img src="'+dicePreviewUrl(sk.id)+'" alt="" loading="lazy"><span>'+escapeHtml(sk.name)+'</span><small>'+(locked?((typeof uiIcon==='function'?uiIcon('lock'):'')+' Заблокирован'):escapeHtml(sk.rarity))+'</small>';
     b.addEventListener('click',()=>{
       if(locked){ haptic('medium'); return; }
       selectDiceSkin(sk.id);
@@ -5860,7 +5921,7 @@ let lbMode='bots', lbCount=4;
 function updFindBtnLabel(){
   const btn=$('findBtn'); if(!btn) return;
   const local=(lbMode==='bots'||lbMode==='hotseat');
-  btn.innerHTML=local?'<span style="font-size:1.35em;line-height:1">🎲</span> Запустить игру':'<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><circle cx="20" cy="20" r="11"/><line x1="28.5" y1="28.5" x2="41" y2="41"/></svg>Найти игру';
+  btn.innerHTML=local?(uiIcon('dice')+' Запустить игру'):(uiIcon('search')+' Найти игру');
 }
 function refreshLbNames(){
   const box=$('lbNames'); box.innerHTML='';
@@ -5896,10 +5957,10 @@ $('userChip').addEventListener('click',()=>openProfile());
 $('codeToggle').addEventListener('click',()=>{ const r=$('codeRow'); const show=r.style.display==='none'; r.style.display=show?'flex':'none'; if(show) $('lbCode').focus(); });
 /* --- публичные лобби --- */
 let pubRooms=[], pubFilter='all', pubShown=6, pubError=false;
-const ICO_USERS='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><circle cx="17" cy="16" r="6"/><path d="M6 38c1.4-7 5.6-10.5 11-10.5S26.6 31 28 38"/><circle cx="34" cy="18" r="5"/><path d="M30 28.3c4.6.3 8 3.4 9.4 9.7"/></svg>';
-const ICO_GLOBE='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><circle cx="24" cy="24" r="17"/><ellipse cx="24" cy="24" rx="8" ry="17"/><path d="M8 18h32M8 30h32"/></svg>';
-const ICO_BOT='<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><line x1="24" y1="7" x2="24" y2="14"/><circle cx="24" cy="6" r="2.4" fill="currentColor" stroke="none"/><rect x="8" y="14" width="32" height="26" rx="8"/><circle cx="17.5" cy="26" r="1.8" fill="currentColor" stroke="none"/><circle cx="30.5" cy="26" r="1.8" fill="currentColor" stroke="none"/><path d="M18 34h12"/></svg>';
-const ICO_PERSON='<svg viewBox="0 0 48 48" fill="currentColor"><circle cx="24" cy="16" r="8"/><path d="M8 42c2-9.5 8.5-14 16-14s14 4.5 16 14z"/></svg>';
+const ICO_USERS=uiIcon('users');
+const ICO_GLOBE=uiIcon('globe');
+const ICO_BOT=uiIcon('bot');
+const ICO_PERSON=uiIcon('user');
 function pubModeMeta(m){ if(m==='team') return {icon:ICO_USERS,label:'2 на 2'}; if(m==='bots') return {icon:ICO_BOT,label:'С ботами'}; return {icon:ICO_GLOBE,label:'Онлайн'}; }
 function renderPubLobbies(){
   const list=$('pubList'); if(!list) return;
@@ -6495,7 +6556,7 @@ function renderCases(){
     card.innerHTML='<div class="case-art">'+caseArtSvg(c.id)+'</div>'
       +'<div class="case-name">'+escapeHtml(c.name)+'</div>'
       +'<div class="case-pool">'+escapeHtml(c.poolText)+'</div>'
-      +'<button type="button" class="case-open-btn"'+(coins<c.price?' disabled':'')+'>Открыть за '+c.price+' <span aria-hidden="true">🪙</span></button>';
+      +'<button type="button" class="case-open-btn"'+(coins<c.price?' disabled':'')+'>Открыть за '+c.price+' '+uiIcon('coin')+'</button>';
     const btn=card.querySelector('.case-open-btn');
     if(btn) btn.addEventListener('click',()=>openCase(c.id));
     g.appendChild(card);
@@ -6636,9 +6697,9 @@ function showCaseResult(r,c){
   $('caseResultName').textContent=item.name;
   $('caseResultRarity').textContent=(item.kind==='dice'?'Кубик · ':'')+item.rarity;
   const sub=$('caseResultSub');
-  if(pr.duplicate) sub.innerHTML='Дубликат превратился в <b>+'+fmtEarn(pr.refund||0)+' 🪙</b>';
+  if(pr.duplicate) sub.innerHTML='Дубликат превратился в <b>+'+fmtEarn(pr.refund||0)+' '+uiIcon('coin')+'</b>';
   else if(item) sub.textContent='Предмет добавлен в инвентарь навсегда';
-  else sub.innerHTML='Приз начислен: <b>+'+fmtEarn(pr.refund||0)+' 🪙</b>';
+  else sub.innerHTML='Приз начислен: <b>+'+fmtEarn(pr.refund||0)+' '+uiIcon('coin')+'</b>';
   const again=$('caseResultAgain');
   again.disabled=!c||((myProfile.coins||0)<c.price);
   modal.classList.add('show');
