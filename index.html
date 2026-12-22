@@ -2754,6 +2754,98 @@
   .mini.grey{ background:rgba(255,255,255,.05); color:#cfd8d3; border-color:rgba(255,255,255,.14); }
   .mini.red{ background:rgba(228,85,85,.16); color:#ffb3b3; border-color:rgba(228,85,85,.4); }
 
+  /* ---------- Вкладка «Статистика» ---------- */
+  .stats-period{ display:flex; gap:4px; padding:4px; border-radius:12px; background:rgba(0,0,0,.28); border:1px solid rgba(246,205,125,.16); }
+  .stats-period button{ border:none; background:transparent; color:#9db5ab; font-family:inherit; font-weight:800; font-size:11px; padding:6px 10px; border-radius:9px; cursor:pointer; transition:background .2s,color .2s; }
+  .stats-period button.sel{ background:linear-gradient(135deg,#ffe9b3,#f4ca77 45%,#cf9743); color:#241503; box-shadow:0 6px 14px rgba(207,151,67,.25); }
+  .stats-cards{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin-top:16px; }
+  .stat-card{ position:relative; overflow:hidden; border-radius:14px; padding:10px 10px 9px; background:linear-gradient(170deg,rgba(18,50,42,.85),rgba(5,20,17,.92)); border:1px solid rgba(255,255,255,.07); box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
+  .stat-card::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:2px; background:var(--sc); box-shadow:0 0 10px var(--sc); }
+  .stat-card-ico{ display:inline-flex; color:var(--sc); font-size:15px; margin-bottom:4px; }
+  .stat-card-val{ display:block; font-size:16px; font-weight:900; color:#fff4da; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .stat-card-lab{ display:block; font-size:9.5px; color:#8fa79b; margin-top:2px; letter-spacing:.2px; }
+  .stats-chart-box{ margin-top:12px; border-radius:16px; border:1px solid rgba(246,205,125,.13); background:rgba(0,0,0,.22); padding:10px 12px 6px; }
+  .stats-chart-head{ display:flex; justify-content:space-between; align-items:center; font-size:10px; text-transform:uppercase; letter-spacing:1.2px; color:#8fa79b; font-weight:900; }
+  .stats-legend{ display:flex; align-items:center; gap:6px; text-transform:none; letter-spacing:0; font-weight:700; font-size:10px; }
+  .stats-legend i{ width:8px; height:8px; border-radius:2px; display:inline-block; margin-left:6px; }
+  .lg-games{ background:rgba(59,130,246,.5); } .lg-wins{ background:#f6cd7d; }
+  .stats-chart{ height:120px; margin-top:6px; }
+  .stats-svg{ width:100%; height:100%; display:block; }
+  .ch-games{ fill:rgba(59,130,246,.42); } .ch-wins{ fill:#f6cd7d; }
+  .stats-modes{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stat-mode{ border-radius:16px; padding:12px; border:1px solid rgba(255,255,255,.08); background:linear-gradient(170deg,rgba(14,42,35,.82),rgba(4,16,13,.9)); position:relative; overflow:hidden; }
+  .stat-mode::before{ content:''; position:absolute; inset:0; background:radial-gradient(200px 100px at 50% 0%, var(--mc), transparent 70%); opacity:.12; pointer-events:none; }
+  .stat-mode-head{ display:flex; align-items:center; gap:7px; font-size:12.5px; color:#f4ecd8; position:relative; }
+  .stat-mode-ico{ display:inline-flex; color:var(--mc); font-size:16px; }
+  .stat-mode-wr{ margin-left:auto; font-size:10px; font-weight:900; color:var(--mc); }
+  .stat-mode-grid{ position:relative; display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-top:8px; }
+  .stat-mode-grid span{ font-size:8.5px; color:#8fa79b; display:flex; flex-direction:column; }
+  .stat-mode-grid b{ font-size:12px; color:#ffe7b0; }
+  .stat-mode-partners{ position:relative; margin-top:7px; font-size:9px; color:#8fa79b; }
+  .stats-detail{ display:grid; grid-template-columns:1fr 1fr; gap:5px 14px; }
+  .stat-detail-row{ display:flex; align-items:center; gap:7px; padding:6px 8px; border-radius:10px; background:rgba(0,0,0,.2); border:1px solid rgba(255,255,255,.045); font-size:11px; color:#c6d4cc; }
+  .stat-detail-ico{ display:inline-flex; color:#f6cd7d; font-size:13px; flex:0 0 auto; }
+  .stat-detail-lab{ flex:1; min-width:0; }
+  .stat-detail-row b{ color:#ffe7b0; font-size:11.5px; white-space:nowrap; }
+  .stats-ach{ display:flex; flex-direction:column; gap:6px; }
+  .stat-ach{ display:flex; align-items:center; gap:9px; border-radius:12px; padding:8px 10px; background:rgba(0,0,0,.2); border:1px solid rgba(255,255,255,.05); }
+  .stat-ach.done{ border-color:rgba(246,205,125,.35); box-shadow:0 0 14px rgba(246,205,125,.08); }
+  .stat-ach-ico{ width:26px; height:26px; border-radius:50%; flex:0 0 auto; display:flex; align-items:center; justify-content:center; font-size:13px; color:#8fa79b; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); }
+  .stat-ach.done .stat-ach-ico{ color:#241503; background:linear-gradient(135deg,#ffe9b3,#f4ca77 45%,#cf9743); border-color:transparent; }
+  .stat-ach-main{ flex:1; min-width:0; display:flex; flex-direction:column; gap:1px; }
+  .stat-ach-main b{ font-size:11.5px; color:#eef6f0; }
+  .stat-ach-main small{ font-size:9px; color:#8fa79b; }
+  .stat-ach-bar{ height:4px; border-radius:99px; background:rgba(255,255,255,.07); overflow:hidden; margin-top:3px; }
+  .stat-ach-bar i{ display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,#59e1bd,#f6cd7d); }
+  .stat-ach-val{ font-size:10px; font-weight:900; color:#ffe7b0; white-space:nowrap; }
+  .stats-rank-controls{ display:flex; gap:8px; margin-bottom:9px; }
+  .stats-select, .stats-search, .stats-sort{ background:rgba(0,0,0,.25); border:1px solid rgba(246,205,125,.2); color:#e8f1ea; border-radius:10px; padding:8px 10px; font-family:inherit; font-size:11.5px; font-weight:700; }
+  .stats-select{ flex:1; min-width:0; }
+  .stats-select option{ background:#0a211c; color:#e8f1ea; }
+  .stats-rank{ display:flex; flex-direction:column; gap:4px; }
+  .stat-rank-row{ display:flex; align-items:center; gap:9px; padding:7px 10px; border-radius:10px; background:rgba(0,0,0,.2); border:1px solid rgba(255,255,255,.05); font-size:11.5px; }
+  .stat-rank-row.me{ border-color:rgba(246,205,125,.45); background:rgba(246,205,125,.07); }
+  .stat-rank-n{ width:20px; height:20px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:9.5px; font-weight:900; background:rgba(255,255,255,.06); color:#cfd8d3; flex:0 0 auto; }
+  .stat-rank-row:nth-child(1) .stat-rank-n{ background:linear-gradient(135deg,#ffe9b3,#cf9743); color:#241503; }
+  .stat-rank-name{ flex:1; min-width:0; color:#dfe9e2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .stat-rank-row b{ color:#ffe7b0; }
+  .stat-rank-me{ margin-top:7px; font-size:11px; color:#c6d4cc; text-align:center; }
+  .stat-rank-me b{ color:#f6cd7d; }
+  .stat-rank-me.muted{ color:#8fa79b; }
+  .stats-filters{ display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:9px; }
+  .stats-search{ grid-column:1/2; }
+  .stats-sort{ white-space:nowrap; cursor:pointer; }
+  #statsHistory{ display:flex; flex-direction:column; gap:6px; }
+  .stat-match{ display:flex; align-items:center; gap:9px; width:100%; text-align:left; font-family:inherit; cursor:pointer; border-radius:12px; padding:8px 10px; background:rgba(0,0,0,.2); border:1px solid rgba(255,255,255,.05); color:#e8f1ea; transition:border-color .2s,background .2s; }
+  .stat-match:hover{ border-color:rgba(246,205,125,.3); background:rgba(246,205,125,.05); }
+  .stat-match-res{ flex:0 0 auto; font-size:9px; font-weight:900; letter-spacing:.3px; padding:3px 7px; border-radius:99px; text-transform:uppercase; }
+  .stat-match-res.win{ color:#59e1bd; background:rgba(89,225,189,.12); border:1px solid rgba(89,225,189,.35); }
+  .stat-match-res.lose{ color:#ff9aa5; background:rgba(255,154,165,.1); border:1px solid rgba(255,154,165,.3); }
+  .stat-match-res.draw{ color:#b47cff; background:rgba(180,124,255,.1); border:1px solid rgba(180,124,255,.3); }
+  .stat-match-main{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  .stat-match-main b{ font-size:11.5px; }
+  .stat-match-main small{ font-size:9px; color:#8fa79b; }
+  .stat-match-side{ text-align:right; display:flex; flex-direction:column; }
+  .stat-match-side b{ font-size:11.5px; color:#ffe7b0; }
+  .stat-match-side small{ font-size:8.5px; color:#8fa79b; }
+  .match-detail{ display:flex; flex-direction:column; gap:5px; text-align:left; }
+  .md-line{ display:flex; justify-content:space-between; gap:10px; font-size:11.5px; color:#9db5ab; }
+  .md-line b{ color:#ffe7b0; }
+  .md-players{ margin-top:7px; border-top:1px solid rgba(255,255,255,.08); padding-top:7px; display:flex; flex-direction:column; gap:4px; }
+  .md-row{ display:flex; align-items:center; gap:8px; font-size:11.5px; }
+  .md-row span{ flex:1; }
+  .md-row small{ color:#8fa79b; }
+  .md-win{ color:#59e1bd; }
+  @media (max-width:720px){
+    .stats-cards{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .stats-modes{ grid-template-columns:1fr; }
+    .stats-detail{ grid-template-columns:1fr; }
+  }
+  @media (max-width:460px){
+    .stats-cards{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .stats-period button{ padding:5px 7px; }
+  }
+
   @media (max-width:760px){
     #profPaneCases .prof-section{ padding:18px 14px 20px; border-radius:20px; }
     #profPaneCases .case-grid{ grid-template-columns:1fr; gap:14px; }
@@ -3032,25 +3124,54 @@
       </div>
     </section>
 
-    <section class="prof-pane" id="profPaneStats" style="display:none">
-      <div class="prof-section">
+        <section class="prof-pane" id="profPaneStats" style="display:none">
+      <div class="prof-section stats-wrap">
         <div class="prof-sec-head">
-          <h3><span class="prof-sec-ico purple"><span class="uico-slot" data-ico="bars"></span></span>Статистика</h3>
+          <h3><span class="prof-sec-ico gold"><span class="uico-slot" data-ico="bars"></span></span>Статистика</h3>
+          <div class="stats-period" id="statsPeriod">
+            <button type="button" data-d="7">7д</button>
+            <button type="button" data-d="30" class="sel">30д</button>
+            <button type="button" data-d="90">90д</button>
+            <button type="button" data-d="0">Всё</button>
+          </div>
         </div>
-        <div class="prof-stat-grid">
-          <div class="prof-stat-card"><span class="prof-stat-ico c-gold"><span class="uico-slot" data-ico="trophy"></span></span><b class="prof-stat-val" id="profStWins">0</b><span class="prof-stat-label">Побед</span></div>
-          <div class="prof-stat-card"><span class="prof-stat-ico c-red"><span class="uico-slot" data-ico="skull"></span></span><b class="prof-stat-val" id="profStLosses">0</b><span class="prof-stat-label">Поражений</span></div>
-          <div class="prof-stat-card"><span class="prof-stat-ico c-purple"><span class="uico-slot" data-ico="warning"></span></span><b class="prof-stat-val" id="profBankrupts">0</b><span class="prof-stat-label">Банкротств</span></div>
-          <div class="prof-stat-card"><span class="prof-stat-ico c-teal"><span class="uico-slot" data-ico="swap"></span></span><b class="prof-stat-val" id="profDeals">0</b><span class="prof-stat-label">Заключено сделок</span></div>
-          <div class="prof-stat-card"><span class="prof-stat-ico c-blue"><span class="uico-slot" data-ico="building"></span></span><b class="prof-stat-val" id="profPurchases">0</b><span class="prof-stat-label">Куплено объектов</span></div>
-          <div class="prof-stat-card"><span class="prof-stat-ico c-green"><span class="uico-slot" data-ico="clock"></span></span><b class="prof-stat-val small" id="profAvgDur">—</b><span class="prof-stat-label">Средняя продолжительность игры</span></div>
-          <div class="prof-stat-card prof-stat-wide"><span class="prof-stat-ico c-gold"><span class="uico-slot" data-ico="star"></span></span><b class="prof-stat-val small" id="profBestProp">—</b><span class="prof-stat-label" id="profBestPropSub">Самая дорогая собственность</span></div>
+        <div class="stats-cards" id="statsCards"></div>
+        <div class="stats-chart-box">
+          <div class="stats-chart-head"><span>Активность</span><span class="stats-legend"><i class="lg-games"></i>матчи <i class="lg-wins"></i>победы</span></div>
+          <div class="stats-chart" id="statsChart"></div>
         </div>
-        <div class="prof-bar-row"><span>Процент побед</span><b id="profStWinrate">—</b></div>
-        <div class="prof-bar"><div class="prof-bar-fill" id="profBarFill" style="width:0%"></div></div>
-        <h4 class="prof-subhead">История последних матчей</h4>
-        <div class="prof-history" id="profMatchHistory"><div class="prof-empty">История пуста — завершите первую партию.</div></div>
-        <span id="profEarnings" style="display:none">0</span>
+        <h4 class="prof-subhead">По режимам</h4>
+        <div class="stats-modes" id="statsModes"></div>
+        <h4 class="prof-subhead">Подробная статистика</h4>
+        <div class="stats-detail" id="statsDetail"></div>
+        <h4 class="prof-subhead">Достижения статистики</h4>
+        <div class="stats-ach" id="statsAch"></div>
+        <h4 class="prof-subhead">Рейтинг</h4>
+        <div class="stats-rank-controls">
+          <select class="stats-select" id="rankMetric">
+            <option value="wins">По победам</option>
+            <option value="winrate">По проценту побед</option>
+            <option value="games">По матчам</option>
+            <option value="earned">По заработку</option>
+            <option value="streak">По лучшей серии</option>
+            <option value="team_wins">По победам 2 на 2</option>
+          </select>
+          <select class="stats-select" id="rankMode">
+            <option value="">Все режимы</option>
+            <option value="classic">Классический</option>
+            <option value="team">2 на 2</option>
+          </select>
+        </div>
+        <div class="stats-rank" id="statsRank"></div>
+        <h4 class="prof-subhead">История матчей</h4>
+        <div class="stats-filters">
+          <select class="stats-select" id="histMode"><option value="">Все режимы</option><option value="classic">Классический</option><option value="team">2 на 2</option></select>
+          <select class="stats-select" id="histResult"><option value="">Любой результат</option><option value="win">Победа</option><option value="lose">Поражение</option><option value="draw">Ничья</option></select>
+          <input class="menu-input stats-search" id="histQ" placeholder="Поиск по нику">
+          <button type="button" class="stats-sort" id="histSort">↓ Дата</button>
+        </div>
+        <div id="statsHistory"></div>
+        <button type="button" class="cbtn grey" id="statsMore" style="display:none;margin-top:10px">Показать ещё</button>
       </div>
     </section>
 
@@ -3862,7 +3983,7 @@ function snapshotState(){
   }
   return {
     phase:'playing',
-    players:players.map(p=>({id:p.id,name:p.name,color:p.color,team:p.team,turns:p.turns||0,earned:p.earned||0,avatar:p.avatar,avatarUrl:p.avatarUrl||'',avatarFbUrl:p.avatarFbUrl||'',banner:p.banner||'none',dice:p.dice||'dice-01-classic',ping:(p._ping!=null?p._ping:null),isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
+    players:players.map(p=>({id:p.id,name:p.name,color:p.color,team:p.team,turns:p.turns||0,earned:p.earned||0,acc:p.acc||null,avatar:p.avatar,avatarUrl:p.avatarUrl||'',avatarFbUrl:p.avatarFbUrl||'',banner:p.banner||'none',dice:p.dice||'dice-01-classic',ping:(p._ping!=null?p._ping:null),isBot:!!p.isBot,balance:p.balance,pos:p.pos,alive:p.alive,inJail:p.inJail,jailAttempts:p.jailAttempts,jailCards:p.jailCards})),
     board:BOARD.map(t=>({owner:t.owner,buildings:t.buildings,mortgaged:t.mortgaged,mortRound:(t.mortRound!=null?t.mortRound:null)})),
     current:state.current, round:state.round, pot:state.pot, over:state.over, builtTurn:!!state.builtThisTurn,
     builtStreetIdx:(state.builtStreetIdx!=null?state.builtStreetIdx:-1), builtGroup:state.builtGroup||null, buildRec:state.buildRec||{}, startedAt:state.startedAt||null,
@@ -4353,9 +4474,11 @@ const PLAYER_AVATARS=['🦊','🐼','🦉','🐸','🐯'];
 const BOT_NAMES=['Lashyn','Матвей','Esteban','Johnson'];
 let players=[];
 function makePlayer(id,name,isBot){
-  return {id,name,color:PLAYER_COLORS[id%PLAYER_COLORS.length],avatar:PLAYER_AVATARS[id%PLAYER_AVATARS.length],avatarUrl:'',avatarFbUrl:'',banner:'none',dice:'dice-01-classic',isBot,team:null,turns:0,earned:0,
+  return {id,name,color:PLAYER_COLORS[id%PLAYER_COLORS.length],avatar:PLAYER_AVATARS[id%PLAYER_AVATARS.length],avatarUrl:'',avatarFbUrl:'',banner:'none',dice:'dice-01-classic',isBot,team:null,turns:0,earned:0,acc:null,
     balance:15000,pos:0,alive:true,inJail:false,jailAttempts:0,jailCards:0,props:0};
 }
+function newAcc(){ return {props:0,houses:0,hotels:0,trades:0,ptrades:0,jail:0,jcards:0,rentIn:0,rentOut:0,taxes:0,rewards:0,spent:0,visited:{},propRent:{},bestProp:'',bestPrice:0}; }
+function accOf(p){ if(!p) return newAcc(); if(!p.acc||typeof p.acc!=='object') p.acc=newAcc(); return p.acc; }
 function ownedBy(p){ const out=[]; BOARD.forEach((t,i)=>{ if(t.type==='street'&&ownsTile(p,t)) out.push(i); }); return out; }
 
 /* ================= Командный режим 2 на 2 ================= */
@@ -4883,6 +5006,7 @@ async function moveSteps(p,steps){
       const gFrom=Math.max(0,players.filter(x=>x.alive&&x.pos===fromPos).indexOf(p));
       const a=tileCenterPx(fromPos,gFrom);
       p.pos=toPos;
+      try{ accOf(p).visited[p.pos]=1; }catch(e){}
       const gTo=Math.max(0,players.filter(x=>x.alive&&x.pos===toPos).indexOf(p));
       const b=tileCenterPx(toPos,gTo);
       const el=p._tokenEl;
@@ -4998,7 +5122,7 @@ async function doSurrender(p,skipConfirm){
   if(!skipConfirm) await showInfo('🏳️ Вы сдались','Игра для вас закончена.'+(NET.mode==='host'?' Партия продолжается без вас.':''),'Понятно',{seat:p.id});
   /* игра продолжается, пока не останется один игрок (bankrupt сам объявит победителя) */
 }
-async function payAmount(payer,amount,creditor,reason){
+async function payAmount(payer,amount,creditor,reason,tileName){
   if(!payer.alive) return false;
   const toName=creditor?creditor.name:'Банка';
   if(payer.balance<amount){
@@ -5015,6 +5139,9 @@ async function payAmount(payer,amount,creditor,reason){
     }
   }
   payer.balance-=amount;
+  { const _a=accOf(payer); _a.spent+=amount;
+    if(creditor){ const _c=accOf(creditor); _c.rentIn+=amount; _a.rentOut+=amount; if(tileName){ _c.propRent[tileName]=(_c.propRent[tileName]||0)+amount; } }
+    else _a.taxes+=amount; }
   if(creditor){ creditor.balance+=amount; teamEarn(creditor,amount); creditor.earned=(creditor.earned||0)+amount; } else state.pot+=Math.round(amount*0.5);
   addLog('платит '+toName+' '+fmt(amount)+(reason?' — '+reason:''),payer);
   achFire('onPayment', payer, amount, creditor, reason);
@@ -5169,6 +5296,7 @@ async function winGame(winner){
 /* ================= Тюрьма ================= */
 async function sendToJail(p){
   p.pos=10; p.inJail=true; p.jailAttempts=0;
+  accOf(p).jail++;
   achFire('onJail', p);
   renderTokens(); renderPlayers();
   addLog('👮 попадает в тюрьму!',p);
@@ -5181,7 +5309,7 @@ async function jailTurn(p){
     let use=false;
     if(p.isBot){ use=true; }
     else { const v=await showChoice('⛓ Вы в тюрьме','Использовать карту «Выход из тюрьмы» ('+p.jailCards+' шт.)?',[{label:'🃏 Использовать карту',value:'card'},{label:'🎲 Бросить на дубль',value:'roll'},{label:'💵 Заплатить '+fmt(JAIL_FEE),value:'pay',disabled:p.balance<JAIL_FEE}]); use=(v==='card'); if(v==='pay'){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; achFire('onMoneyLost', p, JAIL_FEE, 'jail_fee'); addLog('платит за выход из тюрьмы '+fmt(JAIL_FEE),p); renderPlayers(); return 'pay'; } if(v==='roll') return rollOutOfJail(p); }
-    if(use){ p.jailCards--; p.inJail=false; p.jailAttempts=0; addLog('выходит из тюрьмы по карте 🃏',p); renderPlayers(); return 'card'; }
+    if(use){ p.jailCards--; accOf(p).jcards++; p.inJail=false; p.jailAttempts=0; addLog('выходит из тюрьмы по карте 🃏',p); renderPlayers(); return 'card'; }
   }
   if(p.isBot && p.balance>3000){ p.inJail=false; p.balance-=JAIL_FEE; state.pot+=250; achFire('onMoneyLost', p, JAIL_FEE, 'jail_fee'); addLog('платит '+fmt(JAIL_FEE)+' и выходит из тюрьмы',p); renderPlayers(); return 'pay'; }
   if(!p.isBot){
@@ -5276,6 +5404,7 @@ async function runAuction(idx,excludeId){
   }
   if(leader&&bid>0&&leader.balance>=bid){
     leader.balance-=bid; t.owner=leader.id; t.buildings=0; t.mortgaged=false; achFire('onAcquire', leader, idx, 'auction');
+    { const _a=accOf(leader); _a.props++; _a.spent+=bid; if(bid>_a.bestPrice){ _a.bestPrice=bid; _a.bestProp=t.name; } }
     if(NET.mode!=='guest'&&leader.id===0&&!leader.isBot) recordProfileBuy(t.name,bid,state.startedAt);
     addLog('🔨 '+leader.name+' выигрывает аукцион '+t.name+' за '+fmt(bid),leader);
     if(ownsAllGroup(leader,t.group)) addLog(GROUPS[t.group].noBuild?('🎉 собирает все поля «'+GROUPS[t.group].label+'»! Аренда выросла до максимума'):('🎉 собирает всю группу «'+GROUPS[t.group].label+'»! Аренда ×2, можно строить филиалы 🏠'),leader);
@@ -5303,6 +5432,7 @@ async function tryBuy(p,idx){
   }
   if(buy&&p.balance>=t.price){
     p.balance-=t.price; t.owner=p.id; t.mortgaged=false; achFire('onAcquire', p, idx, 'buy');
+    { const _a=accOf(p); _a.props++; _a.spent+=t.price; if(t.price>_a.bestPrice){ _a.bestPrice=t.price; _a.bestProp=t.name; } }
     if(NET.mode!=='guest'&&p.id===0&&!p.isBot) recordProfileBuy(t.name,t.price,state.startedAt);
     addLog('покупает '+t.name+' за '+fmt(t.price),p);
     haptic('medium');
@@ -5331,7 +5461,7 @@ async function _resolveLandingBase(p){
         let rent=diceRent(idx); if(dblRent) rent*=2;
         addLog('попадает на '+t.name+(t.buildings>=5?', отель!':t.buildings>0 ?', филиалы ×'+t.buildings:'')+' — аренда '+fmt(rent),p);
         if(!p.isBot&&p.balance>=rent) await showInfo('Заплатите '+escapeHtml(owner.name)+'.','Поле «'+t.name+'» принадлежит сопернику. Аренда: '+fmt(rent)+'.','Заплатить '+fmt(rent),{seat:p.id});
-        await payAmount(p,rent,owner,'аренда '+t.name);
+        await payAmount(p,rent,owner,'аренда '+t.name,t.name);
       }
       break; }
     case 'chance': { const bpos=p.pos; await drawCard(p,'chance'); if(p.alive&&!state.over&&!p.inJail&&p.pos!==bpos) await resolveLanding(p); break; }
@@ -5345,6 +5475,7 @@ async function _resolveLandingBase(p){
       const win=state.pot+500; state.pot=0;
       addLog('🎰 СРЫВАЕТ ДЖЕКПОТ — '+fmt(win)+'!',p);
       if(!p.isBot) await showInfo('🎰 Джекпот!','Вы сорвали банк: +'+fmt(win)+'.','Забрать '+fmt(win),{seat:p.id});
+      accOf(p).rewards+=win;
       addMoney(p,win); break; }
     case 'gotojail': await sendToJail(p); break;
     case 'jail': addLog('в тюрьме просто так (just visiting)',p); break;
@@ -5432,8 +5563,8 @@ function applyAssetAction(p,act,i){
     else if(t.buildings>0){ t.buildings--; const rf=g.build; p.balance+=rf; addLog('продаёт филиал компании '+t.name+' +'+fmt(rf),p); }
     else return false;
   }
-  else if(act==='build'){ if(!buildAllowedFor(p,i)||p.balance<g.build||t.buildings>=4) return false; p.balance-=g.build; t.buildings++; noteBuilt(p,i,t.group); addLog('строит филиал компании '+t.name+' 🏠',p); }
-  else if(act==='hotel'){ if(!buildAllowedFor(p,i)||p.balance<g.build||t.buildings!==4) return false; p.balance-=g.build; t.buildings=5; noteBuilt(p,i,t.group); addLog('строит ОТЕЛЬ у '+t.name+' 🏨',p); }
+  else if(act==='build'){ if(!buildAllowedFor(p,i)||p.balance<g.build||t.buildings>=4) return false; p.balance-=g.build; t.buildings++; noteBuilt(p,i,t.group); accOf(p).houses++; accOf(p).spent+=g.build; addLog('строит филиал компании '+t.name+' 🏠',p); }
+  else if(act==='hotel'){ if(!buildAllowedFor(p,i)||p.balance<g.build||t.buildings!==4) return false; p.balance-=g.build; t.buildings=5; noteBuilt(p,i,t.group); accOf(p).hotels++; accOf(p).spent+=g.build; addLog('строит ОТЕЛЬ у '+t.name+' 🏨',p); }
   else if(act==='mort'){ if(t.mortgaged||t.buildings>0) return false; t.mortgaged=true; t.mortRound=state.round; const v=Math.round(t.price/2); p.balance+=v; addLog('закладывает '+t.name+' за '+fmt(v),p); }
   else if(act==='unmort'){ const v=unmortCost(t); if(p.balance<v||!t.mortgaged) return false; p.balance-=v; t.mortgaged=false; t.mortRound=null; addLog('выкупает '+t.name+' за '+fmt(v),p); }
   else return false;
@@ -5629,6 +5760,7 @@ function executeTrade(a,b,aMoney,aProps,bMoney,bProps){
   if(NET.mode!=='guest'&&state.startedAt&&((a.id===0&&!a.isBot)||(b.id===0&&!b.isBot))) recordProfileDeal(state.startedAt);
   a.balance-=aMoney; b.balance+=aMoney;
   b.balance-=bMoney; a.balance+=bMoney;
+  { const _aa=accOf(a), _ab=accOf(b); _aa.trades++; _ab.trades++; _aa.ptrades++; _ab.ptrades++; }
   aProps.forEach(i=>{ BOARD[i].owner=b.id; BOARD[i].buildings=0; renderTile(i); });
   bProps.forEach(i=>{ BOARD[i].owner=a.id; BOARD[i].buildings=0; renderTile(i); });
   const fp=arr=>arr.length?arr.map(i=>escapeHtml(BOARD[i].name)+(BOARD[i].mortgaged?' 🔒':'')) .join(', '):'без полей';
@@ -6142,6 +6274,163 @@ function updProfStats(){
       }).join('');
     }
   }
+}
+/* ================= Статистика игрока (данные сервера) ================= */
+let statsData=null, statsPeriod=30;
+const statsFilters={mode:'',result:'',q:'',sort:'desc'};
+function fmtHours(sec){ const h=(Number(sec)||0)/3600; return h>=10?Math.round(h)+' ч':h.toFixed(1).replace('.',',')+' ч'; }
+function renderStatsCards(){
+  const box=$('statsCards'); if(!box) return;
+  const s=(statsData&&statsData.stats)||{};
+  const games=Number(s.games)||0, wins=Number(s.wins)||0;
+  const wr=games?Math.round(wins*100/games):0;
+  const avg=games?Math.round((Number(s.duration)||0)/games):0;
+  const cards=[
+    ['Матчей',games,'bars','#59e1bd'],['Побед',wins,'trophy','#f6cd7d'],['Поражений',Number(s.losses)||0,'skull','#ff9aa5'],
+    ['Ничьих',Number(s.draws)||0,'swap','#b47cff'],['% побед',wr+'%','star','#f6cd7d'],
+    ['Монет',fmtEarn((statsData&&statsData.coins)||0),'coin','#f6cd7d'],
+    ['Заработано',fmtEarn(s.earned),'gift','#59e1bd'],['Потрачено',fmtEarn(s.spent),'swap','#ff9aa5'],
+    ['Ср. матч',avg?fmtDurSec(avg):'—','clock','#5aa9ff'],['Лучшая серия',Number(s.best_streak)||0,'bolt','#f6cd7d'],
+    ['Текущая серия',Number(s.streak)||0,'refresh','#59e1bd'],['Часов в игре',fmtHours(s.duration),'clock','#b47cff']
+  ];
+  box.innerHTML=cards.map(c=>'<div class="stat-card" style="--sc:'+c[3]+'"><span class="stat-card-ico">'+uiIcon(c[2])+'</span><b class="stat-card-val">'+escapeHtml(String(c[1]))+'</b><span class="stat-card-lab">'+escapeHtml(c[0])+'</span></div>').join('');
+}
+function renderStatsChart(){
+  const box=$('statsChart'); if(!box) return;
+  const daily=(statsData&&statsData.daily)||{};
+  const days=statsPeriod?Math.min(statsPeriod,90):Math.min(90,Math.max(14,Object.keys(daily).length));
+  const keys=[];
+  for(let i=days-1;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); keys.push(d.toLocaleDateString('sv-SE')); }
+  const vals=keys.map(k=>daily[k]||{games:0,wins:0});
+  const max=Math.max(1,...vals.map(v=>Number(v.games)||0));
+  const W=320,H=110,bw=W/keys.length;
+  let bars='';
+  vals.forEach((v,i)=>{
+    const g=Number(v.games)||0,w=Number(v.wins)||0;
+    const hg=(g/max)*H*0.86, hw=(w/max)*H*0.86;
+    const x=i*bw+bw*0.18, ww=Math.max(1.5,bw*0.64);
+    if(hg>0) bars+='<rect class="ch-games" x="'+x.toFixed(1)+'" y="'+(H-hg).toFixed(1)+'" width="'+ww.toFixed(1)+'" height="'+hg.toFixed(1)+'" rx="2"/>';
+    if(hw>0) bars+='<rect class="ch-wins" x="'+x.toFixed(1)+'" y="'+(H-hw).toFixed(1)+'" width="'+ww.toFixed(1)+'" height="'+hw.toFixed(1)+'" rx="2"/>';
+  });
+  const total=vals.reduce((a,v)=>a+(Number(v.games)||0),0);
+  box.innerHTML=total?('<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" class="stats-svg">'+bars+'</svg>'):'<div class="prof-empty" style="padding:22px 8px">Нет данных за период</div>';
+}
+function renderStatsModes(){
+  const box=$('statsModes'); if(!box) return;
+  const modes=(statsData&&statsData.modes)||{};
+  const row=(title,icon,m,color)=>{
+    m=m||{}; const g=Number(m.games)||0,w=Number(m.wins)||0,l=Number(m.losses)||0;
+    const partners=Object.keys(m.partners||{});
+    const partHtml=partners.length?partners.map(k=>escapeHtml(((myProfile.friend_profiles||{})[k]||{}).name||('#'+String(k).replace('tg:','')))+' ×'+m.partners[k]).join(', '):'пока нет';
+    return '<div class="stat-mode" style="--mc:'+color+'">'
+      +'<div class="stat-mode-head"><span class="stat-mode-ico">'+uiIcon(icon)+'</span><b>'+title+'</b><span class="stat-mode-wr">'+(g?Math.round(w*100/g):0)+'% побед</span></div>'
+      +'<div class="stat-mode-grid">'
+      +'<span><b>'+g+'</b>матчей</span><span><b>'+w+'</b>побед</span><span><b>'+l+'</b>поражений</span>'
+      +'<span><b>'+(g?fmtDurSec(Math.round((Number(m.duration)||0)/g)):'—')+'</b>ср. время</span>'
+      +'<span><b>'+(g?fmtEarn(Math.round((Number(m.earned)||0)/g)):'—')+'</b>ср. доход</span>'
+      +'<span><b>'+(g?Math.round((Number(m.props)||0)/g):'0')+'</b>ср. полей</span>'
+      +'</div>'
+      +(title==='2 на 2'?'<div class="stat-mode-partners">Напарники: '+partHtml+'</div>':'')
+      +'</div>';
+  };
+  box.innerHTML=row('Классический','dice',modes.classic,'#5aa9ff')+row('2 на 2','team',modes.team,'#ffcf5c');
+}
+function renderStatsDetail(){
+  const box=$('statsDetail'); if(!box) return;
+  const s=(statsData&&statsData.stats)||{};
+  const rows=[
+    ['Куплено объектов',Number(s.props)||0,'building'],['Построено домов',Number(s.houses)||0,'star'],['Построено отелей',Number(s.hotels)||0,'crown'],
+    ['Сделок с недвижимостью',Number(s.trades)||0,'swap'],['Сделок с игроками',Number(s.player_trades)||0,'swap'],
+    ['Попаданий в тюрьму',Number(s.jail)||0,'warning'],['Карт выхода использовано',Number(s.jail_cards)||0,'lock'],
+    ['Доход от аренды',fmtEarn(s.rent_in),'coin'],['Расходы на аренду',fmtEarn(s.rent_out),'coin'],
+    ['Налоги и штрафы',fmtEarn(s.taxes),'tax'],['Получено наград',fmtEarn(s.rewards),'gift'],
+    ['Посещено клеток',Number(s.visited)||0,'globe'],
+    ['Самая дорогая покупка',s.best_prop?(s.best_prop+' · '+fmtEarn(s.best_prop_price)):'—','building'],
+    ['Самая прибыльная',s.profit_prop?(s.profit_prop+' · '+fmtEarn(s.profit_value)):'—','trophy']
+  ];
+  box.innerHTML=rows.map(r=>'<div class="stat-detail-row"><span class="stat-detail-ico">'+uiIcon(r[2])+'</span><span class="stat-detail-lab">'+escapeHtml(r[0])+'</span><b>'+escapeHtml(String(r[1]))+'</b></div>').join('');
+}
+function renderStatsAch(){
+  const box=$('statsAch'); if(!box) return;
+  const list=(statsData&&statsData.achievements)||[];
+  const un=(statsData&&statsData.ach_unlocked)||{};
+  if(!list.length){ box.innerHTML='<div class="prof-empty">Загрузка…</div>'; return; }
+  box.innerHTML=list.map(a=>{
+    const ts=un[a.id];
+    let date='';
+    if(ts){ try{ date=new Date(ts*1000).toLocaleDateString('ru-RU'); }catch(e){} }
+    return '<div class="stat-ach'+(a.done?' done':'')+'">'
+      +'<span class="stat-ach-ico">'+uiIcon(a.done?'check':'lock')+'</span>'
+      +'<span class="stat-ach-main"><b>'+escapeHtml(a.name)+'</b><small>'+escapeHtml(a.desc)+(date?' · получено '+date:'')+'</small>'
+      +'<span class="stat-ach-bar"><i style="width:'+a.pct+'%"></i></span></span>'
+      +'<span class="stat-ach-val">'+a.value+'/'+a.need+'</span></div>';
+  }).join('');
+}
+function renderRank(r){
+  const box=$('statsRank'); if(!box) return;
+  if(!r){ box.innerHTML='<div class="prof-empty">Рейтинг недоступен</div>'; return; }
+  const rows=(r.top||[]).map((x,i)=>'<div class="stat-rank-row'+(r.me&&x.uid===r.me.uid?' me':'')+'"><span class="stat-rank-n">'+(i+1)+'</span><span class="stat-rank-name">#'+x.uid+' '+escapeHtml(x.name||'Игрок')+'</span><b>'+escapeHtml(String(x.value))+'</b></div>').join('');
+  const me=r.me?('<div class="stat-rank-me">Ваше место: <b>#'+r.me.rank+'</b> из '+r.total+' · '+escapeHtml(String(r.me.value))+'</div>'):'<div class="stat-rank-me muted">'+(r.minGames?('Нужно минимум '+r.minGames+' матчей для рейтинга'):'Вы ещё не в рейтинге')+'</div>';
+  box.innerHTML=rows+me;
+}
+function statMatchRow(m){
+  let when='';
+  try{ when=new Date((m.ended||m.started||0)*1000).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){}
+  const res=m.result==='win'?'Победа':(m.result==='draw'?'Ничья':'Поражение');
+  const dur=m.duration?fmtDurSec(m.duration):'';
+  return '<button type="button" class="stat-match" data-mid="'+escapeHtml(String(m.id||''))+'">'
+    +'<span class="stat-match-res '+m.result+'">'+res+'</span>'
+    +'<span class="stat-match-main"><b>'+(m.mode==='team'?'2 на 2':'Классический')+'</b><small>'+escapeHtml(when)+(dur?' · '+dur:'')+'</small></span>'
+    +'<span class="stat-match-side"><b>'+fmtEarn(m.balance||0)+'</b><small>'+(m.props||0)+' полей</small></span>'
+    +'</button>';
+}
+function openMatchDetail(mid){
+  const box=$('statsHistory'); if(!box) return;
+  const btn=box.querySelector('[data-mid="'+mid+'"]'); if(!btn) return;
+  // данные матча повторно берём из последней страницы (кэш в data-атрибуте нет — просто показываем сводку)
+  apiPost('/api/matches',{key:profileKey(),page:1,size:50,q:'',mode:'',result:'',sort:'desc'}).then(r=>{
+    const m=r&&r.ok?(r.items||[]).find(x=>String(x.id)===String(mid)):null;
+    if(!m){ showInfo('Матч','Не удалось загрузить матч.','Понятно'); return; }
+    let when=''; try{ when=new Date((m.ended||m.started||0)*1000).toLocaleString('ru-RU'); }catch(e){}
+    const res=m.result==='win'?'Победа':(m.result==='draw'?'Ничья':'Поражение');
+    const pls=(m.players||[]).map(p=>'<div class="md-row"><span>'+escapeHtml(p.name||'')+'</span>'+(m.mode==='team'?'<small>команда '+(Number(p.team)+1)+'</small>':'')+(p.won?'<b class="md-win">победа</b>':'')+'</div>').join('');
+    showInfo('Матч · '+res,
+      '<div class="match-detail">'
+      +'<div class="md-line"><span>Дата</span><b>'+escapeHtml(when)+'</b></div>'
+      +'<div class="md-line"><span>Режим</span><b>'+(m.mode==='team'?'2 на 2':'Классический')+'</b></div>'
+      +'<div class="md-line"><span>Длительность</span><b>'+(m.duration?fmtDurSec(m.duration):'—')+'</b></div>'
+      +'<div class="md-line"><span>Баланс на финише</span><b>'+fmtEarn(m.balance||0)+'</b></div>'
+      +'<div class="md-line"><span>Недвижимость</span><b>'+(m.props||0)+' · 🏠 '+(m.houses||0)+' · 🏨 '+(m.hotels||0)+'</b></div>'
+      +'<div class="md-players">'+pls+'</div></div>',
+      'Понятно');
+  }).catch(()=>{});
+}
+async function loadStatsHistory(page){
+  const box=$('statsHistory'); if(!box) return;
+  const pg=page||1;
+  try{
+    const r=await apiPost('/api/matches',{key:profileKey(),page:pg,size:8,mode:statsFilters.mode,result:statsFilters.result,q:statsFilters.q,sort:statsFilters.sort});
+    if(!r||!r.ok) return;
+    if(pg===1) box.innerHTML='';
+    if(pg===1&&!r.items.length){ box.innerHTML='<div class="prof-empty">Матчей пока нет.</div>'; }
+    else box.insertAdjacentHTML('beforeend',r.items.map(statMatchRow).join(''));
+    const shown=box.querySelectorAll('.stat-match').length;
+    const more=$('statsMore'); if(more) more.style.display=shown<r.total?'block':'none';
+  }catch(e){}
+}
+async function loadRankings(){
+  const metric=($('rankMetric')&&$('rankMetric').value)||'wins';
+  const mode=($('rankMode')&&$('rankMode').value)||'';
+  try{ const r=await apiPost('/api/rankings',{key:profileKey(),metric:metric,mode:mode}); if(r&&r.ok) renderRank(r); }catch(e){ renderRank(null); }
+}
+async function loadStats(){
+  if(!statsData){ const c=$('statsCards'); if(c) c.innerHTML='<div class="prof-empty">Загрузка статистики…</div>'; }
+  try{
+    const s=await apiPost('/api/stats',{key:profileKey()});
+    if(s&&s.ok){ statsData=s; renderStatsCards(); renderStatsChart(); renderStatsModes(); renderStatsDetail(); renderStatsAch(); }
+  }catch(e){}
+  loadStatsHistory(1);
+  loadRankings();
 }
 function setProfAvatar(desc){
   if(!desc) return;
@@ -6878,7 +7167,7 @@ function switchProfTab(name){
   $('profPaneFriends').style.display=name==='friends'?'block':'none';
   $('profPaneAchievements').style.display=name==='achievements'?'block':'none';
   if(name==='inventory') renderProfInventory(currentProfCat);
-  if(name==='stats') updProfStats();
+  if(name==='stats'){ updProfStats(); loadStats(); }
   if(name==='cases') renderCases();
   if(name==='achievements'){ try{ if(window.AchUI) AchUI.renderPage(); }catch(e){} }
   if(name==='friends'){ renderFriends(); fetchMyProfile().then(()=>renderFriends()).catch(()=>{}); }
@@ -7331,6 +7620,19 @@ async function giveUpClick(){
   if(!target||!target.alive) return;
   await doSurrender(target);
 }
+
+/* --- статистика: события вкладки --- */
+document.querySelectorAll('#statsPeriod button').forEach(b=>b.addEventListener('click',()=>{
+  statsPeriod=+b.dataset.d||30;
+  document.querySelectorAll('#statsPeriod button').forEach(x=>x.classList.toggle('sel',x===b));
+  renderStatsChart(); haptic('light');
+}));
+['rankMetric','rankMode'].forEach(id=>{ const el=$(id); if(el) el.addEventListener('change',()=>loadRankings()); });
+[['histMode','mode'],['histResult','result']].forEach(pair=>{ const el=$(pair[0]); if(el) el.addEventListener('change',()=>{ statsFilters[pair[1]]=el.value; loadStatsHistory(1); }); });
+{ const q=$('histQ'); if(q) q.addEventListener('input',()=>{ clearTimeout(q._t); q._t=setTimeout(()=>{ statsFilters.q=q.value.trim(); loadStatsHistory(1); },450); }); }
+{ const s=$('histSort'); if(s) s.addEventListener('click',()=>{ statsFilters.sort=statsFilters.sort==='desc'?'asc':'desc'; s.textContent=(statsFilters.sort==='desc'?'↓':'↑')+' Дата'; loadStatsHistory(1); }); }
+{ const m=$('statsMore'); if(m) m.addEventListener('click',()=>{ const box=$('statsHistory'); const pg=Math.floor((box?box.querySelectorAll('.stat-match').length:0)/8)+1; loadStatsHistory(pg); }); }
+{ const h=$('statsHistory'); if(h) h.addEventListener('click',e=>{ const b=e.target.closest('.stat-match'); if(b) openMatchDetail(b.dataset.mid); }); }
 
 /* ================= Инициализация доски до старта ================= */
 buildBoard();

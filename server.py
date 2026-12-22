@@ -151,6 +151,398 @@ def _dice_for_pkey(pkey, fallback=""):
     return sanitize_dice(fallback)
 
 
+# ================= Статистика игроков =================
+STATS_FILE = os.path.join(BASE_DIR, "matches.json")
+matches = {}
+matches_lock = threading.Lock()
+
+STATS_ACH = [
+    ("first_win", "Первая победа", "Выиграть первый матч", 1),
+    ("winner10", "Победитель", "Одержать 10 побед", 10),
+    ("veteran50", "Опытный игрок", "Сыграть 50 матчей", 50),
+    ("champion100", "Настоящий чемпион", "Одержать 100 побед", 100),
+    ("streak5", "Серия побед", "Выиграть 5 матчей подряд", 5),
+    ("magnate50", "Магнат", "Приобрести 50 объектов недвижимости", 50),
+    ("builder20", "Строитель", "Построить 20 домов", 20),
+    ("hotel10", "Отельный магнат", "Построить 10 отелей", 10),
+    ("team10", "Командный игрок", "Выиграть 10 матчей 2 на 2", 10),
+    ("hours100", "Ветеран", "Провести в игре 100 часов", 360000),
+]
+
+
+def _num(v):
+    try:
+        return int(v or 0)
+    except Exception:
+        return 0
+
+
+def _mode_zero():
+    return {"games": 0, "wins": 0, "losses": 0, "draws": 0, "duration": 0, "earned": 0, "props": 0, "partners": {}}
+
+
+def default_stats():
+    return {
+        "games": 0, "wins": 0, "losses": 0, "draws": 0, "duration": 0,
+        "earned": 0, "spent": 0, "streak": 0, "best_streak": 0,
+        "props": 0, "houses": 0, "hotels": 0, "trades": 0, "player_trades": 0,
+        "jail": 0, "jail_cards": 0, "rent_in": 0, "rent_out": 0, "taxes": 0, "rewards": 0,
+        "visited": 0, "best_prop": "", "best_prop_price": 0, "profit_prop": "", "profit_value": 0,
+        "modes": {"classic": _mode_zero(), "team": _mode_zero()},
+        "daily": {}, "updated": 0,
+    }
+
+
+def ensure_stats(prof):
+    st = prof.get("stats")
+    if not isinstance(st, dict):
+        st = prof["stats"] = default_stats()
+    for k, v in default_stats().items():
+        if k not in st:
+            st[k] = v
+    if not isinstance(st.get("modes"), dict):
+        st["modes"] = {"classic": _mode_zero(), "team": _mode_zero()}
+    for m in ("classic", "team"):
+        ms = st["modes"].get(m)
+        if not isinstance(ms, dict):
+            ms = st["modes"][m] = _mode_zero()
+        for k, v in _mode_zero().items():
+            if k not in ms:
+                ms[k] = v
+    if not isinstance(st.get("daily"), dict):
+        st["daily"] = {}
+    return st
+
+
+def stats_ach_progress(st):
+    st = st or default_stats()
+    vals = {
+        "first_win": _num(st.get("wins")), "winner10": _num(st.get("wins")),
+        "veteran50": _num(st.get("games")), "champion100": _num(st.get("wins")),
+        "streak5": _num(st.get("best_streak")), "magnate50": _num(st.get("props")),
+        "builder20": _num(st.get("houses")), "hotel10": _num(st.get("hotels")),
+        "team10": _num((st.get("modes", {}).get("team", {}) or {}).get("wins")),
+        "hours100": _num(st.get("duration")),
+    }
+    out = []
+    for aid, name, desc, need in STATS_ACH:
+        cur = min(_num(vals.get(aid)), need)
+        out.append({"id": aid, "name": name, "desc": desc, "need": need, "value": cur,
+                    "done": cur >= need, "pct": int(round(cur * 100.0 / need)) if need else 100})
+    return out
+
+
+def _grant_stats_achievements(prof):
+    st = ensure_stats(prof)
+    unlocked = prof.get("stats_ach")
+    if not isinstance(unlocked, dict):
+        unlocked = prof["stats_ach"] = {}
+    now = int(time.time())
+    for a in stats_ach_progress(st):
+        if a["done"] and a["id"] not in unlocked:
+            unlocked[a["id"]] = now
+    return unlocked
+
+
+def load_matches():
+    global matches
+    if SUPABASE_ENABLED:
+        try:
+            matches = {str(k): v for k, v in _load_remote_doc("matches").items() if isinstance(v, dict)}
+            if not matches:
+                matches = _load_json_file(STATS_FILE)
+            return
+        except Exception as e:
+            print("[storage] Supabase load matches failed, fallback to file:", e, flush=True)
+    matches = _load_json_file(STATS_FILE)
+
+
+def save_matches():
+    if SUPABASE_ENABLED:
+        try:
+            _save_remote_doc("matches", matches)
+            return
+        except Exception as e:
+            print("[storage] Supabase save matches failed, fallback to file:", e, flush=True)
+    _save_json_file(STATS_FILE, matches)
+
+
+def apply_match_to_profile(prof, match, entry):
+    st = ensure_stats(prof)
+    won = bool(entry.get("won"))
+    draw = bool(entry.get("draw"))
+    mode = match.get("mode") if match.get("mode") in ("classic", "team") else "classic"
+    ms = st["modes"][mode]
+    dur = max(0, _num(match.get("duration")))
+    earned = max(0, _num(entry.get("earned")))
+    props = max(0, _num(entry.get("props")))
+    acc = entry.get("acc") if isinstance(entry.get("acc"), dict) else {}
+
+    st["games"] += 1
+    ms["games"] += 1
+    if draw:
+        st["draws"] += 1; ms["draws"] += 1; st["streak"] = 0
+    elif won:
+        st["wins"] += 1; ms["wins"] += 1; st["streak"] = _num(st.get("streak")) + 1
+        st["best_streak"] = max(_num(st.get("best_streak")), st["streak"])
+    else:
+        st["losses"] += 1; ms["losses"] += 1; st["streak"] = 0
+    st["duration"] += dur; ms["duration"] += dur
+    st["earned"] += earned; ms["earned"] += earned
+    st["props"] += props; ms["props"] += props
+    st["houses"] += max(0, _num(acc.get("houses")))
+    st["hotels"] += max(0, _num(acc.get("hotels")))
+    st["trades"] += max(0, _num(acc.get("trades")))
+    st["player_trades"] += max(0, _num(acc.get("ptrades")))
+    st["jail"] += max(0, _num(acc.get("jail")))
+    st["jail_cards"] += max(0, _num(acc.get("jcards")))
+    st["rent_in"] += max(0, _num(acc.get("rentIn")))
+    st["rent_out"] += max(0, _num(acc.get("rentOut")))
+    st["taxes"] += max(0, _num(acc.get("taxes")))
+    st["rewards"] += max(0, _num(acc.get("rewards")))
+    st["spent"] += max(0, _num(acc.get("spent")))
+    vis = acc.get("visited")
+    if isinstance(vis, dict):
+        st["visited"] += len(vis)
+    bp = str(acc.get("bestProp") or "")
+    if bp and _num(acc.get("bestPrice")) > _num(st.get("best_prop_price")):
+        st["best_prop"] = bp
+        st["best_prop_price"] = _num(acc.get("bestPrice"))
+    pr = acc.get("propRent")
+    if isinstance(pr, dict) and pr:
+        name, val = max(pr.items(), key=lambda kv: _num(kv[1]))
+        if _num(val) > _num(st.get("profit_value")):
+            st["profit_prop"] = str(name)
+            st["profit_value"] = _num(val)
+    if mode == "team":
+        mate = str(entry.get("mate") or "")
+        if mate:
+            ms["partners"][mate] = _num(ms["partners"].get(mate)) + 1
+    day = time.strftime("%Y-%m-%d", time.localtime(_num(match.get("ended")) or time.time()))
+    bucket = st["daily"].setdefault(day, {"games": 0, "wins": 0, "earned": 0, "spent": 0})
+    bucket["games"] = _num(bucket.get("games")) + 1
+    if won:
+        bucket["wins"] = _num(bucket.get("wins")) + 1
+    bucket["earned"] = _num(bucket.get("earned")) + earned
+    bucket["spent"] = _num(bucket.get("spent")) + max(0, _num(acc.get("spent")))
+    for d in sorted(st["daily"].keys())[:-120]:
+        st["daily"].pop(d, None)
+    st["updated"] = int(time.time())
+    _grant_stats_achievements(prof)
+
+
+def record_room_match(room, state):
+    if not isinstance(state, dict) or not state.get("over"):
+        return None
+    started_raw = _num(state.get("startedAt")) or _num(room.created)
+    # startedAt клиента приходит в миллисекундах, room.created и ended — в секундах
+    started = int(started_raw / 1000) if started_raw > 10 ** 12 else int(started_raw)
+    mid = "%s:%s" % (room.code, started)
+    with room.cond:
+        if getattr(room, "recorded_match", None) == mid:
+            return None
+        room.recorded_match = mid
+    with matches_lock:
+        if mid in matches:
+            return None
+    players_state = state.get("players") or []
+    team_mode = bool(state.get("teamMode"))
+    winner_team = state.get("winnerTeam")
+    classic_res = state.get("classicResult") or {}
+    try:
+        classic_winner_seat = int(((classic_res.get("winner") or {}).get("seat")))
+    except Exception:
+        classic_winner_seat = None
+    ended = int(time.time())
+    duration = max(0, ended - started) if started else 0
+    board = state.get("board") or []
+    parts = []
+    for s in room.seats:
+        pk = sanitize_profile_key(s.get("pkey"))
+        if not pk:
+            continue
+        seat = _num(s.get("seat"))
+        pl = next((x for x in players_state if _num(x.get("id")) == seat), None)
+        if not isinstance(pl, dict):
+            continue
+        team = pl.get("team")
+        won = False
+        if team_mode:
+            won = winner_team is not None and team == winner_team
+        elif classic_winner_seat is not None:
+            won = seat == classic_winner_seat
+        else:
+            won = bool(state.get("winnerName")) and pl.get("name") == state.get("winnerName")
+        props = houses = hotels = 0
+        for tl in board:
+            if not isinstance(tl, dict):
+                continue
+            ow = tl.get("owner")
+            if ow is None or _num(ow) != seat:
+                continue
+            props += 1
+            b = _num(tl.get("buildings"))
+            if b >= 5:
+                hotels += 1
+            else:
+                houses += b
+        parts.append({
+            "pkey": pk, "seat": seat, "name": str(pl.get("name") or s.get("name") or "")[:24],
+            "team": team if team_mode else None, "won": bool(won), "draw": False,
+            "balance": _num(pl.get("balance")), "turns": _num(pl.get("turns")),
+            "earned": _num(pl.get("earned")), "acc": pl.get("acc") if isinstance(pl.get("acc"), dict) else {},
+            "props": props, "houses": houses, "hotels": hotels, "mate": "",
+        })
+    # не засчитываем тестовые/неполноценные матчи
+    if not parts or len(players_state) < 2 or duration < 30:
+        with room.cond:
+            room.recorded_match = None
+        return None
+    if team_mode:
+        for e in parts:
+            mate = next((x for x in parts if x["team"] == e["team"] and x["seat"] != e["seat"]), None)
+            e["mate"] = mate["pkey"] if mate else ""
+    match = {
+        "id": mid, "code": room.code, "mode": "team" if team_mode else "classic",
+        "started": started, "ended": ended, "duration": duration,
+        "winnerTeam": winner_team if team_mode else None,
+        "winner": str(state.get("winnerName") or "")[:24],
+        "players": parts,
+    }
+    with profiles_lock:
+        for e in parts:
+            prof = profiles.get(e["pkey"])
+            if prof is None:
+                prof = {"name": e["name"], "sync_code": "", "coins": 0}
+                profiles[e["pkey"]] = prof
+            if not prof.get("name"):
+                prof["name"] = e["name"]
+            apply_match_to_profile(prof, match, e)
+        save_profiles()
+    with matches_lock:
+        matches[mid] = match
+        save_matches()
+    return match
+
+
+def stats_summary(prof):
+    st = ensure_stats(prof)
+    keys = ("games", "wins", "losses", "draws", "duration", "earned", "spent", "streak", "best_streak",
+            "props", "houses", "hotels", "trades", "player_trades", "jail", "jail_cards",
+            "rent_in", "rent_out", "taxes", "rewards", "visited", "best_prop", "best_prop_price",
+            "profit_prop", "profit_value")
+    return {
+        "uid": _num(prof.get("uid")), "name": str(prof.get("name") or "")[:24],
+        "coins": _num(prof.get("coins")),
+        "stats": {k: st.get(k) for k in keys},
+        "modes": st.get("modes"), "daily": st.get("daily"),
+        "achievements": stats_ach_progress(st), "ach_unlocked": prof.get("stats_ach") or {},
+    }
+
+
+def matches_page(key, page=1, size=10, mode="", result="", q="", sort="desc"):
+    with matches_lock:
+        rows = []
+        for m in matches.values():
+            me = next((p for p in (m.get("players") or []) if p.get("pkey") == key), None)
+            if not me:
+                continue
+            if mode and m.get("mode") != mode:
+                continue
+            res = "win" if me.get("won") else ("draw" if me.get("draw") else "lose")
+            if result and res != result:
+                continue
+            if q:
+                ql = q.lower()
+                names = " ".join(str(p.get("name") or "") for p in (m.get("players") or [])).lower()
+                if ql not in names:
+                    continue
+            rows.append(m)
+        rows.sort(key=lambda m: m.get("ended") or 0, reverse=(sort != "asc"))
+        total = len(rows)
+        page = max(1, _num(page) or 1)
+        size = max(1, min(50, _num(size) or 10))
+        chunk = rows[(page - 1) * size: page * size]
+        out = []
+        for m in chunk:
+            me = next((p for p in (m.get("players") or []) if p.get("pkey") == key), {})
+            out.append({
+                "id": m.get("id"), "mode": m.get("mode"), "started": m.get("started"), "ended": m.get("ended"),
+                "duration": m.get("duration"), "winner": m.get("winner"), "winnerTeam": m.get("winnerTeam"),
+                "result": "win" if me.get("won") else ("draw" if me.get("draw") else "lose"),
+                "balance": me.get("balance"), "props": me.get("props"), "houses": me.get("houses"),
+                "hotels": me.get("hotels"), "team": me.get("team"), "mate": me.get("mate"),
+                "players": [{"name": p.get("name"), "team": p.get("team"), "won": p.get("won")} for p in (m.get("players") or [])],
+            })
+        return {"total": total, "page": page, "size": size, "items": out}
+
+
+def _rank_value(metric, st, mode):
+    ms = (st.get("modes", {}) or {}).get(mode or "", {}) or {}
+    games = _num(ms.get("games")) if mode else _num(st.get("games"))
+    wins = _num(ms.get("wins")) if mode else _num(st.get("wins"))
+    if metric == "wins":
+        return wins
+    if metric == "winrate":
+        return round(wins * 100.0 / games, 1) if games else 0
+    if metric == "games":
+        return games
+    if metric == "earned":
+        return _num(ms.get("earned")) if mode else _num(st.get("earned"))
+    if metric == "streak":
+        return _num(st.get("best_streak"))
+    if metric == "team_wins":
+        return _num((st.get("modes", {}).get("team", {}) or {}).get("wins"))
+    return wins
+
+
+RANK_METRICS = ("wins", "winrate", "games", "earned", "streak", "team_wins")
+
+
+def rankings(key, metric="wins", mode=""):
+    metric = metric if metric in RANK_METRICS else "wins"
+    min_games = 5 if metric == "winrate" else 0
+    rows = []
+    for k, p in profiles.items():
+        if not isinstance(p, dict):
+            continue
+        st = ensure_stats(p)
+        if _num(st.get("games")) < min_games:
+            continue
+        if mode and not _num(((st.get("modes", {}) or {}).get(mode, {}) or {}).get("games")):
+            continue
+        rows.append({"key": k, "uid": _num(p.get("uid")), "name": str(p.get("name") or "")[:24],
+                     "value": _rank_value(metric, st, mode)})
+    rows.sort(key=lambda r: r["value"], reverse=True)
+    me = None
+    for i, r in enumerate(rows):
+        if r["key"] == key:
+            me = {"rank": i + 1, "uid": r["uid"], "name": r["name"], "value": r["value"]}
+            break
+    return {"metric": metric, "mode": mode or "all", "total": len(rows), "minGames": min_games,
+            "top": [{"uid": r["uid"], "name": r["name"], "value": r["value"]} for r in rows[:10]],
+            "me": me}
+
+
+def recompute_stats():
+    """Безопасный пересчёт агрегатов из сохранённой истории матчей."""
+    with profiles_lock:
+        for p in profiles.values():
+            if isinstance(p, dict):
+                p["stats"] = default_stats()
+                p["stats_ach"] = {}
+    with matches_lock:
+        allm = sorted(matches.values(), key=lambda m: m.get("ended") or 0)
+    with profiles_lock:
+        for m in allm:
+            for e in m.get("players") or []:
+                prof = profiles.get(e.get("pkey"))
+                if prof is not None:
+                    apply_match_to_profile(prof, m, e)
+        save_profiles()
+    print("[stats] recomputed from %d matches" % len(allm), flush=True)
+
+
 class Room:
     def __init__(self, code, count, host_name, title=None, mode="online", public=True, avatar=None, banner=None, pkey=None, dice=None):
         self.code = code
@@ -173,6 +565,7 @@ class Room:
         self.pending_seat = None
         self.cond = threading.Condition()
         self.created = time.time()
+        self.recorded_match = None
 
     def waiting_snapshot(self):
         return {"phase": self.phase, "seats": list(self.seats), "count": self.count,
@@ -1696,6 +2089,10 @@ class Handler(BaseHTTPRequestHandler):
             except Exception:
                 room.pending_seat = None
             ver = room.touch_state(state)
+            try:
+                record_room_match(room, state)
+            except Exception as _e:
+                print("[stats] record failed:", _e, flush=True)
             return self.send_json({"ok": True, "version": ver})
 
         if path == "/api/intent":
@@ -1725,7 +2122,38 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": True, "dup": True})
             return self.send_json({"ok": True, "idx": idx})
 
+        if path in ("/api/stats", "/api/matches", "/api/rankings"):
+            key = sanitize_profile_key(data.get("key"))
+            if not key:
+                return self.send_json({"error": "bad_key"}, 400)
+            _auth_err = _check_profile_auth(data, key)
+            if _auth_err:
+                return self.send_json({"error": _auth_err}, 401)
+            if path == "/api/stats":
+                with profiles_lock:
+                    prof = profiles.get(key)
+                    if prof is None:
+                        return self.send_json({"error": "not_found"}, 404)
+                    ensure_stats(prof)
+                    out = stats_summary(prof)
+                return self.send_json({"ok": True, **out})
+            if path == "/api/matches":
+                out = matches_page(key, data.get("page", 1), data.get("size", 10), str(data.get("mode") or ""),
+                                   str(data.get("result") or ""), str(data.get("q") or ""), str(data.get("sort") or "desc"))
+                return self.send_json({"ok": True, **out})
+            with profiles_lock:
+                out = rankings(key, str(data.get("metric") or "wins"), str(data.get("mode") or ""))
+            return self.send_json({"ok": True, **out})
+
         return self.send_json({"error": "not_found"}, 404)
+
+
+load_matches()
+if (os.environ.get("STATS_RECOMPUTE") or "").strip() in ("1", "true", "yes"):
+    try:
+        recompute_stats()
+    except Exception as _e:
+        print("[stats] recompute failed:", _e, flush=True)
 
 
 def main():
