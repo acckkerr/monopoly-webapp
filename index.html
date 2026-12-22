@@ -2758,12 +2758,12 @@
   .stats-period{ display:flex; gap:4px; padding:4px; border-radius:12px; background:rgba(0,0,0,.28); border:1px solid rgba(246,205,125,.16); }
   .stats-period button{ border:none; background:transparent; color:#9db5ab; font-family:inherit; font-weight:800; font-size:11px; padding:6px 10px; border-radius:9px; cursor:pointer; transition:background .2s,color .2s; }
   .stats-period button.sel{ background:linear-gradient(135deg,#ffe9b3,#f4ca77 45%,#cf9743); color:#241503; box-shadow:0 6px 14px rgba(207,151,67,.25); }
-  .stats-cards{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; margin-top:16px; }
-  .stat-card{ position:relative; overflow:hidden; border-radius:14px; padding:10px 10px 9px; background:linear-gradient(170deg,rgba(18,50,42,.85),rgba(5,20,17,.92)); border:1px solid rgba(255,255,255,.07); box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
+  .stats-cards{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:16px; }
+  .stat-card{ position:relative; overflow:hidden; border-radius:16px; padding:14px 12px; background:linear-gradient(170deg,rgba(18,50,42,.85),rgba(5,20,17,.92)); border:1px solid rgba(255,255,255,.07); box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
   .stat-card::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:2px; background:var(--sc); box-shadow:0 0 10px var(--sc); }
-  .stat-card-ico{ display:inline-flex; color:var(--sc); font-size:18px; margin-bottom:5px; }
-  .stat-card-val{ display:block; font-size:21px; font-weight:900; color:#fff4da; line-height:1.1; font-variant-numeric:tabular-nums; }
-  .stat-card-lab{ display:block; font-size:10.5px; color:#8fa79b; margin-top:3px; letter-spacing:.2px; }
+  .stat-card-ico{ display:inline-flex; color:var(--sc); font-size:20px; margin-bottom:6px; }
+  .stat-card-val{ display:block; font-size:25px; font-weight:900; color:#fff4da; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .stat-card-lab{ display:block; font-size:11px; color:#8fa79b; margin-top:3px; letter-spacing:.2px; }
   .stats-chart-box{ margin-top:12px; border-radius:16px; border:1px solid rgba(246,205,125,.13); background:rgba(0,0,0,.22); padding:10px 12px 6px; }
   .stats-chart-head{ display:flex; justify-content:space-between; align-items:center; font-size:10px; text-transform:uppercase; letter-spacing:1.2px; color:#8fa79b; font-weight:900; }
   .stats-legend{ display:flex; align-items:center; gap:6px; text-transform:none; letter-spacing:0; font-weight:700; font-size:10px; }
@@ -2887,12 +2887,16 @@
   .cmp-side.right i{ background:linear-gradient(270deg,#f6cd7d,#cf9743); }
   @media (max-width:520px){ .of-modes{ grid-template-columns:1fr; } .priv-grid{ grid-template-columns:1fr; } }
   @media (max-width:720px){
-    .stats-cards{ grid-template-columns:repeat(3,minmax(0,1fr)); }
     .stats-modes{ grid-template-columns:1fr; }
     .stats-detail{ grid-template-columns:1fr; }
+    .stat-card{ padding:12px 10px; }
+    .stat-card-val{ font-size:22px; }
   }
   @media (max-width:460px){
-    .stats-cards{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .stats-cards{ gap:7px; }
+    .stat-card{ padding:10px 8px; }
+    .stat-card-val{ font-size:19px; }
+    .stat-card-lab{ font-size:10px; }
     .stats-period button{ padding:5px 7px; }
   }
 
@@ -6346,11 +6350,9 @@ function renderStatsCards(){
   const avg=games?Math.round((Number(s.duration)||0)/games):0;
   const cards=[
     ['Матчей',games,'bars','#59e1bd'],['Побед',wins,'trophy','#f6cd7d'],['Поражений',Number(s.losses)||0,'skull','#ff9aa5'],
-    ['Ничьих',Number(s.draws)||0,'swap','#b47cff'],['% побед',wr+'%','star','#f6cd7d'],
-    ['Монет',fmtEarn((statsData&&statsData.coins)||0),'coin','#f6cd7d'],
-    ['Заработано',fmtEarn(s.earned),'gift','#59e1bd'],['Потрачено',fmtEarn(s.spent),'swap','#ff9aa5'],
-    ['Ср. матч',avg?fmtDurSec(avg):'—','clock','#5aa9ff'],['Лучшая серия',Number(s.best_streak)||0,'bolt','#f6cd7d'],
-    ['Текущая серия',Number(s.streak)||0,'refresh','#59e1bd'],['Часов в игре',fmtHours(s.duration),'clock','#b47cff']
+    ['% побед',wr+'%','star','#f6cd7d'],['Монет',fmtEarn((statsData&&statsData.coins)||0),'coin','#f6cd7d'],
+    ['Заработано',fmtEarn(s.earned),'gift','#59e1bd'],['Ср. матч',avg?fmtDurSec(avg):'—','clock','#5aa9ff'],
+    ['Лучшая серия',Number(s.best_streak)||0,'bolt','#f6cd7d'],['Часов в игре',fmtHours(s.duration),'clock','#b47cff']
   ];
   box.innerHTML=cards.map(c=>'<div class="stat-card" style="--sc:'+c[3]+'"><span class="stat-card-ico">'+uiIcon(c[2])+'</span><b class="stat-card-val">'+escapeHtml(String(c[1]))+'</b><span class="stat-card-lab">'+escapeHtml(c[0])+'</span></div>').join('');
 }
@@ -6519,7 +6521,7 @@ async function loadOtherStats(k){
   let h='';
   if(can.stats&&s){
     const wr=s.games?Math.round(s.wins*100/s.games):0;
-    const cards=[['Матчей',s.games],['Побед',s.wins],['Поражений',s.losses],['Ничьих',s.draws],['% побед',wr+'%'],['Время',fmtHours(s.duration)],['Серия',s.streak],['Лучшая',s.best_streak],['Достижений',d.ach_count||0]];
+    const cards=[['Матчей',s.games],['Побед',s.wins],['Поражений',s.losses],['% побед',wr+'%'],['Время',fmtHours(s.duration)],['Серия',s.streak],['Лучшая',s.best_streak],['Достижений',d.ach_count||0]];
     h+='<div class="of-cards">'+cards.map(c=>'<div class="of-card"><b>'+escapeHtml(String(c[1]))+'</b><span>'+c[0]+'</span></div>').join('')+'</div>';
     const _mc=Number(((d.modes||{}).classic||{}).games)||0, _mt=Number(((d.modes||{}).team||{}).games)||0;
     if(!_mc&&!_mt) h+='<div class="of-lock small" style="border-style:solid;margin-top:9px">'+uiIcon('bars')+' Разбивка по режимам появится после онлайн-матчей.</div>';
