@@ -3228,10 +3228,21 @@
 /* ================= Telegram WebApp ================= */
 const TG = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
 if (TG) { try { TG.ready(); TG.expand(); } catch(e){} }
+/* initData есть в TG, но если telegram-web-app.js не загрузился, Telegram всё равно
+   передал данные в URL-хэше (#tgWebAppData=...) — берём их оттуда. */
+function tgInitData(){
+  try{ if(TG&&TG.initData) return TG.initData; }catch(e){}
+  try{
+    const m=(location.hash||'').match(/(?:^#|&)tgWebAppData=([^&]+)/);
+    if(m) return decodeURIComponent(m[1]);
+  }catch(e){}
+  return '';
+}
 function haptic(kind){ try{ if(TG && TG.HapticFeedback) TG.HapticFeedback.impactOccurred(kind||'light'); }catch(e){} }
 function achFire(name){ try{ var A=window.Ach; if(A&&A.engine&&typeof A.engine[name]==='function') return A.engine[name].apply(A.engine,Array.prototype.slice.call(arguments,1)); }catch(e){ try{ console.warn('[achievements]',name,e); }catch(_){ } } return null; }
 function tgUserName(){
   try{ const u = TG.initDataUnsafe && TG.initDataUnsafe.user; if(u) return u.first_name || u.username || ""; }catch(e){}
+  try{ const u2 = tgUserObj(); if(u2) return u2.first_name || u2.username || ""; }catch(e){}
   return "";
 }
 /* ================= Аватары (Telegram / локальный выбор) ================= */
@@ -3241,7 +3252,7 @@ function tgUserObj(){
     const W=(typeof window!=='undefined'&&window.Telegram&&window.Telegram.WebApp)||TG;
     const u=(W&&W.initDataUnsafe&&W.initDataUnsafe.user)||null;
     if(u&&u.id) return u;
-    const raw=(W&&W.initData)||(TG&&TG.initData)||'';
+    const raw=tgInitData();
     if(raw){
       const m=String(raw).match(/(?:^|&)user=([^&]+)/);
       if(m){ const uj=JSON.parse(decodeURIComponent(m[1])); if(uj&&uj.id) return uj; }
@@ -3576,7 +3587,8 @@ function apiBase(){
   return String(v).replace(/\/+$/,'');
 }
 async function apiPost(path,body){
-  if(TG&&TG.initData&&body&&typeof body==='object'&&!body.initData) body.initData=TG.initData;
+  const _init=tgInitData();
+  if(_init&&body&&typeof body==='object'&&!body.initData) body.initData=_init;
   try{
     if(body&&body.key){
       const s=JSON.parse(localStorage.getItem('mono_session')||'null');
@@ -6053,7 +6065,7 @@ async function profDraftUsePhoto(){
     setProfUsePhotoMsg('',true);
     try{
       const _avBody={tg_id:uid,avatar_kind:'fetch_photo'};
-      try{ if(TG&&TG.initData) _avBody.initData=TG.initData; }catch(e){}
+      try{ const _i=tgInitData(); if(_i) _avBody.initData=_i; }catch(e){}
       const resp=await fetch(apiBase()+'/api/avatar/set',{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify(_avBody)});
       let r=null; try{ r=await resp.json(); }catch(e){}
       if(r&&r.avatar&&r.avatar.kind==='photo'){
