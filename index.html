@@ -3591,11 +3591,13 @@ async function refreshAvatarFromServerForProfile(){
     let fp0=''; try{ fp0=profDraft?JSON.stringify(profDraft.avatar):''; }catch(e){}
     const av=await bindAvatarToServer({preserve_existing:true});
     if(!av) return null;
+    let _choice=''; try{ _choice=loadAvatarChoice(); }catch(e){}
+    /* явный выбор эмодзи игроком не перебиваем сохранённым фото */
+    if(av.kind==='photo'&&_choice) return av;
     let fp1=''; try{ fp1=profDraft?JSON.stringify(profDraft.avatar):''; }catch(e){}
     if(fp0&&fp1&&fp0!==fp1) return av;
     if(av.kind==='photo') saveAvatarChoice('');
     syncTopFromServerAvatar(av);
-    let _choice=''; try{ _choice=loadAvatarChoice(); }catch(e){}
     const _cur=currentAvatarDesc();
     const usable=(av.kind==='photo'||av.explicit||(!_choice&&_cur.kind!=='photo'));
     if(!usable) return av;
