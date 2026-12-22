@@ -2668,6 +2668,7 @@
   .tr-again{ display:block; width:100%; margin-top:14px; border:none; border-radius:14px; padding:14px; font-family:inherit; font-size:15px; font-weight:900; letter-spacing:.5px; color:#241503; background:linear-gradient(135deg,#ffe9b3,#f4ca77 45%,#cf9743); box-shadow:0 14px 30px rgba(207,151,67,.25), inset 0 1px 0 rgba(255,255,255,.65); cursor:pointer; }
   .tr-again:hover{ filter:brightness(1.06); }
   .tr-single{ grid-template-columns:1fr; }
+  .team-result-box.tr-classic{ width:min(540px,94vw); }
   .tr-rest{ margin-top:12px; display:flex; flex-direction:column; gap:5px; }
   .tr-rest-title{ font-size:10px; text-transform:uppercase; letter-spacing:1.4px; color:#8fa79b; font-weight:900; margin-bottom:2px; }
   .tr-rest-row{ display:flex; align-items:center; gap:7px; background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.05); border-radius:10px; padding:5px 7px; }
@@ -4859,13 +4860,14 @@ function teamResultHtml(tr){
     +'<div class="tr-teams">'+teamCard(win,true)+teamCard(lose,false)+'</div>'
     +'<button class="tr-again" type="button" onclick="location.reload()">Новая игра</button>';
 }
-function showResultsHtml(html){
+function showResultsHtml(html,variant){
   const m=$('teamResultModal'), b=$('teamResultBody');
   if(!m||!b) return;
+  b.classList.toggle('tr-classic',variant==='classic');
   b.innerHTML=html;
   m.classList.add('show');
 }
-function showTeamResults(tr){ if(tr) showResultsHtml(teamResultHtml(tr)); }
+function showTeamResults(tr){ if(tr) showResultsHtml(teamResultHtml(tr),'team'); }
 function computeClassicResult(winner){
   const info=p=>{
     let props=0,houses=0,hotels=0,assetVal=0;
@@ -4898,7 +4900,7 @@ function classicResultHtml(tr){
     +others.map(p=>'<div class="tr-rest-row"><span class="tr-pava">'+escapeHtml(p.avatar)+'</span><span class="tr-pinfo"><b>'+escapeHtml(p.name)+'</b><span>полей: '+p.props+' · 🏠 '+p.houses+' · 🏨 '+p.hotels+' · аренда: '+fmtEarn(p.earned)+' · капитал: '+fmtEarn(p.capital)+'</span></span>'+(p.alive?'':'<span class="tr-pout">выбыл</span>')+'</div>').join('')+'</div>'):'';
   return head+winCard+rest+'<button class="tr-again" type="button" onclick="location.reload()">Новая игра</button>';
 }
-function showClassicResults(tr){ if(tr) showResultsHtml(classicResultHtml(tr)); }
+function showClassicResults(tr){ if(tr) showResultsHtml(classicResultHtml(tr),'classic'); }
 async function winGameTeam(winTeam){
   if(state.over) return;
   state.over=true; state.winnerTeam=winTeam;
