@@ -4319,6 +4319,8 @@ function diceAssetUrl(path){
 /* Версия атласов участвует в URL, чтобы браузер не показывал старые
    закэшированные текстуры с неправильными гранями 4-6. */
 const DICE_ATLAS_VERSION='20261220-2';
+const DICE_PREVIEW_VERSION='20261222-1';
+function dicePreviewUrl(id){ return diceAssetUrl('monopoly_dice/'+diceSkinById(id).id+'.png')+'?v='+DICE_PREVIEW_VERSION; }
 function applyDiceSkin(id){
   const sk=diceSkinById(id);
   if(_diceSkinApplied===sk.id) return;
@@ -4373,7 +4375,7 @@ function renderDiceGridInto(g,limit){
     const locked=!diceUnlocked(sk.id);
     const b=document.createElement('button'); b.type='button';
     b.className='dice-opt'+(sk.id===cur?' sel':'')+(locked?' locked':'');
-    b.innerHTML='<img src="'+diceAssetUrl('monopoly_dice/'+sk.id+'.png')+'" alt="" loading="lazy"><span>'+escapeHtml(sk.name)+'</span><small>'+(locked?'🔒 Заблокирован':escapeHtml(sk.rarity))+'</small>';
+    b.innerHTML='<img src="'+dicePreviewUrl(sk.id)+'" alt="" loading="lazy"><span>'+escapeHtml(sk.name)+'</span><small>'+(locked?'🔒 Заблокирован':escapeHtml(sk.rarity))+'</small>';
     b.addEventListener('click',()=>{
       if(locked){ haptic('medium'); return; }
       selectDiceSkin(sk.id);
@@ -5927,7 +5929,7 @@ function profInventory(){
   sortedBanners().filter(b=>bannerUnlocked(b)).forEach(b=>items.push({id:'banner_'+b.id,cat:'banners',css:b.css,video:b.video||null,poster:b.poster||null,name:b.name,rarity:b.rarity,count:1,kind:'banner',banner:b.id,desc:b.desc}));
   if((myProfile.wins||0)>0) items.push({id:'trophy_crown',cat:'game',icon:'👑',name:'Корона победителя',rarity:'Эпическая',count:myProfile.wins,kind:'trophy',desc:'Трофей: одна корона за каждую победу. Побед: '+myProfile.wins+'.'});
   if((myProfile.played||0)>0) items.push({id:'trophy_dice',cat:'game',icon:'🎲',name:'Игровой кубик',rarity:'Обычная',count:myProfile.played,kind:'trophy',desc:'Памятный кубик: по одному за каждую сыгранную партию. Сыграно игр: '+myProfile.played+'.'});
-  DICE_SKINS.filter(sk=>sk.id!=='dice-01-classic'&&diceUnlocked(sk.id)).forEach(sk=>items.push({id:'dice_'+sk.id,cat:'game',name:sk.name,rarity:sk.rarity,count:1,kind:'dice',dice:sk.id,poster:diceAssetUrl('monopoly_dice/'+sk.id+'.png'),desc:'Кубик для игры. Нажмите «Установить», чтобы применить его к своим броскам.'}));
+  DICE_SKINS.filter(sk=>sk.id!=='dice-01-classic'&&diceUnlocked(sk.id)).forEach(sk=>items.push({id:'dice_'+sk.id,cat:'game',name:sk.name,rarity:sk.rarity,count:1,kind:'dice',dice:sk.id,poster:dicePreviewUrl(sk.id),desc:'Кубик для игры. Нажмите «Установить», чтобы применить его к своим броскам.'}));
   return items;
 }
 function makeInvCard(item,withName){
@@ -6008,7 +6010,7 @@ function caseItemById(id){
   if(id.indexOf('dice-')===0){
     const sk=diceSkinById(id);
     const m=caseRarityMeta(DICE_CASE_TIER[sk.rarity]||'Обычная');
-    return {kind:'dice',id:sk.id,name:sk.name,rarity:m.label,rarityRaw:sk.rarity,tier:m,dice:sk,img:diceAssetUrl('monopoly_dice/'+sk.id+'.png')};
+    return {kind:'dice',id:sk.id,name:sk.name,rarity:m.label,rarityRaw:sk.rarity,tier:m,dice:sk,img:dicePreviewUrl(sk.id)};
   }
   const b=bannerById(id);
   const m=caseRarityMeta(b.rarity);
