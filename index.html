@@ -6050,7 +6050,9 @@ async function profDraftUsePhoto(){
     if(btn){ btn.dataset.busy='1'; btn.disabled=true; btn.textContent='Получаю фото…'; }
     setProfUsePhotoMsg('',true);
     try{
-      const resp=await fetch(apiBase()+'/api/avatar/set',{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify({tg_id:uid,avatar_kind:'fetch_photo'})});
+      const _avBody={tg_id:uid,avatar_kind:'fetch_photo'};
+      try{ if(TG&&TG.initData) _avBody.initData=TG.initData; }catch(e){}
+      const resp=await fetch(apiBase()+'/api/avatar/set',{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify(_avBody)});
       let r=null; try{ r=await resp.json(); }catch(e){}
       if(r&&r.avatar&&r.avatar.kind==='photo'){
         profDraft.avatar={kind:'photo',emoji:AVATAR_OPTIONS[0],tg_id:uid,photo_url:'',url:r.avatar.url||('/api/avatar/'+uid)};
