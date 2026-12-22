@@ -2778,7 +2778,7 @@
   .ch-row{ display:grid; grid-template-columns:40px 1fr 62px; align-items:center; gap:8px; font-size:10px; }
   .ch-date{ color:#c6d4cc; font-weight:800; }
   .ch-bar{ height:8px; border-radius:99px; background:rgba(255,255,255,.06); overflow:hidden; }
-  .ch-bar i{ display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,rgba(59,130,246,.8),#f6cd7d); }
+  .ch-bar i{ display:block; height:100%; border-radius:99px; background:rgba(59,130,246,.85); }
   .ch-val{ color:#ffe7b0; font-weight:800; text-align:right; white-space:nowrap; }
   .ch-more{ font-size:9px; color:#6f8a80; margin-top:5px; }
   .ch-games{ fill:rgba(59,130,246,.42); } .ch-wins{ fill:#f6cd7d; }
@@ -2827,6 +2827,7 @@
   .stats-sort{ white-space:nowrap; cursor:pointer; }
   .stats-select, .stats-search, .stats-sort{ padding:6px 8px; font-size:10.5px; border-radius:9px; }
   #statsHistory .prof-empty{ padding:12px 8px; font-size:11px; }
+  .stats-note{ font-size:10px; color:#8fa79b; margin:-4px 0 8px; line-height:1.4; }
   #statsHistory{ display:flex; flex-direction:column; gap:6px; }
   .stat-match{ display:flex; align-items:center; gap:9px; width:100%; text-align:left; font-family:inherit; cursor:pointer; border-radius:12px; padding:8px 10px; background:rgba(0,0,0,.2); border:1px solid rgba(255,255,255,.05); color:#e8f1ea; transition:border-color .2s,background .2s; }
   .stat-match:hover{ border-color:rgba(246,205,125,.3); background:rgba(246,205,125,.05); }
@@ -3237,6 +3238,7 @@
         </div>
         <div class="stats-rank" id="statsRank"></div>
         <h4 class="prof-subhead">История матчей</h4>
+        <div class="stats-note">Учитываются онлайн-матчи в комнатах длиннее 30 секунд. Игры с ботами и незавершённые партии не считаются.</div>
         <div id="statsHistory"></div>
         <button type="button" class="cbtn grey" id="statsMore" style="display:none;margin-top:10px">Показать ещё</button>
       </div>
@@ -6378,7 +6380,8 @@ function activityRowsHtml(daily, days){
   return '<div class="ch-meta"><span>Матчей: <b>'+total+'</b></span><span>Побед: <b>'+wins+'</b></span><span>'+days+' дн.</span></div>'
     +'<div class="ch-rows">'+shown.map(r=>{
       const g=Number(r.games)||0,w=Number(r.wins)||0;
-      return '<div class="ch-row"><span class="ch-date">'+fd(r.k)+'</span><span class="ch-bar"><i style="width:'+Math.max(6,Math.round(g/max*100))+'%"></i></span><span class="ch-val">'+g+' м · '+w+' п</span></div>';
+      const p=g?Math.round((g-w)/g*100):100;
+      return '<div class="ch-row"><span class="ch-date">'+fd(r.k)+'</span><span class="ch-bar"><i style="width:'+Math.max(6,Math.round(g/max*100))+'%;background:linear-gradient(90deg,rgba(59,130,246,.85) '+p+'%,#f6cd7d 100%)"></i></span><span class="ch-val">'+g+' м · '+w+' п</span></div>';
     }).join('')+'</div>'
     +(rows.length>shown.length?'<div class="ch-more">и ещё '+(rows.length-shown.length)+' дн. с активностью</div>':'');
 }
