@@ -2289,6 +2289,321 @@
 
 
 
+  /* ============================================================
+     КЕЙСЫ: Premium Dark Emerald + Gold
+     Редизайн раздела и новая рулетка открытия (только визуал).
+     ============================================================ */
+  #profPaneCases{
+    --cs-gold:#f6cd7d; --cs-gold-2:#ffe7b0; --cs-gold-3:#c08a3d;
+    --cs-emerald:#0a2a23; --cs-emerald-2:#04120f;
+    --cs-line:rgba(246,205,125,.22); --cs-line-soft:rgba(246,205,125,.12);
+    --cs-text:#f2f7f2; --cs-muted:#9db5ab; --cs-dim:#7d968c;
+  }
+  #profPaneCases .prof-section{
+    position:relative; overflow:hidden; border-radius:24px; padding:22px 22px 24px;
+    border:1px solid var(--cs-line);
+    background:
+      radial-gradient(720px 340px at 8% -12%, rgba(246,205,125,.11), transparent 62%),
+      radial-gradient(620px 340px at 100% 4%, rgba(38,173,141,.16), transparent 66%),
+      linear-gradient(160deg, rgba(11,38,32,.97) 0%, rgba(6,24,20,.98) 55%, rgba(3,14,12,.99) 100%);
+    box-shadow:0 30px 70px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06), inset 0 0 0 1px rgba(246,205,125,.04);
+  }
+  #profPaneCases .prof-section::before{
+    content:''; position:absolute; inset:0; pointer-events:none; opacity:.5;
+    background-image:
+      radial-gradient(rgba(246,205,125,.14) 1px, transparent 1.4px),
+      radial-gradient(rgba(89,225,189,.10) 1px, transparent 1.4px);
+    background-size:34px 34px, 58px 58px;
+    background-position:0 0, 17px 17px;
+    -webkit-mask-image:radial-gradient(120% 90% at 50% 0%, #000 0%, transparent 72%);
+    mask-image:radial-gradient(120% 90% at 50% 0%, #000 0%, transparent 72%);
+  }
+  #profPaneCases .prof-section::after{
+    content:''; position:absolute; left:10%; right:10%; top:0; height:1px; pointer-events:none;
+    background:linear-gradient(90deg, transparent, rgba(246,205,125,.55), transparent);
+  }
+  #profPaneCases .prof-sec-head{ position:relative; z-index:1; margin-bottom:6px; }
+  #profPaneCases .prof-sec-head h3{ color:#fff6df; font-size:21px; letter-spacing:.3px; text-shadow:0 0 26px rgba(246,205,125,.22); }
+  #profPaneCases .prof-sec-ico.gold{
+    background:radial-gradient(circle at 35% 25%, #fff3cf, #f6cd7d 42%, #b97f32 100%);
+    color:#2a1803; box-shadow:0 0 20px rgba(246,205,125,.4), inset 0 1px 0 rgba(255,255,255,.65);
+  }
+  #profPaneCases .prof-ava-note{ position:relative; z-index:1; color:var(--cs-muted); max-width:660px; font-size:12.5px; }
+  #profPaneCases .case-coins{
+    display:inline-flex; align-items:center; gap:8px; padding:8px 16px; border-radius:999px;
+    background:linear-gradient(180deg, rgba(246,205,125,.16), rgba(246,205,125,.06));
+    border:1px solid rgba(246,205,125,.42); color:#ffe7b0; font-weight:900; font-size:15px;
+    box-shadow:0 0 22px rgba(246,205,125,.12), inset 0 1px 0 rgba(255,255,255,.12);
+    letter-spacing:.4px; font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  #profPaneCases .case-grid{ position:relative; z-index:1; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-top:20px; }
+  #profPaneCases .case-card{
+    --case-accent:#f6cd7d; --case-glow:rgba(246,205,125,.3); --case-line:rgba(246,205,125,.24);
+    position:relative; overflow:hidden; text-align:center; border-radius:22px; padding:18px 16px 16px;
+    background:
+      radial-gradient(220px 150px at 50% 0%, var(--case-glow), transparent 70%),
+      linear-gradient(172deg, rgba(16,48,40,.92) 0%, rgba(7,26,22,.97) 58%, rgba(3,15,13,.99) 100%);
+    border:1px solid var(--case-line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 20px 42px rgba(0,0,0,.38);
+    transition:transform .38s cubic-bezier(.2,.8,.2,1), box-shadow .38s, border-color .38s;
+  }
+  #profPaneCases .case-card::before{
+    content:''; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(240px 160px at 50% 4%, var(--case-glow), transparent 72%);
+    opacity:.7; transition:opacity .38s;
+  }
+  #profPaneCases .case-card::after{
+    content:''; position:absolute; top:-40%; left:-70%; width:55%; height:180%; pointer-events:none;
+    background:linear-gradient(100deg, transparent, rgba(255,255,255,.16), transparent);
+    transform:rotate(14deg); transition:left .55s ease; opacity:0;
+  }
+  #profPaneCases .case-card:hover{ transform:translateY(-6px); border-color:var(--case-accent); box-shadow:inset 0 1px 0 rgba(255,255,255,.08), 0 28px 56px rgba(0,0,0,.46), 0 0 38px var(--case-glow); }
+  #profPaneCases .case-card:hover::before{ opacity:1; }
+  #profPaneCases .case-card:hover::after{ left:120%; opacity:1; }
+  #profPaneCases .case-bronze{ --case-accent:#e8a15c; --case-glow:rgba(232,161,92,.26); --case-line:rgba(232,161,92,.32); }
+  #profPaneCases .case-silver{ --case-accent:#cfe0ee; --case-glow:rgba(160,200,235,.22); --case-line:rgba(190,214,235,.3); }
+  #profPaneCases .case-gold{ --case-accent:#ffd57f; --case-glow:rgba(255,213,127,.3); --case-line:rgba(255,213,127,.46); }
+  #profPaneCases .case-art{
+    position:relative; width:124px; height:112px; margin:0 auto 8px;
+    filter:drop-shadow(0 16px 22px rgba(0,0,0,.45));
+    transition:transform .38s cubic-bezier(.2,.8,.2,1);
+  }
+  #profPaneCases .case-card:hover .case-art{ transform:translateY(-5px) scale(1.06) rotate(-1.5deg); }
+  #profPaneCases .case-art svg{ width:100%; height:100%; display:block; }
+  #profPaneCases .case-art::after{
+    content:''; position:absolute; left:16%; right:16%; bottom:-2px; height:14px; border-radius:50%;
+    background:radial-gradient(ellipse, var(--case-glow), transparent 70%); filter:blur(4px);
+  }
+  #profPaneCases .case-name{ position:relative; font-size:16.5px; font-weight:900; color:#fff3d8; letter-spacing:.2px; }
+  #profPaneCases .case-pool{ position:relative; color:#8ea79c; font-size:11.5px; line-height:1.5; margin:7px 0 14px; min-height:52px; }
+  #profPaneCases .case-open-btn{
+    position:relative; overflow:hidden; width:100%; border:none; cursor:pointer; font-family:inherit;
+    border-radius:14px; padding:12px 10px; font-size:14px; font-weight:900; letter-spacing:.4px;
+    color:#241503;
+    background:linear-gradient(135deg,#ffe9b3 0%,#f4ca77 45%,#cf9743 100%);
+    box-shadow:0 12px 24px rgba(207,151,67,.22), inset 0 1px 0 rgba(255,255,255,.65), inset 0 -1px 0 rgba(120,70,10,.25);
+    transition:transform .2s, filter .2s, box-shadow .2s;
+  }
+  #profPaneCases .case-open-btn::after{
+    content:''; position:absolute; top:-60%; left:-80%; width:50%; height:220%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);
+    transform:rotate(12deg); transition:left .5s ease;
+  }
+  #profPaneCases .case-open-btn:hover:not(:disabled){ transform:translateY(-1px); filter:brightness(1.05); box-shadow:0 16px 30px rgba(207,151,67,.3), inset 0 1px 0 rgba(255,255,255,.7); }
+  #profPaneCases .case-open-btn:hover:not(:disabled)::after{ left:130%; }
+  #profPaneCases .case-open-btn:active:not(:disabled){ transform:translateY(0) scale(.99); }
+  #profPaneCases .case-open-btn:disabled{ cursor:not-allowed; color:#61796e; background:linear-gradient(180deg,#15241f,#0b1713); box-shadow:inset 0 0 0 1px rgba(255,255,255,.05); }
+  #profPaneCases #caseMsg{ position:relative; z-index:1; margin:10px 2px 0; font-size:12.5px; }
+  #profPaneCases #caseMsg:empty{ display:none; }
+  #profPaneCases #caseMsg.ok{ color:#59e1bd; }
+  #profPaneCases #caseMsg:not(.ok){ color:#ff9aa5; }
+  #profPaneCases .prof-subhead{ position:relative; z-index:1; color:#f2e2bd; margin:26px 0 12px; display:flex; align-items:center; gap:8px; }
+  #profPaneCases .prof-subhead b{ color:#ffe7b0; }
+  #profPaneCases #caseHistory{
+    position:relative; z-index:1; border-radius:18px; border:1px solid var(--cs-line-soft); overflow:hidden;
+    background:linear-gradient(180deg,rgba(9,29,25,.72),rgba(4,16,13,.82));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+  }
+  #profPaneCases .case-hist-row{ display:flex; align-items:center; gap:12px; padding:10px 14px; border-top:1px solid rgba(255,255,255,.055); font-size:13px; }
+  #profPaneCases .case-hist-row:first-child{ border-top:none; }
+  #profPaneCases .case-hist-thumb{ width:36px; height:36px; border-radius:10px; flex:0 0 auto; background-size:cover; background-position:center; border:1px solid var(--rarity,#8aa); box-shadow:0 0 14px var(--rarity-glow,transparent); }
+  #profPaneCases .case-hist-main{ flex:1; min-width:0; display:flex; align-items:center; gap:8px; }
+  #profPaneCases .case-hist-name{ font-weight:800; color:var(--rarity,#dbe7f5); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #profPaneCases .case-hist-row small{ color:#7f998d; font-variant-numeric:tabular-nums; white-space:nowrap; font-size:11.5px; }
+  #profPaneCases .prof-empty{ padding:18px; color:#7f998d; text-align:center; }
+  .rarity-common{ --rarity:#c7cfd8; --rarity-glow:rgba(199,207,216,.35); }
+  .rarity-rare{ --rarity:#5aa9ff; --rarity-glow:rgba(90,169,255,.45); }
+  .rarity-epic{ --rarity:#b47cff; --rarity-glow:rgba(180,124,255,.5); }
+  .rarity-legendary{ --rarity:#ffcf5c; --rarity-glow:rgba(255,207,92,.55); }
+
+  /* ---------- Модальное окно рулетки ---------- */
+  #caseOpenModal{
+    background:radial-gradient(700px 420px at 50% 20%, rgba(246,205,125,.08), transparent 65%), rgba(2,8,6,.84);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  }
+  #caseOpenModal .modal-box{
+    position:relative; overflow:hidden; width:min(680px,94vw); max-width:680px; padding:26px 24px 22px; border-radius:26px; text-align:center;
+    border:1px solid rgba(246,205,125,.28);
+    background:radial-gradient(520px 260px at 50% 0%, rgba(246,205,125,.1), transparent 66%), linear-gradient(160deg, rgba(13,44,37,.98), rgba(5,20,17,.99));
+    box-shadow:0 34px 90px rgba(0,0,0,.66), 0 0 40px rgba(246,205,125,.08), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  #caseOpenModal .case-rays{
+    display:block; inset:-60%; opacity:0; transition:opacity .6s; pointer-events:none;
+    background:repeating-conic-gradient(from 0deg, var(--case-ray,rgba(246,205,125,.16)) 0deg 10deg, transparent 10deg 22deg);
+    animation:caseRaySpin 14s linear infinite;
+  }
+  #caseOpenModal.reveal-rare .case-rays,
+  #caseOpenModal.reveal-epic .case-rays,
+  #caseOpenModal.reveal-legendary .case-rays{ opacity:.9; }
+  #caseOpenModal.reveal-legendary .case-rays{ animation-duration:6s; }
+  #caseOpenModal .case-modal-head{ position:relative; z-index:2; }
+  #caseOpenModal .case-modal-head h2{ margin:0; font-size:22px; color:#fff4da; letter-spacing:.3px; }
+  #caseOpenModal .case-modal-sub{ margin-top:4px; color:#8fa89c; font-size:12.5px; letter-spacing:.3px; }
+  #caseOpenModal .case-roulette{
+    position:relative; z-index:2; height:196px; margin:18px 0 14px; border-radius:18px; overflow:hidden;
+    border:1px solid rgba(246,205,125,.18);
+    background:radial-gradient(420px 200px at 50% 50%, rgba(246,205,125,.07), transparent 70%), linear-gradient(180deg, rgba(0,0,0,.5), rgba(0,0,0,.22));
+    box-shadow:inset 0 0 46px rgba(0,0,0,.55);
+  }
+  #caseOpenModal .case-reel-track{ position:absolute; inset:16px 0; display:flex; align-items:center; }
+  #caseOpenModal .case-reel{ display:flex; gap:12px; padding:0 14px; will-change:transform; position:relative; }
+  #caseOpenModal .case-reel-card{
+    flex:0 0 118px; height:156px; border-radius:14px; overflow:hidden; position:relative;
+    background:linear-gradient(180deg, rgba(17,45,37,.96), rgba(5,18,15,.98));
+    border:1px solid var(--rarity,#596);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 12px 24px rgba(0,0,0,.4), 0 0 16px var(--rarity-glow,transparent);
+  }
+  #caseOpenModal .case-reel-card::before{
+    content:''; position:absolute; inset:0; pointer-events:none; z-index:1;
+    background:radial-gradient(120px 80px at 50% 0%, var(--rarity-glow,transparent), transparent 70%); opacity:.55;
+  }
+  #caseOpenModal .case-reel-art{ height:112px; overflow:hidden; }
+  #caseOpenModal .case-reel-art img{ width:100%; height:100%; object-fit:cover; display:block; }
+  #caseOpenModal .case-grad{ width:100%; height:100%; }
+  #caseOpenModal .case-reel-name{
+    position:relative; z-index:1; height:44px; display:flex; align-items:center; justify-content:center; padding:0 5px;
+    font-size:10.5px; font-weight:800; color:#e9f2ea; text-align:center;
+    background:linear-gradient(180deg, rgba(0,0,0,.12), rgba(0,0,0,.5));
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  #caseOpenModal .case-reel-card.win{ z-index:3; border-color:var(--rarity); box-shadow:0 0 0 2px var(--rarity), 0 0 34px var(--rarity-glow), 0 18px 34px rgba(0,0,0,.5); animation:caseWinPop .6s cubic-bezier(.2,1.4,.3,1); }
+  #caseOpenModal .case-reel-card.win .case-reel-name{ color:#fff; }
+  @keyframes caseWinPop{0%{transform:scale(.94)}55%{transform:scale(1.09)}100%{transform:scale(1.03)}}
+  #caseOpenModal .case-reel-skeleton{
+    border-color:rgba(255,255,255,.06);
+    background:linear-gradient(100deg, rgba(255,255,255,.03) 20%, rgba(255,255,255,.09) 38%, rgba(255,255,255,.03) 56%);
+    background-size:200% 100%; animation:caseSkel 1.1s linear infinite; box-shadow:none;
+  }
+  @keyframes caseSkel{to{background-position:-200% 0}}
+  #caseOpenModal .case-roulette-marker{
+    position:absolute; left:50%; top:0; bottom:0; width:2px; transform:translateX(-50%); z-index:6; pointer-events:none;
+    background:linear-gradient(180deg, transparent, #ffd479 12%, #ffe9b0 50%, #ffd479 88%, transparent);
+    box-shadow:0 0 20px rgba(255,212,121,.9);
+  }
+  #caseOpenModal .case-roulette-marker::before,
+  #caseOpenModal .case-roulette-marker::after{
+    content:''; position:absolute; left:50%; transform:translateX(-50%);
+    border-left:9px solid transparent; border-right:9px solid transparent;
+    filter:drop-shadow(0 0 8px rgba(255,212,121,.9));
+  }
+  #caseOpenModal .case-roulette-marker::before{ top:-2px; border-top:12px solid #ffd479; }
+  #caseOpenModal .case-roulette-marker::after{ bottom:-2px; border-bottom:12px solid #ffd479; }
+  #caseOpenModal .case-marker-gem{
+    position:absolute; left:50%; top:50%; width:12px; height:12px;
+    transform:translate(-50%,-50%) rotate(45deg);
+    background:linear-gradient(135deg,#fff3cf,#ffd479 55%,#c58b2e);
+    box-shadow:0 0 22px rgba(255,212,121,.95); border-radius:2px;
+  }
+  #caseOpenModal .case-roulette.spinning .case-marker-gem{ animation:caseGem .35s ease-in-out infinite alternate; }
+  @keyframes caseGem{from{transform:translate(-50%,-50%) rotate(45deg) scale(.86)}to{transform:translate(-50%,-50%) rotate(45deg) scale(1.16)}}
+  #caseOpenModal .case-roulette.hit .case-roulette-marker{ animation:caseMarkerHit .5s ease-out; }
+  @keyframes caseMarkerHit{0%{filter:brightness(2.4)}100%{filter:brightness(1)}}
+  #caseOpenModal .case-roulette-fade{ position:absolute; top:0; bottom:0; width:90px; z-index:4; pointer-events:none; }
+  #caseOpenModal .case-roulette-fade.l{ left:0; background:linear-gradient(90deg,rgba(6,24,20,.96) 4%, rgba(6,24,20,0)); }
+  #caseOpenModal .case-roulette-fade.r{ right:0; background:linear-gradient(270deg,rgba(6,24,20,.96) 4%, rgba(6,24,20,0)); }
+  #caseOpenModal .case-speedlines{
+    position:absolute; inset:0; z-index:2; opacity:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, transparent 0 9px, rgba(255,255,255,.045) 9px 10px);
+  }
+  #caseOpenModal .case-open-status{ position:relative; z-index:2; display:flex; align-items:center; justify-content:center; gap:9px; color:#c9bb93; font-size:12.5px; letter-spacing:.5px; min-height:18px; }
+  #caseOpenModal .case-status-dot{ width:7px; height:7px; border-radius:50%; background:#ffd479; box-shadow:0 0 12px rgba(255,212,121,.9); animation:caseDotPulse 1.1s ease-in-out infinite; }
+  @keyframes caseDotPulse{0%,100%{opacity:.45;transform:scale(.8)}50%{opacity:1;transform:scale(1.2)}}
+  #caseOpenModal .case-sparks{ position:absolute; inset:0; z-index:7; pointer-events:none; overflow:hidden; }
+  #caseOpenModal .case-sparks i{ position:absolute; width:5px; height:5px; border-radius:50%; opacity:0; }
+  #caseOpenModal .case-sparks i.go{ animation:caseSpark var(--sd,.8s) ease-out forwards; }
+  @keyframes caseSpark{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) scale(.2)}}
+  #caseOpenModal .case-flash{ z-index:8; }
+  #caseOpenModal .case-confetti{ z-index:9; }
+
+  /* ---------- Окно результата ---------- */
+  #caseResultModal{
+    background:radial-gradient(600px 380px at 50% 25%, rgba(180,124,255,.08), transparent 62%), rgba(2,8,6,.84);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  }
+  .case-result{
+    position:relative; overflow:hidden; width:min(430px,92vw); border-radius:26px; padding:26px 22px 22px; text-align:center;
+    background:
+      radial-gradient(420px 260px at 50% 0%, var(--res-glow,rgba(246,205,125,.2)), transparent 68%),
+      linear-gradient(165deg, rgba(13,42,35,.99), rgba(4,16,13,.995));
+    border:1px solid var(--res-line,rgba(246,205,125,.3));
+    box-shadow:0 34px 90px rgba(0,0,0,.66), 0 0 54px var(--res-glow,rgba(246,205,125,.18)), inset 0 1px 0 rgba(255,255,255,.07);
+    animation:caseResultIn .6s cubic-bezier(.2,1.15,.3,1) both;
+  }
+  @keyframes caseResultIn{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
+  .case-result::before{
+    content:''; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(320px 180px at 50% -40px, var(--res-glow,rgba(246,205,125,.2)), transparent 70%); opacity:.55;
+  }
+  .case-result-x{
+    position:absolute; top:12px; right:12px; z-index:6; width:34px; height:34px; border-radius:50%;
+    border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.04); color:#cfc3a4;
+    cursor:pointer; font-family:inherit; font-size:14px; display:flex; align-items:center; justify-content:center;
+    transition:color .2s,border-color .2s,background .2s;
+  }
+  .case-result-x:hover{ color:#fff; border-color:rgba(246,205,125,.5); background:rgba(246,205,125,.1); }
+  .case-result-kicker{ position:relative; z-index:1; font-size:10.5px; letter-spacing:2.6px; text-transform:uppercase; font-weight:900; color:var(--res-color,#f6cd7d); opacity:.9; }
+  .case-result-art-wrap{ position:relative; width:196px; height:196px; margin:16px auto 14px; }
+  .case-result-rays{
+    position:absolute; inset:-38%; border-radius:50%;
+    background:repeating-conic-gradient(from 0deg, var(--res-glow,rgba(255,207,92,.4)) 0deg 10deg, transparent 10deg 22deg);
+    animation:caseRaySpin 14s linear infinite; opacity:.8;
+    -webkit-mask-image:radial-gradient(circle, #000 0%, transparent 68%);
+    mask-image:radial-gradient(circle, #000 0%, transparent 68%);
+  }
+  .case-result-art{
+    position:relative; z-index:1; width:100%; height:100%; border-radius:24px; overflow:hidden; background:#08120f;
+    border:2px solid var(--res-color,#f6cd7d);
+    box-shadow:0 0 34px var(--res-glow,rgba(255,207,92,.4)), inset 0 0 24px rgba(0,0,0,.5);
+  }
+  .case-result-art img,.case-result-art video{ width:100%; height:100%; object-fit:cover; display:block; }
+  .case-result-art .case-result-grad{ width:100%; height:100%; }
+  .case-result-name{ position:relative; z-index:1; font-size:25px; font-weight:900; color:#fff6e2; letter-spacing:.2px; text-shadow:0 2px 14px rgba(0,0,0,.5); }
+  .case-result-rarity{
+    position:relative; z-index:1; display:inline-flex; align-items:center; gap:6px; margin-top:8px; padding:5px 13px; border-radius:999px;
+    font-size:11px; font-weight:900; letter-spacing:.7px; text-transform:uppercase;
+    color:var(--res-color,#f6cd7d); background:rgba(255,255,255,.04);
+    border:1px solid var(--res-line,rgba(246,205,125,.3)); box-shadow:0 0 18px var(--res-glow,rgba(255,207,92,.4));
+  }
+  .case-result-rarity::before{ content:''; width:6px; height:6px; border-radius:50%; background:var(--res-color); box-shadow:0 0 10px var(--res-color); }
+  .case-result-sub{ position:relative; z-index:1; color:#9db5ab; font-size:13px; line-height:1.5; margin:12px auto 0; max-width:300px; }
+  .case-result-sub b{ color:#ffe7b0; }
+  .case-result-actions{ position:relative; z-index:1; display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:20px; }
+  .case-btn{
+    border-radius:14px; padding:13px 8px; font-family:inherit; font-size:13.5px; font-weight:900; letter-spacing:.3px; cursor:pointer;
+    border:1px solid transparent; transition:transform .2s, filter .2s, box-shadow .2s, border-color .2s, background .2s;
+  }
+  .case-btn:active{ transform:scale(.98); }
+  .case-btn-ghost{ background:rgba(255,255,255,.04); border-color:rgba(246,205,125,.28); color:#eadfc4; }
+  .case-btn-ghost:hover{ border-color:rgba(246,205,125,.55); background:rgba(246,205,125,.09); }
+  .case-btn-gold{
+    background:linear-gradient(135deg,#ffe9b3,#f4ca77 45%,#cf9743); color:#241503;
+    box-shadow:0 12px 26px rgba(207,151,67,.25), inset 0 1px 0 rgba(255,255,255,.65);
+  }
+  .case-btn-gold:hover:not(:disabled){ filter:brightness(1.06); transform:translateY(-1px); }
+  .case-btn-gold:disabled{ opacity:.45; cursor:not-allowed; filter:grayscale(.4); }
+  .case-result-confetti{ position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:5; }
+  .case-result-confetti i{ position:absolute; top:42%; left:50%; width:8px; height:13px; border-radius:2px; opacity:0; }
+  .case-result-confetti i.go{ animation:caseConfetti var(--dur,1.6s) cubic-bezier(.15,.7,.3,1) forwards; }
+
+  @media (max-width:760px){
+    #profPaneCases .prof-section{ padding:18px 14px 20px; border-radius:20px; }
+    #profPaneCases .case-grid{ grid-template-columns:1fr; gap:14px; }
+    #profPaneCases .case-card{ padding:16px 14px; }
+    #profPaneCases .case-art{ width:108px; height:98px; }
+    #profPaneCases .case-pool{ min-height:0; }
+    #caseOpenModal .modal-box{ padding:20px 14px 18px; border-radius:22px; }
+    #caseOpenModal .case-modal-head h2{ font-size:19px; }
+    #caseOpenModal .case-roulette{ height:170px; margin:14px 0 12px; }
+    #caseOpenModal .case-reel-card{ flex-basis:96px; height:132px; }
+    #caseOpenModal .case-reel-art{ height:94px; }
+    #caseOpenModal .case-reel-name{ height:38px; font-size:9.5px; }
+    #caseOpenModal .case-roulette-fade{ width:54px; }
+    .case-result{ padding:22px 16px 18px; }
+    .case-result-art-wrap{ width:160px; height:160px; }
+    .case-result-name{ font-size:21px; }
+    .case-result-actions{ grid-template-columns:1fr; }
+  }
+
 </style>
 </head>
 <body>
@@ -2622,14 +2937,44 @@
 </div>
 
 <div class="modal-ov" id="caseOpenModal" style="z-index:158">
-  <div class="modal-box glass" style="width:min(400px,92vw);text-align:center">
+  <div class="modal-box glass case-modal">
     <div class="case-rays"></div>
+    <div class="case-modal-head">
+      <h2 id="caseOpenTitle">Открываем кейс…</h2>
+      <div class="case-modal-sub" id="caseOpenSub">Барабан удачи уже крутится</div>
+    </div>
+    <div class="case-roulette" id="caseRoulette">
+      <div class="case-reel-track">
+        <div class="case-reel" id="caseReel"></div>
+      </div>
+      <div class="case-roulette-fade l"></div>
+      <div class="case-roulette-fade r"></div>
+      <div class="case-speedlines" id="caseSpeedlines"></div>
+      <div class="case-roulette-marker"><span class="case-marker-gem"></span></div>
+      <div class="case-sparks" id="caseSparks"></div>
+    </div>
+    <div class="case-open-status" id="caseOpenStatus"><span class="case-status-dot"></span><span id="caseOpenStatusText">Тянем приз…</span></div>
     <div class="case-flash" id="caseFlash"></div>
     <div class="case-confetti" id="caseConfetti"></div>
-    <div class="case-big-icon" id="caseOpenIcon">📦</div>
-    <h2 id="caseOpenTitle" style="margin:4px 0 2px">Открываем кейс…</h2>
-    <div id="casePrizeBody"></div>
-    <button class="find-btn" id="caseOpenClose" type="button" style="display:none">Забрать</button>
+  </div>
+</div>
+
+<div class="modal-ov case-result-ov" id="caseResultModal" style="z-index:159">
+  <div class="case-result" id="caseResultBox">
+    <button type="button" class="case-result-x" id="caseResultX" aria-label="Закрыть">✕</button>
+    <div class="case-result-kicker" id="caseResultKicker">Вы получили предмет</div>
+    <div class="case-result-art-wrap">
+      <div class="case-result-rays"></div>
+      <div class="case-result-art" id="caseResultArt"></div>
+    </div>
+    <div class="case-result-name" id="caseResultName"></div>
+    <div class="case-result-rarity" id="caseResultRarity"></div>
+    <div class="case-result-sub" id="caseResultSub"></div>
+    <div class="case-result-actions">
+      <button type="button" class="case-btn case-btn-ghost" id="caseResultInv">В инвентарь</button>
+      <button type="button" class="case-btn case-btn-gold" id="caseResultAgain">Открыть ещё</button>
+    </div>
+    <div class="case-result-confetti" id="caseResultConfetti"></div>
   </div>
 </div>
 
@@ -5612,8 +5957,73 @@ const CASES=[
   {id:'silver',name:'Серебряный кейс',icon:'🎁',price:150,pool:['blackhole','maple','galaxy','neon','mask'],poolText:'Чёрная дыра · Алый клён · Галактика · Розовый неон · Маска'},
   {id:'gold',name:'Золотой кейс',icon:'👑',price:400,pool:['gaze','jelly','royal'],poolText:'Розовый взгляд · Медузы · Королевский'}
 ];
-let caseOpening=false;
+const CASE_RARITY={
+  'Обычная':{key:'common',color:'#c7cfd8',glow:'rgba(199,207,216,.38)',label:'Обычный'},
+  'Редкая':{key:'rare',color:'#5aa9ff',glow:'rgba(90,169,255,.5)',label:'Редкий'},
+  'Эпическая':{key:'epic',color:'#b47cff',glow:'rgba(180,124,255,.55)',label:'Эпический'},
+  'Легендарная':{key:'legendary',color:'#ffcf5c',glow:'rgba(255,207,92,.6)',label:'Легендарный'}
+};
+function caseRarityMeta(r){ return CASE_RARITY[r]||CASE_RARITY['Обычная']; }
+function casePoolBanners(c){ return (c.pool||[]).map(bannerById).filter(Boolean); }
+let caseOpening=false, caseLastId=null;
 function setCaseMsg(txt,ok){ const m=$('caseMsg'); if(!m) return; m.textContent=txt||''; m.classList.toggle('ok',!!ok); }
+
+/* 3D-арт кейсов: рисуется инлайн-SVG, без внешних файлов */
+function caseArtSvg(id){
+  if(id==='bronze') return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+    +'<defs>'
+    +'<linearGradient id="cbr-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b678"/><stop offset=".45" stop-color="#bc7130"/><stop offset="1" stop-color="#5f310f"/></linearGradient>'
+    +'<linearGradient id="cbr-lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd79a"/><stop offset="1" stop-color="#a55a1e"/></linearGradient>'
+    +'<linearGradient id="cbr-band" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe7b5"/><stop offset="1" stop-color="#9c611d"/></linearGradient>'
+    +'</defs>'
+    +'<ellipse cx="60" cy="103" rx="35" ry="7.5" fill="#000" opacity=".38"/>'
+    +'<path d="M29 55h62v39a6 6 0 0 1-6 6H35a6 6 0 0 1-6-6Z" fill="url(#cbr-body)" stroke="#3c2008" stroke-width="2"/>'
+    +'<path d="M29 55c0-17 14-27 31-27s31 10 31 27Z" fill="url(#cbr-lid)" stroke="#3c2008" stroke-width="2"/>'
+    +'<rect x="29" y="55" width="62" height="9" fill="url(#cbr-band)" opacity=".95"/>'
+    +'<rect x="54" y="33" width="12" height="67" fill="url(#cbr-band)" opacity=".9"/>'
+    +'<rect x="50" y="62" width="20" height="20" rx="4" fill="#42250b" stroke="#ffdf9e" stroke-width="1.6"/>'
+    +'<circle cx="60" cy="70" r="3.2" fill="#ffdf9e"/>'
+    +'<path d="M60 72v6" stroke="#ffdf9e" stroke-width="2.6" stroke-linecap="round"/>'
+    +'<path d="M38 42c4-4 10-6 16-6" stroke="#fff" stroke-opacity=".35" stroke-width="3" stroke-linecap="round" fill="none"/>'
+    +'<path d="M92 30l2.2 5.4 5.4 2.2-5.4 2.2L92 45.2l-2.2-5.4-5.4-2.2 5.4-2.2z" fill="#ffe6ab"/>'
+    +'</svg>';
+  if(id==='silver') return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+    +'<defs>'
+    +'<linearGradient id="csv-box" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8f2fb"/><stop offset=".45" stop-color="#9db8cf"/><stop offset="1" stop-color="#42586d"/></linearGradient>'
+    +'<linearGradient id="csv-lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#8aa4bb"/></linearGradient>'
+    +'<linearGradient id="csv-rib" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dbeafe"/><stop offset=".5" stop-color="#93c5fd"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>'
+    +'</defs>'
+    +'<ellipse cx="60" cy="103" rx="34" ry="7.5" fill="#000" opacity=".38"/>'
+    +'<rect x="31" y="54" width="58" height="42" rx="5" fill="url(#csv-box)" stroke="#23384a" stroke-width="2"/>'
+    +'<rect x="27" y="44" width="66" height="15" rx="4" fill="url(#csv-lid)" stroke="#23384a" stroke-width="2"/>'
+    +'<rect x="55" y="44" width="10" height="52" fill="url(#csv-rib)"/>'
+    +'<rect x="31" y="68" width="58" height="9" fill="url(#csv-rib)" opacity=".85"/>'
+    +'<path d="M60 44c-16-1-23-9-19-16 4-6 16-1 19 16z" fill="url(#csv-rib)" stroke="#1d4ed8" stroke-width="1.2"/>'
+    +'<path d="M60 44c16-1 23-9 19-16-4-6-16-1-19 16z" fill="url(#csv-rib)" stroke="#1d4ed8" stroke-width="1.2"/>'
+    +'<circle cx="60" cy="42" r="5.5" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.2"/>'
+    +'<path d="M38 50c3-2 7-3 10-3" stroke="#fff" stroke-opacity=".5" stroke-width="2.4" stroke-linecap="round" fill="none"/>'
+    +'<path d="M94 26l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#dbeafe"/>'
+    +'<path d="M24 32l1.5 3.8 3.8 1.5-3.8 1.5L24 42.6l-1.5-3.8-3.8-1.5 3.8-1.5z" fill="#93c5fd"/>'
+    +'</svg>';
+  return '<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+    +'<defs>'
+    +'<linearGradient id="cg-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0be"/><stop offset=".45" stop-color="#f6c85f"/><stop offset="1" stop-color="#a86a1c"/></linearGradient>'
+    +'<linearGradient id="cg-deep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9b64f"/><stop offset="1" stop-color="#7c4a10"/></linearGradient>'
+    +'</defs>'
+    +'<ellipse cx="60" cy="103" rx="36" ry="7.5" fill="#000" opacity=".38"/>'
+    +'<path d="M20 84 14 42l24 16 22-32 22 32 24-16-6 42Z" fill="url(#cg-gold)" stroke="#6b4210" stroke-width="2.4" stroke-linejoin="round"/>'
+    +'<rect x="19" y="82" width="82" height="15" rx="6" fill="url(#cg-deep)" stroke="#6b4210" stroke-width="2.2"/>'
+    +'<circle cx="30" cy="62" r="4" fill="#8b5cf6" stroke="#fff" stroke-opacity=".5" stroke-width="1"/>'
+    +'<circle cx="60" cy="34" r="5.5" fill="#f43f5e" stroke="#fff" stroke-opacity=".5" stroke-width="1"/>'
+    +'<circle cx="90" cy="62" r="4" fill="#38bdf8" stroke="#fff" stroke-opacity=".5" stroke-width="1"/>'
+    +'<circle cx="42" cy="90" r="3" fill="#f43f5e"/>'
+    +'<circle cx="60" cy="90" r="3" fill="#8b5cf6"/>'
+    +'<circle cx="78" cy="90" r="3" fill="#38bdf8"/>'
+    +'<path d="M26 78c6-6 12-10 18-12" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round" fill="none"/>'
+    +'<path d="M92 28l2.2 5.4 5.4 2.2-5.4 2.2L92 43.2l-2.2-5.4-5.4-2.2 5.4-2.2z" fill="#ffe6ab"/>'
+    +'</svg>';
+}
+
 function renderCases(){
   const g=$('caseGrid'); if(!g) return;
   const coins=myProfile.coins||0;
@@ -5623,7 +6033,10 @@ function renderCases(){
   CASES.forEach(c=>{
     const card=document.createElement('div');
     card.className='case-card case-'+c.id;
-    card.innerHTML='<div class="case-icon">'+c.icon+'</div><div class="case-name">'+escapeHtml(c.name)+'</div><div class="case-pool">'+escapeHtml(c.poolText)+'</div><button type="button" class="case-open-btn"'+(coins<c.price?' disabled':'')+'>Открыть за '+c.price+' 🪙</button>';
+    card.innerHTML='<div class="case-art">'+caseArtSvg(c.id)+'</div>'
+      +'<div class="case-name">'+escapeHtml(c.name)+'</div>'
+      +'<div class="case-pool">'+escapeHtml(c.poolText)+'</div>'
+      +'<button type="button" class="case-open-btn"'+(coins<c.price?' disabled':'')+'>Открыть за '+c.price+' <span aria-hidden="true">🪙</span></button>';
     const btn=card.querySelector('.case-open-btn');
     if(btn) btn.addEventListener('click',()=>openCase(c.id));
     g.appendChild(card);
@@ -5633,16 +6046,19 @@ function renderCases(){
     const h=myProfile.case_history||[];
     hist.innerHTML=h.length?h.slice().reverse().map(x=>{
       const b=bannerById(x.banner);
+      const m=caseRarityMeta(b?b.rarity:'');
       let when=''; try{ when=new Date(x.ts*1000).toLocaleString('ru-RU'); }catch(e){}
-      return '<div class="case-hist-row"><span style="color:'+(b?rarityColor(b.rarity):'#dbe7f5')+';font-weight:700">'+(x.duplicate?'Дубликат: ':'')+escapeHtml(b?b.name:x.banner)+'</span><small>'+escapeHtml(when)+'</small></div>';
+      const thumb=(b&&b.poster)?'<span class="case-hist-thumb" style="background-image:url(\''+b.poster+'\')"></span>':'<span class="case-hist-thumb" style="background:'+(b?b.css:'#22332c')+'"></span>';
+      return '<div class="case-hist-row rarity-'+m.key+'">'+thumb+'<span class="case-hist-main"><span class="case-hist-name">'+(x.duplicate?'Дубликат: ':'')+escapeHtml(b?b.name:x.banner)+'</span></span><small>'+escapeHtml(when)+'</small></div>';
     }).join(''):'<div class="prof-empty">Кейсы ещё не открывались</div>';
   }
   try{ renderProfBanners(); }catch(e){}
   try{ renderProfInventory(currentProfCat); }catch(e){}
 }
-function spawnConfetti(n,legend){
-  const box=$('caseConfetti'); if(!box) return;
-  const colors=['#2ee6c8','#facc15','#ec4899','#60a5fa','#a78bfa','#ffffff'];
+
+function spawnConfetti(n,legend,boxId){
+  const box=$(boxId||'caseConfetti'); if(!box) return;
+  const colors=['#f6cd7d','#ffe7b0','#59e1bd','#b47cff','#5aa9ff','#ff8fb1','#ffffff'];
   for(let i=0;i<n;i++){
     const s=document.createElement('i');
     const ang=Math.random()*Math.PI*2;
@@ -5658,109 +6074,172 @@ function spawnConfetti(n,legend){
     setTimeout(()=>s.remove(),2800);
   }
 }
-function celebratePrize(b){
-  const modal=$('caseOpenModal'); if(!modal||!b) return;
-  const RAY_COLORS={'Обычная':'rgba(159,216,203,.20)','Редкая':'rgba(96,165,250,.22)','Эпическая':'rgba(192,132,252,.22)','Легендарная':'rgba(250,204,21,.22)'};
-  modal.style.setProperty('--case-ray',RAY_COLORS[b.rarity]||RAY_COLORS['Легендарная']);
-  const rare=(b.rarity==='Редкая'||b.rarity==='Эпическая'||b.rarity==='Легендарная');
-  const legend=b.rarity==='Легендарная';
-  const prev=document.querySelector('#casePrizeBody .case-prize-prev');
-  if(prev&&rare){ prev.classList.add('pop'); if(legend) prev.classList.add('legendary'); }
-  if(!rare) return;
-  modal.classList.add('rare-reveal');
-  if(legend){
-    modal.classList.add('legendary-reveal');
-    const title=$('caseOpenTitle'); if(title) title.classList.add('case-title-legendary');
-    const fl=$('caseFlash'); if(fl){ fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); }
+
+function spawnCaseSparks(n,color){
+  const box=$('caseSparks'); if(!box) return;
+  for(let i=0;i<n;i++){
+    const s=document.createElement('i');
+    const ang=Math.random()*Math.PI*2;
+    const dist=30+Math.random()*95;
+    s.style.setProperty('--sx',Math.round(Math.cos(ang)*dist)+'px');
+    s.style.setProperty('--sy',Math.round(Math.sin(ang)*dist)+'px');
+    s.style.setProperty('--sd',(0.5+Math.random()*0.7).toFixed(2)+'s');
+    s.style.background=Math.random()<.55?color:'#ffe9b0';
+    s.style.left='50%'; s.style.top='50%';
+    s.style.width=s.style.height=(3+Math.random()*4).toFixed(1)+'px';
+    box.appendChild(s);
+    requestAnimationFrame(()=>s.classList.add('go'));
+    setTimeout(()=>s.remove(),1400);
   }
-  spawnConfetti(legend?70:36,legend);
-  if(legend) setTimeout(()=>{ if(modal.classList.contains('show')) spawnConfetti(50,true); },650);
 }
-async function openCase(id){
-  const c=CASES.find(x=>x.id===id); if(!c||caseOpening) return; caseOpening=true;
-  const modal=$('caseOpenModal'), icon=$('caseOpenIcon'), title=$('caseOpenTitle'), body=$('casePrizeBody'), closeBtn=$('caseOpenClose');
-  icon.textContent=c.icon; icon.classList.remove('shake'); icon.style.display='none';
-  modal.classList.remove('rare-reveal','legendary-reveal');
-  modal.style.removeProperty('--case-ray');
-  title.classList.remove('case-title-legendary');
-  const _cf0=$('caseConfetti'); if(_cf0) _cf0.innerHTML='';
-  title.textContent='Открываем '+c.name.toLowerCase()+'…';
-  body.innerHTML='';
-  closeBtn.style.display='none';
-  modal.classList.add('show');
-  setCaseMsg('',true);
-  const reelWrap=document.createElement('div');
-  reelWrap.className='case-reel-wrap';
-  reelWrap.innerHTML='<div class="case-reel-marker"></div><div class="case-reel"></div>';
-  body.appendChild(reelWrap);
-  const reel=reelWrap.querySelector('.case-reel');
-  const pool=(c.pool||[]).map(bannerById).filter(Boolean);
-  const REEL_N=44, PRIZE_IDX=36;
-  for(let i=0;i<REEL_N;i++){
-    const b=pool[Math.floor(Math.random()*pool.length)]||BANNERS[0];
+
+/* Рулетка: реальный приз приходит с сервера ДО прокрутки и вставляется в ленту,
+   поэтому остановка маркера всегда совпадает с фактически полученным предметом. */
+const CASE_REEL_N=52, CASE_WIN_IDX=44;
+function caseThumbHtml(b){
+  if(!b) return '<div class="case-grad" style="background:#101c18"></div>';
+  if(b.poster) return '<img src="'+b.poster+'" alt="" loading="lazy">';
+  return '<div class="case-grad" style="background:'+b.css+'"></div>';
+}
+function buildCaseReel(c,winB){
+  const reel=$('caseReel'); if(!reel) return null;
+  reel.innerHTML='';
+  const pool=casePoolBanners(c);
+  for(let i=0;i<CASE_REEL_N;i++){
+    const b=(i===CASE_WIN_IDX)?winB:(pool[Math.floor(Math.random()*pool.length)]||winB);
+    const m=caseRarityMeta(b.rarity);
     const it=document.createElement('div');
-    it.className='case-reel-item';
-    it.style.borderBottomColor=rarityColor(b.rarity);
-    it.innerHTML=(b.video?'<img src="'+b.poster+'" alt="">':'<div class="case-reel-grad" style="background:'+b.css+'"></div>')+'<div class="case-reel-name">'+escapeHtml(b.name)+'</div>';
+    it.className='case-reel-card rarity-'+m.key+(i===CASE_WIN_IDX?' is-prize':'');
+    it.innerHTML='<div class="case-reel-art">'+caseThumbHtml(b)+'</div><div class="case-reel-name">'+escapeHtml(b.name)+'</div>';
     reel.appendChild(it);
   }
-  const apiPromise=apiPost('/api/profile',{key:profileKey(),action:'case_open',caseId:id}).catch(()=>null);
-  let spinDone=null;
-  try{
-    await sleep(60);
-    const wrapW=reelWrap.clientWidth||320;
-    const _c0=reel.children[0], _c1=reel.children[1], _slot=reel.children[PRIZE_IDX];
-    const cardW=(_c0&&_c1)?(_c1.offsetLeft-_c0.offsetLeft):104;
-    const targetCenter=(_slot?_slot.offsetLeft:PRIZE_IDX*cardW)+((_slot?_slot.offsetWidth:96)/2);
-    const jitter=Math.floor((Math.random()*28)-14);
-    const finalX=wrapW/2-targetCenter+jitter;
-    reel.style.transition='none';
-    reel.style.transform='translateX(0)';
+  return reel.children[CASE_WIN_IDX];
+}
+function caseSpin(winEl,duration){
+  return new Promise(resolve=>{
+    const reel=$('caseReel'), roulette=$('caseRoulette'), speed=$('caseSpeedlines');
+    if(!reel||!winEl||!roulette){ resolve(); return; }
+    reel.style.transition='none'; reel.style.transform='translate3d(0,0,0)'; reel.style.filter='';
     void reel.offsetWidth;
-    reel.style.transition='transform 5.6s cubic-bezier(.12,.8,.08,1)';
-    reel.style.transform='translateX('+finalX+'px)';
-    spinDone=sleep(5750);
-    const r=await apiPromise;
-    if(!r||!r.ok){ reel.style.transition='none'; reel.style.transform='translateX(0)'; throw {caseError:true,r:r}; }
-    { const _pr=r.case_prize||{}; const _pb=_pr.banner?bannerById(_pr.banner):null; const _pslot=reel.children[PRIZE_IDX];
-      if(_pslot&&_pb){ _pslot.innerHTML=(_pb.video?'<img src="'+_pb.poster+'" alt="">':'<div class="case-reel-grad" style="background:'+_pb.css+'"></div>')+'<div class="case-reel-name">'+escapeHtml(_pb.name)+'</div>'; _pslot.style.borderBottomColor=rarityColor(_pb.rarity); } }
-    await spinDone;
-    icon.style.display='';
-    if(r&&r.ok){
-      applyProfileResp(r); renderCases();
-      const pr=r.case_prize||{}; const b=pr.banner?bannerById(pr.banner):null;
-      if(b){
-        const prev=b.video?'<div class="case-prize-prev"><video src="'+b.video+'" poster="'+(b.poster||'')+'" autoplay muted loop playsinline></video></div>':'<div class="case-prize-prev" style="background:'+b.css+'"></div>';
-        const sub=pr.duplicate?('Дубликат превратился в <b>+'+pr.refund+' 🪙</b>'):('Новый баннер добавлен в инвентарь — выбрать можно в «Профиль → Баннер» или в окне «Показать больше» ниже по вкладке Инвентарь');
-        const slot=reel.children[PRIZE_IDX];
-        if(slot){ slot.innerHTML=(b.video?'<img src="'+b.poster+'" alt="">':'<div class="case-reel-grad" style="background:'+b.css+'"></div>')+'<div class="case-reel-name">'+escapeHtml(b.name)+'</div>'; slot.style.borderBottomColor=rarityColor(b.rarity); slot.classList.add('win'); }
-        const _det=document.createElement('div');
-        _det.innerHTML=prev+'<div style="font-weight:800;font-size:18px">'+escapeHtml(b.name)+'</div><div style="color:'+rarityColor(b.rarity)+';font-weight:700;font-size:13px;margin:3px 0 6px">'+escapeHtml(b.rarity)+'</div><div style="color:#a9b8cf;font-size:13.5px;line-height:1.5">'+sub+'</div>';
-        body.appendChild(_det);
-        celebratePrize(b);
-        title.textContent=pr.duplicate?'Дубликат!':'Новый баннер!';
-      } else {
-        title.textContent='Готово';
-        const _det2=document.createElement('div');
-        _det2.innerHTML='<div style="color:#a9b8cf;font-size:14px;line-height:1.5">Приз начислен: <b style="color:#fde68a">+'+(pr.refund||0)+' 🪙</b></div>';
-        body.appendChild(_det2);
+    const vw=roulette.clientWidth;
+    const rr=reel.getBoundingClientRect();
+    const wr=winEl.getBoundingClientRect();
+    const cardCenter=(wr.left-rr.left)+wr.width/2;
+    const target=vw/2-cardCenter;
+    const D=duration||5400;
+    const t0=performance.now();
+    roulette.classList.add('spinning');
+    function frame(now){
+      const t=Math.min(1,(now-t0)/D);
+      const e=1-Math.pow(1-t,3.1);
+      reel.style.transform='translate3d('+(target*e).toFixed(2)+'px,0,0)';
+      const blur=Math.max(0,6.5*Math.pow(1-t,2.4));
+      reel.style.filter=blur>.3?'blur('+blur.toFixed(2)+'px)':'';
+      if(speed) speed.style.opacity=(Math.pow(1-t,2.2)*.9).toFixed(2);
+      if(t<1) requestAnimationFrame(frame);
+      else{
+        reel.style.transform='translate3d('+target.toFixed(2)+'px,0,0)';
+        reel.style.filter='';
+        if(speed) speed.style.opacity='0';
+        roulette.classList.remove('spinning');
+        roulette.classList.add('hit');
+        resolve();
       }
-      closeBtn.style.display='block';
-      haptic('medium');
-    } else {
-      modal.classList.remove('show');
-      setCaseMsg(r&&r.error==='insufficient_coins'?'Не хватает монет. Играйте партии: +25 за игру и +75 за победу.':('Ошибка: '+((r&&r.error)||'нет соединения')),false);
-      haptic('medium');
     }
+    requestAnimationFrame(frame);
+  });
+}
+
+function caseBigArt(b){
+  if(!b) return '';
+  if(b.video) return '<video src="'+b.video+'" poster="'+(b.poster||'')+'" autoplay muted loop playsinline></video>';
+  if(b.poster) return '<img src="'+b.poster+'" alt="">';
+  return '<div class="case-result-grad" style="background:'+b.css+'"></div>';
+}
+function closeCaseResult(){ const m=$('caseResultModal'); if(m) m.classList.remove('show'); }
+function showCaseResult(r,c){
+  const modal=$('caseResultModal'), box=$('caseResultBox'); if(!modal||!box) return;
+  const pr=r.case_prize||{};
+  const b=pr.banner?bannerById(pr.banner):null;
+  const m=caseRarityMeta(b?b.rarity:'');
+  box.style.setProperty('--res-color',m.color);
+  box.style.setProperty('--res-glow',m.glow);
+  box.style.setProperty('--res-line',m.glow);
+  $('caseResultArt').innerHTML=caseBigArt(b);
+  $('caseResultName').textContent=b?b.name:'Приз';
+  $('caseResultRarity').textContent=b?b.rarity:'';
+  const sub=$('caseResultSub');
+  if(pr.duplicate) sub.innerHTML='Дубликат превратился в <b>+'+fmtEarn(pr.refund||0)+' 🪙</b>';
+  else if(b) sub.textContent='Предмет добавлен в инвентарь навсегда';
+  else sub.innerHTML='Приз начислен: <b>+'+fmtEarn(pr.refund||0)+' 🪙</b>';
+  const again=$('caseResultAgain');
+  again.disabled=!c||((myProfile.coins||0)<c.price);
+  modal.classList.add('show');
+  spawnConfetti(m.key==='legendary'?46:26,m.key==='legendary','caseResultConfetti');
+  haptic('medium');
+}
+
+async function openCase(id){
+  const c=CASES.find(x=>x.id===id);
+  if(!c||caseOpening) return;
+  const coins=myProfile.coins||0;
+  if(coins<c.price){ setCaseMsg('Не хватает монет. Играйте партии: +25 за игру и +75 за победу.',false); haptic('medium'); return; }
+  caseOpening=true; caseLastId=id;
+  const modal=$('caseOpenModal');
+  const title=$('caseOpenTitle'), sub=$('caseOpenSub'), status=$('caseOpenStatusText'), reel=$('caseReel');
+  modal.classList.remove('reveal-common','reveal-rare','reveal-epic','reveal-legendary');
+  modal.style.removeProperty('--case-ray');
+  const _cf=$('caseConfetti'); if(_cf) _cf.innerHTML='';
+  const _sp=$('caseSparks'); if(_sp) _sp.innerHTML='';
+  const _ro=$('caseRoulette'); if(_ro) _ro.classList.remove('hit');
+  title.textContent='Открываем '+c.name.toLowerCase()+'…';
+  sub.textContent='Барабан удачи уже крутится';
+  if(status) status.textContent='Тянем приз…';
+  if(reel){
+    reel.innerHTML='';
+    reel.style.transform='translate3d(0,0,0)'; reel.style.filter='';
+    for(let i=0;i<10;i++){ const sk=document.createElement('div'); sk.className='case-reel-card case-reel-skeleton'; reel.appendChild(sk); }
+  }
+  modal.classList.add('show');
+  haptic('light');
+  setCaseMsg('',true);
+  try{
+    const r=await apiPost('/api/profile',{key:profileKey(),action:'case_open',caseId:id});
+    if(!r||!r.ok) throw {caseError:true,r:r};
+    const pr=r.case_prize||{};
+    const winB=pr.banner?bannerById(pr.banner):null;
+    if(!winB) throw {caseError:true,r:r};
+    const m=caseRarityMeta(winB.rarity);
+    modal.style.setProperty('--case-ray',m.glow);
+    const winEl=buildCaseReel(c,winB);
+    await sleep(80);
+    await caseSpin(winEl,5400);
+    if(winEl) winEl.classList.add('win');
+    modal.classList.add('reveal-'+m.key);
+    title.textContent='Выпало: '+winB.name;
+    sub.textContent=winB.rarity+' предмет';
+    if(status) status.textContent='Открываем результат…';
+    spawnCaseSparks(m.key==='legendary'?38:22,m.color);
+    spawnConfetti(m.key==='legendary'?46:24,m.key==='legendary','caseConfetti');
+    const fl=$('caseFlash'); if(fl){ fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); }
+    haptic('medium');
+    await sleep(1000);
+    modal.classList.remove('show');
+    try{ applyProfileResp(r); }catch(_e){}
+    try{ renderCases(); }catch(_e){}
+    showCaseResult(r,c);
   }catch(e){
-    icon.classList.remove('shake'); icon.style.display='';
     modal.classList.remove('show');
     if(e&&e.caseError){ const _er=e.r||{}; setCaseMsg(_er.error==='insufficient_coins'?'Не хватает монет. Играйте партии: +25 за игру и +75 за победу.':('Ошибка: '+(_er.error||'нет соединения')),false); }
     else setCaseMsg('Нет соединения с сервером',false);
+  }finally{
+    caseOpening=false;
   }
-  caseOpening=false;
 }
-$('caseOpenClose').addEventListener('click',()=>$('caseOpenModal').classList.remove('show'));
+$('caseResultX').addEventListener('click',closeCaseResult);
+$('caseResultModal').addEventListener('click',e=>{ if(e.target.id==='caseResultModal') closeCaseResult(); });
+$('caseResultInv').addEventListener('click',()=>{ closeCaseResult(); try{ switchProfTab('inventory'); }catch(e){} });
+$('caseResultAgain').addEventListener('click',()=>{ const id=caseLastId; closeCaseResult(); if(id) setTimeout(()=>openCase(id),180); });
 
 function switchProfTab(name){
   document.querySelectorAll('.prof-flash').forEach(el=>el.classList.remove('prof-flash'));
