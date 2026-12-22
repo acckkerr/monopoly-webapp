@@ -2836,6 +2836,52 @@
   .md-row span{ flex:1; }
   .md-row small{ color:#8fa79b; }
   .md-win{ color:#59e1bd; }
+
+  /* ---------- Публичная статистика / приватность / сравнение ---------- */
+  .other-stats-body{ position:relative; }
+  .of-cards{ display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+  .of-card{ background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.05); border-radius:10px; padding:7px 6px; text-align:center; }
+  .of-card b{ display:block; font-size:14px; color:#ffe7b0; }
+  .of-card span{ display:block; font-size:8.5px; color:#8fa79b; margin-top:1px; }
+  .of-modes{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:9px; }
+  .of-mode{ border-radius:12px; border:1px solid rgba(255,255,255,.07); background:rgba(0,0,0,.18); padding:9px; }
+  .of-mode-head{ display:flex; align-items:center; gap:6px; font-size:11px; color:#f4ecd8; }
+  .of-mode-head svg{ color:#f6cd7d; }
+  .of-wr{ margin-left:auto; font-size:9.5px; font-weight:900; color:#f6cd7d; }
+  .of-mode-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:4px; margin-top:6px; }
+  .of-mode-grid span{ font-size:8px; color:#8fa79b; display:flex; flex-direction:column; }
+  .of-mode-grid b{ font-size:11px; color:#ffe7b0; }
+  .of-chart{ margin-top:9px; height:90px; border-radius:12px; border:1px solid rgba(246,205,125,.12); background:rgba(0,0,0,.2); padding:6px 8px; }
+  .of-ranks{ display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
+  .of-rank{ font-size:9px; color:#8fa79b; border:1px solid rgba(255,255,255,.08); border-radius:99px; padding:3px 8px; display:inline-flex; gap:5px; align-items:center; }
+  .of-rank b{ color:#f6cd7d; font-size:10px; }
+  .of-sub{ font-size:12px; color:#f2e2bd; margin:14px 0 7px; }
+  .of-lock{ display:flex; align-items:center; gap:8px; padding:12px; border-radius:12px; border:1px dashed rgba(246,205,125,.25); color:#8fa79b; font-size:11.5px; background:rgba(0,0,0,.18); }
+  .of-lock.small{ padding:8px 10px; font-size:10.5px; margin-top:6px; }
+  .of-achs{ display:flex; flex-wrap:wrap; gap:5px; }
+  .of-ach{ font-family:inherit; cursor:pointer; display:inline-flex; align-items:center; gap:5px; font-size:9.5px; color:#ffe7b0; background:rgba(246,205,125,.08); border:1px solid rgba(246,205,125,.3); border-radius:99px; padding:4px 9px; }
+  .of-ach svg{ color:#f6cd7d; }
+  .of-hist-filters{ margin-bottom:6px; }
+  .of-history{ display:flex; flex-direction:column; gap:5px; }
+  .of-match{ display:flex; align-items:center; gap:8px; border-radius:10px; padding:6px 8px; background:rgba(0,0,0,.2); border:1px solid rgba(255,255,255,.05); }
+  .of-match-main{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  .of-match-main b{ font-size:11px; }
+  .of-match-main small{ font-size:9px; color:#8fa79b; }
+  .of-match-side{ font-size:9.5px; color:#8fa79b; }
+  .priv-grid{ display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
+  .priv-grid label{ display:flex; flex-direction:column; gap:4px; font-size:10px; color:#8fa79b; font-weight:700; }
+  .priv-sel{ background:rgba(0,0,0,.25); border:1px solid rgba(246,205,125,.22); color:#e8f1ea; border-radius:9px; padding:7px 8px; font-family:inherit; font-size:11px; }
+  .priv-sel option{ background:#0a211c; }
+  .cmp-head{ display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:900; margin-bottom:10px; }
+  .cmp-me{ color:#59e1bd; } .cmp-foe{ color:#f6cd7d; } .cmp-vs{ color:#8fa79b; font-size:10px; }
+  .cmp-row{ display:grid; grid-template-columns:1fr 92px 1fr; align-items:center; gap:7px; padding:5px 0; border-top:1px solid rgba(255,255,255,.05); }
+  .cmp-lab{ text-align:center; font-size:9px; color:#8fa79b; text-transform:uppercase; letter-spacing:.4px; }
+  .cmp-side{ display:flex; flex-direction:column; gap:3px; font-size:11px; color:#e8f1ea; }
+  .cmp-side span{ font-weight:900; }
+  .cmp-side i{ height:4px; border-radius:99px; background:linear-gradient(90deg,#59e1bd,#2bb3a3); display:block; }
+  .cmp-side.right{ align-items:flex-end; }
+  .cmp-side.right i{ background:linear-gradient(270deg,#f6cd7d,#cf9743); }
+  @media (max-width:520px){ .of-modes{ grid-template-columns:1fr; } .priv-grid{ grid-template-columns:1fr; } }
   @media (max-width:720px){
     .stats-cards{ grid-template-columns:repeat(3,minmax(0,1fr)); }
     .stats-modes{ grid-template-columns:1fr; }
@@ -3092,6 +3138,20 @@
         <div class="prof-ava-note">Выбранный кубик применяется сразу и сохраняется в профиле.</div>
       </div>
 
+      <div class="prof-section">
+        <div class="prof-sec-head">
+          <h3><span class="prof-sec-ico teal"><span class="uico-slot" data-ico="lock"></span></span>Приватность статистики</h3>
+        </div>
+        <div class="priv-grid">
+          <label>Основная статистика<select class="priv-sel" data-priv="stats"><option value="everyone">Все игроки</option><option value="friends">Только друзья</option><option value="nobody">Никто</option></select></label>
+          <label>История матчей<select class="priv-sel" data-priv="history"><option value="everyone">Все игроки</option><option value="friends">Только друзья</option><option value="nobody">Никто</option></select></label>
+          <label>Достижения<select class="priv-sel" data-priv="achievements"><option value="everyone">Все игроки</option><option value="friends">Только друзья</option><option value="nobody">Никто</option></select></label>
+          <label>Графики активности<select class="priv-sel" data-priv="charts"><option value="everyone">Все игроки</option><option value="friends">Только друзья</option><option value="nobody">Никто</option></select></label>
+          <label>Сравнение статистики<select class="priv-sel" data-priv="compare"><option value="everyone">Все игроки</option><option value="friends">Только друзья</option><option value="nobody">Никто</option></select></label>
+        </div>
+        <div class="prof-ava-note">Настройки сохраняются сразу; доступ проверяется на сервере.</div>
+      </div>
+
       
     </section>
 
@@ -3318,20 +3378,17 @@
         </div>
       </div>
       <div class="prof-sec-head" style="margin-top:18px"><h3>Статистика</h3></div>
-      <div class="prof-stat-grid">
-        <div class="prof-stat-card"><span class="prof-stat-ico" style="font-size:26px;line-height:1">🏁</span><b class="prof-stat-val" id="othPlayed">0</b><span class="prof-stat-label">Игр сыграно</span></div>
-        <div class="prof-stat-card"><span class="prof-stat-ico" style="font-size:26px;line-height:1">🏆</span><b class="prof-stat-val" id="othWins">0</b><span class="prof-stat-label">Побед</span></div>
-        <div class="prof-stat-card"><span class="prof-stat-ico" style="font-size:26px;line-height:1">💸</span><b class="prof-stat-val" id="othLosses">0</b><span class="prof-stat-label">Поражений</span></div>
-        <div class="prof-stat-card"><span class="prof-stat-ico" style="font-size:26px;line-height:1">📈</span><b class="prof-stat-val" id="othWinrate">—</b><span class="prof-stat-label">Процент побед</span></div>
-        <div class="prof-stat-card"><span class="prof-stat-ico" style="font-size:26px;line-height:1">💰</span><b class="prof-stat-val" id="othEarnings">0</b><span class="prof-stat-label">Общий заработок</span></div>
-        <div class="prof-stat-card"><span class="prof-stat-ico" style="font-size:26px;line-height:1">☠️</span><b class="prof-stat-val" id="othBankrupts">0</b><span class="prof-stat-label">Банкротств</span></div>
-        <div class="prof-stat-card"><span class="prof-stat-ico" style="font-size:26px;line-height:1">🤝</span><b class="prof-stat-val" id="othDeals">0</b><span class="prof-stat-label">Заключено сделок</span></div>
-        <div class="prof-stat-card"><span class="prof-stat-ico" style="font-size:26px;line-height:1">🛒</span><b class="prof-stat-val" id="othPurchases">0</b><span class="prof-stat-label">Куплено объектов</span></div>
-        <div class="prof-stat-card"><span class="prof-stat-ico" style="font-size:26px;line-height:1">⏱️</span><b class="prof-stat-val small" id="othAvgDur">—</b><span class="prof-stat-label">Средняя продолжительность игры</span></div>
-        <div class="prof-stat-card prof-stat-wide"><span class="prof-stat-ico" style="font-size:26px;line-height:1">🏦</span><b class="prof-stat-val small" id="othBestProp">—</b><span class="prof-stat-label">Самая дорогая собственность</span></div>
-      </div>
+      <div id="otherStatsBody" class="other-stats-body"><div class="prof-empty">Загрузка…</div></div>
       <button class="prof-close" id="otherProfileClose" type="button">Закрыть</button>
     </div>
+  </div>
+</div>
+
+<div class="modal-ov" id="compareModal" style="z-index:160">
+  <div class="modal-box glass" style="width:min(540px,94vw);max-height:calc(100dvh - 32px);overflow-y:auto">
+    <h2 style="margin-top:0">Сравнение статистики</h2>
+    <div id="compareBody"></div>
+    <div style="text-align:center;margin-top:10px"><button class="ghost-link" id="compareClose" type="button">Закрыть</button></div>
   </div>
 </div>
 
@@ -3558,7 +3615,7 @@ function savePhotoChoice(on){
   }catch(e){}
 }
 /* ================= Профиль: имя, привязанное к Telegram, и статистика игр ================= */
-let myProfile={uid:0,name:'',played:0,wins:0,banner:'none',dice:'dice-01-classic',achievements:{},banner_all:false,sync_code:'',coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
+let myProfile={uid:0,privacy:{},name:'',played:0,wins:0,banner:'none',dice:'dice-01-classic',achievements:{},banner_all:false,sync_code:'',coins:0,case_grants:[],cases_opened:0,case_history:[],earnings:0,bankruptcies:0,deals:0,purchases:0,finished:0,total_duration:0,best_property:'',best_price:0,matches:[],played_games:[],win_games:[],bankrupt_games:[],deal_games:[],buy_games:[],friends:[],friend_in:[],friend_out:[],invites_in:[],invites_out:[],notices:[],friend_profiles:{}};
 function profileKey(){
   try{ const lk=localStorage.getItem('mono_linked_key')||''; if(/^tg:\d+$/.test(lk)||/^anon:[A-Za-z0-9_-]+$/.test(lk)) return lk; }catch(e){}
   try{ const u=tgUserObj(); if(u&&u.id) return 'tg:'+u.id; }catch(e){}
@@ -3568,7 +3625,7 @@ function applyProfileResp(r){
   if(!r||!r.ok) return;
   const _prevDice=myProfile.dice||'';
   const _prevAch=myProfile.achievements||{};
-  myProfile={uid:r.uid||myProfile.uid||0,name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',dice:r.dice||myProfile.dice||'dice-01-classic',achievements:Object.assign({},_prevAch,(r.achievements&&typeof r.achievements==='object')?r.achievements:{}),banner_all:!!r.banner_all,sync_code:r.sync_code||'',coins:r.coins||0,case_grants:Array.isArray(r.case_grants)?r.case_grants:[],cases_opened:r.cases_opened||0,case_history:Array.isArray(r.case_history)?r.case_history:[],earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
+  myProfile={uid:r.uid||myProfile.uid||0,privacy:(r.privacy&&typeof r.privacy==='object')?r.privacy:(myProfile.privacy||{}),name:r.name||myProfile.name||'',played:r.played||0,wins:r.wins||0,banner:r.banner||myProfile.banner||'none',dice:r.dice||myProfile.dice||'dice-01-classic',achievements:Object.assign({},_prevAch,(r.achievements&&typeof r.achievements==='object')?r.achievements:{}),banner_all:!!r.banner_all,sync_code:r.sync_code||'',coins:r.coins||0,case_grants:Array.isArray(r.case_grants)?r.case_grants:[],cases_opened:r.cases_opened||0,case_history:Array.isArray(r.case_history)?r.case_history:[],earnings:r.earnings||0,bankruptcies:r.bankruptcies||0,
     deals:r.deals||0,purchases:r.purchases||0,finished:r.finished||0,total_duration:r.total_duration||0,
     best_property:r.best_property||'',best_price:r.best_price||0,
     matches:Array.isArray(r.matches)?r.matches:[],played_games:Array.isArray(r.played_games)?r.played_games:[],
@@ -6414,6 +6471,119 @@ async function loadStats(){
   loadStatsHistory(1);
   loadRankings();
 }
+/* ================= Публичная статистика другого игрока ================= */
+let otherStatsKey=null, otherHistPage=1, otherHistMode='';
+function ofChartHtml(daily){
+  const keys=[]; for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); keys.push(d.toLocaleDateString('sv-SE')); }
+  const vals=keys.map(k=>(daily||{})[k]||{games:0,wins:0});
+  const total=vals.reduce((a,v)=>a+(Number(v.games)||0),0);
+  if(!total) return '<div class="prof-empty" style="padding:18px 8px">Нет данных для графика</div>';
+  const max=Math.max(1,...vals.map(v=>Number(v.games)||0));
+  const W=320,H=90,bw=W/keys.length; let bars='';
+  vals.forEach((v,i)=>{
+    const g=Number(v.games)||0,w=Number(v.wins)||0;
+    const hg=(g/max)*H*.86, hw=(w/max)*H*.86;
+    const x=i*bw+bw*.18, ww=Math.max(1.5,bw*.64);
+    if(hg>0) bars+='<rect class="ch-games" x="'+x.toFixed(1)+'" y="'+(H-hg).toFixed(1)+'" width="'+ww.toFixed(1)+'" height="'+hg.toFixed(1)+'" rx="2"/>';
+    if(hw>0) bars+='<rect class="ch-wins" x="'+x.toFixed(1)+'" y="'+(H-hw).toFixed(1)+'" width="'+ww.toFixed(1)+'" height="'+hw.toFixed(1)+'" rx="2"/>';
+  });
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" class="stats-svg">'+bars+'</svg>';
+}
+async function loadOtherStats(k){
+  otherStatsKey=k;
+  const box=$('otherStatsBody'); if(!box) return;
+  box.innerHTML='<div class="prof-empty">Загрузка статистики…</div>';
+  let d=null;
+  try{ d=await apiPost('/api/public_stats',{key:profileKey(),target:k}); }catch(e){ d=null; }
+  if(!d||!d.ok){ box.innerHTML='<div class="prof-empty">Статистика недоступна.</div>'; return; }
+  const can=d.can||{}, s=d.stats;
+  let h='';
+  if(can.stats&&s){
+    const wr=s.games?Math.round(s.wins*100/s.games):0;
+    const cards=[['Матчей',s.games],['Побед',s.wins],['Поражений',s.losses],['Ничьих',s.draws],['% побед',wr+'%'],['Время',fmtHours(s.duration)],['Серия',s.streak],['Лучшая',s.best_streak],['Достижений',d.ach_count||0]];
+    h+='<div class="of-cards">'+cards.map(c=>'<div class="of-card"><b>'+escapeHtml(String(c[1]))+'</b><span>'+c[0]+'</span></div>').join('')+'</div>';
+    h+='<div class="of-modes">'+[['classic','Классический','dice'],['team','2 на 2','team']].map(m=>{
+      const ms=((d.modes||{})[m[0]])||{}; const g=Number(ms.games)||0,w=Number(ms.wins)||0;
+      return '<div class="of-mode"><div class="of-mode-head">'+uiIcon(m[2])+'<b>'+m[1]+'</b><span class="of-wr">'+(g?Math.round(w*100/g):0)+'%</span></div>'
+        +'<div class="of-mode-grid"><span><b>'+g+'</b>матчей</span><span><b>'+w+'</b>побед</span><span><b>'+(ms.losses||0)+'</b>поражений</span><span><b>'+(g?fmtDurSec(Math.round((ms.duration||0)/g)):'—')+'</b>ср. время</span>'
+        +(m[0]==='team'?'<span><b>'+Object.keys(ms.partners||{}).length+'</b>напарников</span>':'')+'</div></div>';
+    }).join('')+'</div>';
+    if(can.charts) h+='<div class="of-chart">'+ofChartHtml(d.daily)+'</div>';
+    if(d.rankings){ h+='<div class="of-ranks">'+[['wins','Победы'],['winrate','% побед'],['games','Матчи'],['streak','Серия'],['team_wins','2 на 2']].map(r=>{ const rr=d.rankings[r[0]]; return '<span class="of-rank"><b>'+(rr&&rr.me?'#'+rr.me.rank:'—')+'</b>'+r[1]+'</span>'; }).join('')+'</div>'; }
+    if(can.compare) h+='<button type="button" class="cbtn" id="otherCompareBtn" style="margin-top:10px">'+uiIcon('swap')+' Сравнить со мной</button>';
+  } else h+='<div class="of-lock">'+uiIcon('lock')+' Статистика скрыта владельцем профиля.</div>';
+  if(can.achievements){
+    const list=d.achievements||[];
+    h+='<h4 class="of-sub">Достижения</h4>'+(list.length?'<div class="of-achs">'+list.map(a=>'<button type="button" class="of-ach" data-ach="'+escapeHtml(a.id)+'">'+uiIcon('check')+' '+escapeHtml(a.name)+'</button>').join('')+'</div>':'<div class="prof-empty">Пока нет полученных достижений.</div>');
+  } else h+='<div class="of-lock small">'+uiIcon('lock')+' Достижения скрыты.</div>';
+  h+='<h4 class="of-sub">Последние матчи</h4>';
+  if(can.history){
+    h+='<div class="of-hist-filters"><select class="stats-select" id="otherHistMode"><option value="">Все режимы</option><option value="classic">Классический</option><option value="team">2 на 2</option></select></div><div id="otherHistory" class="of-history"></div><button class="cbtn grey" id="otherHistMore" style="display:none;margin-top:8px">Показать ещё</button>';
+  } else h+='<div class="of-lock small">'+uiIcon('lock')+' История матчей скрыта.</div>';
+  box.innerHTML=h;
+  if(can.history){
+    otherHistPage=1; otherHistMode='';
+    loadOtherHistory(k,1);
+    const hs=$('otherHistMode'); if(hs) hs.addEventListener('change',()=>{ otherHistMode=hs.value; loadOtherHistory(k,1); });
+    const hm=$('otherHistMore'); if(hm) hm.addEventListener('click',()=>{ otherHistPage++; loadOtherHistory(k,otherHistPage); });
+  }
+  const cb=$('otherCompareBtn'); if(cb) cb.addEventListener('click',()=>openCompare(k,d));
+}
+async function loadOtherHistory(k,page){
+  const box=$('otherHistory'); if(!box) return;
+  const pg=page||1;
+  try{
+    const r=await apiPost('/api/matches',{key:profileKey(),target:k,page:pg,size:6,mode:otherHistMode,sort:'desc'});
+    if(!r||!r.ok) return;
+    if(pg===1) box.innerHTML='';
+    if(pg===1&&!r.items.length){ box.innerHTML='<div class="prof-empty">Матчей нет.</div>'; return; }
+    box.insertAdjacentHTML('beforeend', r.items.map(m=>{
+      let when=''; try{ when=new Date((m.ended||0)*1000).toLocaleDateString('ru-RU'); }catch(e){}
+      const mate=(m.mode==='team'&&m.mate)?' · напарник':''; 
+      return '<div class="of-match"><span class="stat-match-res '+m.result+'">'+(m.result==='win'?'Победа':(m.result==='draw'?'Ничья':'Поражение'))+'</span>'
+        +'<span class="of-match-main"><b>'+(m.mode==='team'?'2 на 2':'Классический')+'</b><small>'+escapeHtml(when)+(m.duration?' · '+fmtDurSec(m.duration):'')+mate+'</small></span>'
+        +'<span class="of-match-side">'+(m.props||0)+' полей</span></div>';
+    }).join(''));
+    const more=$('otherHistMore'); if(more) more.style.display=(box.children.length<r.total)?'block':'none';
+  }catch(e){}
+}
+async function openCompare(k,d){
+  const body=$('compareBody'), modal=$('compareModal'); if(!body||!modal) return;
+  body.innerHTML='<div class="prof-empty">Загрузка…</div>'; modal.classList.add('show');
+  let mine=null; try{ mine=await apiPost('/api/stats',{key:profileKey()}); }catch(e){}
+  if(!mine||!mine.ok||!d||!d.stats){ body.innerHTML='<div class="prof-empty">Сравнение недоступно.</div>'; return; }
+  const a=mine.stats, b=d.stats;
+  const wr=s=>s.games?Math.round(s.wins*100/s.games):0;
+  const ac=((mine.modes||{}).classic)||{}, bc=((d.modes||{}).classic)||{}, am=((mine.modes||{}).team)||{}, bm=((d.modes||{}).team)||{};
+  const rows=[
+    ['Победы',a.wins,b.wins,Math.max(a.wins,b.wins,1)],
+    ['% побед',wr(a)+'%',wr(b)+'%',100],
+    ['Матчи',a.games,b.games,Math.max(a.games,b.games,1)],
+    ['Лучшая серия',a.best_streak,b.best_streak,Math.max(a.best_streak,b.best_streak,1)],
+    ['Время',fmtHours(a.duration),fmtHours(b.duration),Math.max(a.duration,b.duration,1)],
+    ['Победы 1 на 1',ac.wins||0,bc.wins||0,Math.max(ac.wins||0,bc.wins||0,1)],
+    ['Победы 2 на 2',am.wins||0,bm.wins||0,Math.max(am.wins||0,bm.wins||0,1)],
+    ['Достижения',Object.keys(mine.ach_unlocked||{}).length,d.ach_count||0,Math.max(Object.keys(mine.ach_unlocked||{}).length,d.ach_count||0,1)]
+  ];
+  body.innerHTML='<div class="cmp-head"><span class="cmp-me">Вы</span><span class="cmp-vs">vs</span><span class="cmp-foe">'+escapeHtml((d.target&&d.target.name)||friendDisplayId(k))+'</span></div>'
+    +rows.map(r=>{
+      const [lab,x,y,max]=r;
+      const px=typeof x==='number'?(x/max*100):0, py=typeof y==='number'?(y/max*100):0;
+      return '<div class="cmp-row"><div class="cmp-side"><span>'+escapeHtml(String(x))+'</span><i style="width:'+px.toFixed(1)+'%"></i></div><div class="cmp-lab">'+lab+'</div><div class="cmp-side right"><span>'+escapeHtml(String(y))+'</span><i style="width:'+py.toFixed(1)+'%"></i></div></div>';
+    }).join('');
+}
+function renderPrivacySelects(){
+  const p=myProfile.privacy||{};
+  document.querySelectorAll('.priv-sel').forEach(s=>{ const v=p[s.dataset.priv]; if(v) s.value=v; });
+}
+document.querySelectorAll('.priv-sel').forEach(sel=>sel.addEventListener('change',async()=>{
+  const pr={}; document.querySelectorAll('.priv-sel').forEach(s=>pr[s.dataset.priv]=s.value);
+  haptic('light');
+  try{ const r=await apiPost('/api/profile',{key:profileKey(),action:'privacy',privacy:pr}); if(r&&r.ok){ applyProfileResp(r); renderPrivacySelects(); } }catch(e){}
+}));
+{ const cc=$('compareClose'); if(cc) cc.addEventListener('click',()=>$('compareModal').classList.remove('show')); }
+{ const cm=$('compareModal'); if(cm) cm.addEventListener('click',e=>{ if(e.target.id==='compareModal') cm.classList.remove('show'); }); }
+
 function setProfAvatar(desc){
   if(!desc) return;
   ['profAva'].forEach(id=>{
@@ -6437,7 +6607,7 @@ function openProfile(){
   const _prs=$('profPresence'), _prt=$('profPresenceText');
   if(_prs&&_prt){ const _off=!navigator.onLine; _prs.classList.toggle('offline',_off); _prt.textContent=_off?'Не в сети':'В сети'; }
   switchProfTab('profile');
-  renderProfBanners(); renderAvatarGrid(); renderDiceGrid(); renderProfInventory(currentProfCat); updProfStats(); renderFriends();
+  renderProfBanners(); renderAvatarGrid(); renderDiceGrid(); renderProfInventory(currentProfCat); updProfStats(); renderFriends(); renderPrivacySelects();
   const pg=$('profilePage'); if(pg){ pg.classList.add('show'); pg.scrollTop=0; }
   try{ document.body.style.overflow='hidden'; }catch(e){}
   fetchMyProfile().then(p=>{
@@ -7362,16 +7532,7 @@ async function openOtherProfile(k){
     if(_av){ if(r.avatar&&r.avatar.kind==='emoji'&&r.avatar.emoji) _av.innerHTML=emojiSpan(r.avatar.emoji); else if(r.avatar) _av.innerHTML=avatarInnerHtml(r.avatar); else _av.innerHTML=emojiSpan('🦊'); }
     const _bg=$('otherBannerBg'); if(_bg){ try{ setBannerEl(_bg,p.banner||'none'); }catch(e){} }
     const pl=p.played||0, wn=p.wins||0;
-    $('othPlayed').textContent=pl; $('othWins').textContent=wn;
-    $('othLosses').textContent=Math.max(0,pl-wn);
-    $('othWinrate').textContent=pl?Math.round(wn/pl*100)+'%':'—';
-    $('othEarnings').textContent=fmtEarn(p.earnings||0);
-    $('othBankrupts').textContent=p.bankruptcies||0;
-    $('othDeals').textContent=p.deals||0;
-    $('othPurchases').textContent=p.purchases||0;
-    if(p.finished){ const _avg=p.total_duration/p.finished; $('othAvgDur').textContent=_avg<3600?(Math.round(_avg/60)+' мин'):(Math.round(_avg/360)/10+' ч'); }
-    else $('othAvgDur').textContent='—';
-    $('othBestProp').textContent=p.best_price?((p.best_property||'Объект')+' • '+fmt(p.best_price)):'—';
+    loadOtherStats(k);
     window._otherProfTimer=setInterval(async()=>{
       const mm=$('otherProfileModal'); if(!mm||!mm.classList.contains('show')){ clearInterval(window._otherProfTimer); window._otherProfTimer=null; return; }
       try{

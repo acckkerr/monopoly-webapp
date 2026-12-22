@@ -84,6 +84,64 @@ def banner_allowed_for(bid, uid):
     return bid not in EXCLUSIVE_BANNERS or u in EXCLUSIVE_BANNERS[bid]
 
 
+PRIVACY_FIELDS = ("stats", "history", "achievements", "charts", "compare")
+PRIVACY_LEVELS = ("everyone", "friends", "nobody")
+
+
+def default_privacy():
+    return {"stats": "everyone", "history": "everyone", "achievements": "everyone",
+            "charts": "everyone", "compare": "everyone"}
+
+
+def privacy_of(prof):
+    out = default_privacy()
+    p = prof.get("privacy") if isinstance(prof, dict) else None
+    if isinstance(p, dict):
+        for k in PRIVACY_FIELDS:
+            v = str(p.get(k) or "")
+            if v in PRIVACY_LEVELS:
+                out[k] = v
+    return out
+
+
+def can_view(viewer, target, prof, field):
+    if viewer and target and viewer == target:
+        return True
+    level = privacy_of(prof).get(field, "everyone")
+    if level == "nobody":
+        return False
+    if level == "friends":
+        try:
+            tp = profiles.get(target) or {}
+            return viewer in (tp.get("friends") or [])
+        except Exception:
+            return False
+    return True
+
+
+def public_stats_payload(viewer, target, tp):
+    can = {f: can_view(viewer, target, tp, f) for f in PRIVACY_FIELDS}
+    out = {"ok": True,
+           "target": {"uid": _num(tp.get("uid")), "name": str(tp.get("name") or "")[:24],
+                      "banner": tp.get("banner") or "none"},
+           "can": can}
+    st = ensure_stats(tp)
+    if can["stats"]:
+        out["stats"] = {k: st.get(k) for k in (
+            "games", "wins", "losses", "draws", "duration", "streak", "best_streak", "earned",
+            "props", "houses", "hotels", "trades", "player_trades", "jail", "jail_cards",
+            "rent_in", "rent_out", "taxes", "rewards", "visited", "best_prop", "best_prop_price",
+            "profit_prop", "profit_value")}
+        out["modes"] = st.get("modes")
+        out["ach_count"] = len(tp.get("stats_ach") or {})
+    if can["charts"] and can["stats"]:
+        out["daily"] = st.get("daily")
+    if can["achievements"]:
+        out["achievements"] = [a for a in stats_ach_progress(st) if a["done"]]
+        out["ach_unlocked"] = tp.get("stats_ach") or {}
+    return out
+
+
 def uid_of_key(pkey):
     try:
         p = profiles.get(sanitize_profile_key(pkey) or "")
@@ -1787,6 +1845,14 @@ class Handler(BaseHTTPRequestHandler):
                     if not banner_allowed_for(_nb, prof.get("uid")):
                         _nb = "none"
                     prof["banner"] = _nb
+                elif action == "privacy":
+                    _pr = data.get("privacy")
+                    if isinstance(_pr, dict):
+                        _curp = privacy_of(prof)
+                        for _f in PRIVACY_FIELDS:
+                            if str(_pr.get(_f) or "") in PRIVACY_LEVELS:
+                                _curp[_f] = _pr[_f]
+                        prof["privacy"] = _curp
                 elif action == "dice":
                     _nd = sanitize_dice(data.get("dice"))
                     _grants = prof.get("case_grants") or []
@@ -2044,25 +2110,40 @@ class Handler(BaseHTTPRequestHandler):
                     _tk = sanitize_profile_key(data.get("target") or data.get("targetKey"))
                     if not _tk:
                         return self.send_json({"error": "bad_target"}, 400)
-                    _tp = profiles.get(_tk) or {}
+                    _tp = profiles.get(_tk)
+                    if not isinstance(_tp, dict):
+                        return self.send_json({"error": "not_found"}, 404)
                     _tg = _tk[3:] if _tk.startswith("tg:") else ""
                     _av = binding_to_desc(avatars.get(_tg), _tg) if _tg and _tg in avatars else None
                     try:
                         _ls = int(_tp.get("last_seen") or 0)
                     except Exception:
                         _ls = 0
-                    return self.send_json({"ok": True, "target": _tk, "avatar": _av, "profile": {
-                        "uid": int(_tp.get("uid") or 0), "name": str(_tp.get("name") or "")[:24], "banner": _tp.get("banner") or "none",
-                        "achievements": _sanitize_achievements(_tp.get("achievements")), "ach_points": _ach_points(_tp.get("achievements")),
-                        "played": int(_tp.get("played") or 0), "wins": int(_tp.get("wins") or 0),
-                        "earnings": int(_tp.get("earnings") or 0), "bankruptcies": int(_tp.get("bankruptcies") or 0),
-                        "deals": int(_tp.get("deals") or 0), "purchases": int(_tp.get("purchases") or 0),
-                        "finished": int(_tp.get("finished") or 0), "total_duration": int(_tp.get("total_duration") or 0),
-                        "best_property": str(_tp.get("best_property") or "")[:40], "best_price": int(_tp.get("best_price") or 0),
-                        "matches": (_tp.get("matches") or [])[-10:],
-                        "played_games": _tp.get("played_games") or [], "win_games": _tp.get("win_games") or [],
-                        "bankrupt_games": _tp.get("bankrupt_games") or [], "deal_games": _tp.get("deal_games") or [], "buy_games": _tp.get("buy_games") or [],
-                                                "last_seen": _ls, "online": bool(_ls and int(time.time()) - _ls <= 100)}})
+                    _can = {f: can_view(key, _tk, _tp, f) for f in PRIVACY_FIELDS}
+                    _prof_out = {
+                        "uid": int(_tp.get("uid") or 0), "name": str(_tp.get("name") or "")[:24],
+                        "banner": _tp.get("banner") or "none", "can": _can,
+                        "last_seen": _ls, "online": bool(_ls and int(time.time()) - _ls <= 100),
+                    }
+                    if _can["achievements"]:
+                        _prof_out["achievements"] = _sanitize_achievements(_tp.get("achievements"))
+                        _prof_out["ach_points"] = _ach_points(_tp.get("achievements"))
+                    if _can["stats"]:
+                        _prof_out.update({
+                            "played": int(_tp.get("played") or 0), "wins": int(_tp.get("wins") or 0),
+                            "earnings": int(_tp.get("earnings") or 0), "bankruptcies": int(_tp.get("bankruptcies") or 0),
+                            "deals": int(_tp.get("deals") or 0), "purchases": int(_tp.get("purchases") or 0),
+                            "finished": int(_tp.get("finished") or 0), "total_duration": int(_tp.get("total_duration") or 0),
+                            "best_property": str(_tp.get("best_property") or "")[:40], "best_price": int(_tp.get("best_price") or 0),
+                        })
+                    if _can["history"]:
+                        _prof_out.update({
+                            "matches": (_tp.get("matches") or [])[-10:],
+                            "played_games": _tp.get("played_games") or [], "win_games": _tp.get("win_games") or [],
+                            "bankrupt_games": _tp.get("bankrupt_games") or [], "deal_games": _tp.get("deal_games") or [],
+                            "buy_games": _tp.get("buy_games") or [],
+                        })
+                    return self.send_json({"ok": True, "target": _tk, "avatar": _av, "profile": _prof_out})
                 elif action == "result":
                     gid = str(data.get("gameId") or "")[:64]
                     if gid:
@@ -2081,7 +2162,7 @@ class Handler(BaseHTTPRequestHandler):
                                 prof["coins"] = int(prof.get("coins") or 0) + 75
                 profiles[key] = prof
                 save_profiles()
-                return self.send_json({"ok": True, "uid": int(prof.get("uid") or 0), "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
+                return self.send_json({"ok": True, "uid": int(prof.get("uid") or 0), "privacy": privacy_of(prof), "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
                                        "banner": prof.get("banner") or "none", "avatar": profile_avatar_desc(key), "dice": sanitize_dice(prof.get("dice")), "achievements": prof.get("achievements") or {}, "ach_points": _ach_points(prof.get("achievements")), "ach_count": len(prof.get("achievements") or {}), "ach_new": _ach_new, "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "sync_code": prof.get("sync_code") or "", "linked_key": _linked_key, "session_token": (make_session_token(_linked_key) if _linked_key else ""), "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
                                        "deals": int(prof.get("deals") or 0), "purchases": int(prof.get("purchases") or 0),
                                        "finished": int(prof.get("finished") or 0), "total_duration": int(prof.get("total_duration") or 0),
@@ -2167,7 +2248,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": True, "dup": True})
             return self.send_json({"ok": True, "idx": idx})
 
-        if path in ("/api/stats", "/api/matches", "/api/rankings"):
+        if path in ("/api/stats", "/api/matches", "/api/rankings", "/api/public_stats"):
             key = sanitize_profile_key(data.get("key"))
             if not key:
                 return self.send_json({"error": "bad_key"}, 400)
@@ -2181,13 +2262,39 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send_json({"error": "not_found"}, 404)
                     ensure_stats(prof)
                     out = stats_summary(prof)
+                    out["privacy"] = privacy_of(prof)
                 return self.send_json({"ok": True, **out})
+            _target = sanitize_profile_key(data.get("target"))
             if path == "/api/matches":
-                out = matches_page(key, data.get("page", 1), data.get("size", 10), str(data.get("mode") or ""),
+                _view = key
+                if _target and _target != key:
+                    with profiles_lock:
+                        _tp2 = profiles.get(_target)
+                        _allowed = isinstance(_tp2, dict) and can_view(key, _target, _tp2, "history")
+                    if not _allowed:
+                        return self.send_json({"error": "forbidden"}, 403)
+                    _view = _target
+                out = matches_page(_view, data.get("page", 1), data.get("size", 10), str(data.get("mode") or ""),
                                    str(data.get("result") or ""), str(data.get("q") or ""), str(data.get("sort") or "desc"))
                 return self.send_json({"ok": True, **out})
+            if path == "/api/public_stats":
+                if not _target:
+                    return self.send_json({"error": "bad_target"}, 400)
+                with profiles_lock:
+                    _tp2 = profiles.get(_target)
+                    if not isinstance(_tp2, dict):
+                        return self.send_json({"error": "not_found"}, 404)
+                    out = public_stats_payload(key, _target, _tp2)
+                    _can_rank = can_view(key, _target, _tp2, "stats")
+                    if _can_rank:
+                        out["rankings"] = {m: rankings(_target, m, "") for m in ("wins", "winrate", "games", "streak", "team_wins")}
+                return self.send_json(out)
             with profiles_lock:
                 out = rankings(key, str(data.get("metric") or "wins"), str(data.get("mode") or ""))
+                if _target and _target != key:
+                    _tp2 = profiles.get(_target)
+                    if isinstance(_tp2, dict) and can_view(key, _target, _tp2, "stats"):
+                        out["target"] = rankings(_target, out["metric"], "" if out["mode"] == "all" else out["mode"])["me"]
             return self.send_json({"ok": True, **out})
 
         return self.send_json({"error": "not_found"}, 404)
