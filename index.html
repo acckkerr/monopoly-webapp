@@ -6369,7 +6369,14 @@ const BANNERS=[
   {id:'sunset',name:'Закат',rarity:'Эпическая',owned:false,css:'linear-gradient(135deg,#f59e0b,#ec4899 55%,#7c3aed)',desc:'Тёплый градиент заката. Пока недоступен.'},
   {id:'royal',name:'Королевский',rarity:'Легендарная',owned:false,css:'linear-gradient(135deg,#312e81,#7c3aed 50%,#b45309)',desc:'Фиолет и золото. Пока недоступен.'},
   {id:'ice',name:'Лёд',rarity:'Редкая',owned:false,css:'linear-gradient(135deg,#0ea5e9,#22d3ee 55%,#e0f2fe)',desc:'Холодный голубой градиент. Пока недоступен.'},
-  {id:'forest',name:'Лес',rarity:'Обычная',owned:false,css:'linear-gradient(135deg,#065f46,#10b981 55%,#022c22)',desc:'Глубокий изумрудный градиент. Пока недоступен.'}
+  {id:'forest',name:'Лес',rarity:'Обычная',owned:false,css:'linear-gradient(135deg,#065f46,#10b981 55%,#022c22)',desc:'Глубокий изумрудный градиент. Пока недоступен.'},
+  {id:'samurai',name:'Снежный клинок',rarity:'Эпическая',owned:false,css:'linear-gradient(135deg,#e8ecee,#5d6b70 45%,#1c2426)',video:'banners/banner-11.mp4',poster:'banners/banner-11.jpg',desc:'Дуэль самураев у заснеженного храма. Монохромная анимация.'},
+  {id:'whiteblade',name:'Белый клинок',rarity:'Эпическая',owned:false,css:'linear-gradient(135deg,#f5f5f5,#3b3f46 40%,#0b0b0e)',video:'banners/banner-12.mp4',poster:'banners/banner-12.jpg',desc:'Беловолосый боец с мечом в тени деревьев.'},
+  {id:'lilies',name:'Белые лилии',rarity:'Редкая',owned:false,css:'linear-gradient(135deg,#101010,#3a3a3a 55%,#e8e8e8)',video:'banners/banner-13.mp4',poster:'banners/banner-13.jpg',desc:'Паукообразные лилии, светящиеся на чёрном фоне.'},
+  {id:'dragon',name:'Грозовой дракон',rarity:'Легендарная',owned:false,css:'linear-gradient(135deg,#4b5563,#1f2937 45%,#0b1120)',video:'banners/banner-14.mp4',poster:'banners/banner-14.jpg',desc:'Тёмный дракон в грозовых облаках над мостом.'},
+  {id:'eyedark',name:'Взор из тьмы',rarity:'Редкая',owned:false,css:'linear-gradient(135deg,#000000,#3f3f46 60%,#9ca3af)',video:'banners/banner-15.mp4',poster:'banners/banner-15.jpg',desc:'Одинокий глаз, проступающий из темноты.'},
+  {id:'shadowduel',name:'Дуэль теней',rarity:'Эпическая',owned:false,css:'linear-gradient(135deg,#000000,#111111 50%,#e5e7eb)',video:'banners/banner-16.mp4',poster:'banners/banner-16.jpg',desc:'Два белых силуэта с мечами на чёрном фоне.'},
+  {id:'crimsonmoon',name:'Багровая луна',rarity:'Легендарная',owned:false,css:'linear-gradient(135deg,#7f1d1d,#3b0a0a 50%,#120404)',video:'banners/banner-17.mp4',poster:'banners/banner-17.jpg',desc:'Кровавая луна, маска и шахматная доска у готического особняка.'}
 ];
 const AVATAR_NAMES={'🦊':'Лиса','🐼':'Панда','🦉':'Сова','🐸':'Лягушка','🐱':'Кот','🐶':'Собака','🦁':'Лев','🐵':'Обезьянка'};
 let profDraft=null, currentProfCat='all', profBannerTouched=false;
@@ -6542,9 +6549,9 @@ function openItemDetail(item){
 }
 /* --- кейсы: монеты за игры, призы-баннеры навсегда, дубликаты в монеты --- */
 const CASES=[
-  {id:'bronze',name:'Бронзовый кейс',icon:'📦',price:50,pool:['snow','cats','sakura','sunset','ice','forest','dice-02-oak','dice-03-marble','dice-04-steel'],poolText:'Снежный путь · Коты в саду · Сакура · Закат · Лёд · Лес · Дубовый кубик · Мраморный кубик · Стальной кубик'},
-  {id:'silver',name:'Серебряный кейс',icon:'🎁',price:150,pool:['blackhole','maple','galaxy','neon','mask','dice-05-crystal','dice-06-imperial','dice-07-ruby'],poolText:'Чёрная дыра · Алый клён · Галактика · Розовый неон · Маска · Кристалльный кубик · Императорский кубик · Рубиновый кубик'},
-  {id:'gold',name:'Золотой кейс',icon:'👑',price:400,pool:['gaze','jelly','royal','dice-08-ice','dice-09-holographic','dice-10-artifact'],poolText:'Розовый взгляд · Медузы · Королевский · Ледяной кубик · Голографический кубик · Артефакт'}
+  {id:'bronze',name:'Бронзовый кейс',icon:'📦',price:50,pool:['snow','cats','sakura','sunset','ice','forest','dice-02-oak','dice-03-marble','dice-04-steel','lilies','eyedark'],poolText:'Снежный путь · Коты в саду · Сакура · Закат · Лёд · Лес · Дубовый кубик · Мраморный кубик · Стальной кубик · Белые лилии · Взор из тьмы'},
+  {id:'silver',name:'Серебряный кейс',icon:'🎁',price:150,pool:['blackhole','maple','galaxy','neon','mask','dice-05-crystal','dice-06-imperial','dice-07-ruby','samurai','whiteblade'],poolText:'Чёрная дыра · Алый клён · Галактика · Розовый неон · Маска · Кристалльный кубик · Императорский кубик · Рубиновый кубик · Снежный клинок · Белый клинок'},
+  {id:'gold',name:'Золотой кейс',icon:'👑',price:400,pool:['gaze','jelly','royal','dice-08-ice','dice-09-holographic','dice-10-artifact','dragon','shadowduel','crimsonmoon'],poolText:'Розовый взгляд · Медузы · Королевский · Ледяной кубик · Голографический кубик · Артефакт · Грозовой дракон · Дуэль теней · Багровая луна'}
 ];
 const CASE_RARITY={
   'Обычная':{key:'common',color:'#c7cfd8',glow:'rgba(199,207,216,.38)',label:'Обычный'},

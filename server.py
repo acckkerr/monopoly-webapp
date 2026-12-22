@@ -1377,11 +1377,14 @@ class Handler(BaseHTTPRequestHandler):
                 elif action == "case_open":
                     _cases = {
                         "bronze": (50, [("snow", 20), ("cats", 20), ("sakura", 18), ("sunset", 18), ("ice", 12), ("forest", 12),
-                                        ("dice-02-oak", 10), ("dice-03-marble", 8), ("dice-04-steel", 6)], 30),
+                                        ("dice-02-oak", 10), ("dice-03-marble", 8), ("dice-04-steel", 6),
+                                        ("lilies", 10), ("eyedark", 10)], 30),
                         "silver": (150, [("blackhole", 22), ("maple", 22), ("galaxy", 20), ("neon", 18), ("mask", 18),
-                                         ("dice-05-crystal", 10), ("dice-06-imperial", 8), ("dice-07-ruby", 6)], 75),
+                                         ("dice-05-crystal", 10), ("dice-06-imperial", 8), ("dice-07-ruby", 6),
+                                         ("samurai", 8), ("whiteblade", 6)], 75),
                         "gold": (400, [("gaze", 34), ("jelly", 34), ("royal", 32),
-                                       ("dice-08-ice", 8), ("dice-09-holographic", 6), ("dice-10-artifact", 4)], 200),
+                                       ("dice-08-ice", 8), ("dice-09-holographic", 6), ("dice-10-artifact", 4),
+                                       ("dragon", 5), ("shadowduel", 5), ("crimsonmoon", 4)], 200),
                     }
                     _cid = str(data.get("caseId") or "")
                     _spec = _cases.get(_cid)
