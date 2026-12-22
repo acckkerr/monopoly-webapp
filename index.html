@@ -6094,9 +6094,7 @@ function updateProfUsePhotoBtn(){
   let show=false;
   try{
     const u=tgUserObj();
-    const hasTg=!!tgInitData();
-    const hasStored=!!_serverAvatarDesc||loadPhotoChoice();
-    show=!!((hasTg||hasStored)&&((u&&u.id)||/^tg:\d+$/.test(profileKey()||'')));
+    show=!!((u&&u.id)||/^tg:\d+$/.test(profileKey()||''));
   }catch(e){}
   const b=document.getElementById('profUsePhoto'); if(b) b.style.display=show?'block':'none';
 }
