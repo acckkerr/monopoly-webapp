@@ -2862,7 +2862,6 @@
         <div class="prof-head-main">
           <div class="prof-name-row">
             <span class="prof-name" id="profNameText">Игрок</span>
-            <span class="prof-crown" id="profCrown"><svg viewBox="0 0 48 48"><path d="M9 35 5 14l11 8 8-13 8 13 11-8-4 21Z" fill="#fbbf24"/><rect x="9" y="37" width="30" height="5" rx="2" fill="#f59e0b"/><circle cx="5" cy="12" r="3" fill="#fde68a"/><circle cx="24" cy="7" r="3.2" fill="#fde68a"/><circle cx="43" cy="12" r="3" fill="#fde68a"/></svg></span>
             <button type="button" class="prof-name-edit" id="profNameEditBtn" title="Изменить имя" aria-label="Изменить имя"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
           </div>
           <div class="prof-name-edit-row" id="profNameEditRow" style="display:none">
@@ -5990,7 +5989,6 @@ function updProfStats(){
   if(bp){ bp.textContent=(myProfile.best_property&&myProfile.best_price)?myProfile.best_property:'—'; bp.title=(myProfile.best_price?fmtEarn(myProfile.best_price)+'k':''); }
   set('profBestPropSub',(myProfile.best_property&&myProfile.best_price)?('Самая дорогая собственность • '+fmtEarn(myProfile.best_price)+'k'):'Самая дорогая собственность');
   const bf=$('profBarFill'); if(bf) bf.style.width=(pl?Math.round(wn/pl*100):0)+'%';
-  const cr=$('profCrown'); if(cr) cr.classList.toggle('show',wn>0);
   const mc=myProfile.matches||[], hist=$('profMatchHistory');
   if(hist){
     if(!mc.length){ hist.innerHTML='<div class="prof-empty">История пуста — завершите первую партию.</div>'; }
