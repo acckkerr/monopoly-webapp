@@ -3215,8 +3215,6 @@
           <div class="stats-chart-head"><span>Активность</span><span class="stats-legend"><i class="lg-games"></i>матчи <i class="lg-wins"></i>победы</span></div>
           <div class="stats-chart" id="statsChart"></div>
         </div>
-        <h4 class="prof-subhead">По режимам</h4>
-        <div class="stats-modes" id="statsModes"></div>
         <h4 class="prof-subhead">Подробная статистика</h4>
         <div class="stats-detail" id="statsDetail"></div>
         <h4 class="prof-subhead">Рейтинг</h4>
@@ -6475,7 +6473,8 @@ async function loadStatsHistory(page){
     const r=await apiPost('/api/matches',{key:profileKey(),page:pg,size:8,mode:statsFilters.mode,result:statsFilters.result,q:statsFilters.q,sort:statsFilters.sort});
     if(!r||!r.ok) return;
     if(pg===1) box.innerHTML='';
-    if(pg===1&&!r.items.length){ box.innerHTML='<div class="prof-empty">Матчей пока нет.</div>'; }
+    const _filtered=!!(statsFilters.mode||statsFilters.result||statsFilters.q);
+    if(pg===1&&!r.items.length){ box.innerHTML='<div class="prof-empty">'+(_filtered?'Ничего не найдено по фильтрам.':'Матчей пока нет.')+(_filtered?'<br><button type="button" class="ghost-link" id="histReset" style="margin-top:8px">Сбросить фильтры</button>':'')+'</div>'; }
     else box.insertAdjacentHTML('beforeend',r.items.map(statMatchRow).join(''));
     const shown=box.querySelectorAll('.stat-match').length;
     const more=$('statsMore'); if(more) more.style.display=shown<r.total?'block':'none';
@@ -6490,7 +6489,7 @@ async function loadStats(){
   if(!statsData){ const c=$('statsCards'); if(c) c.innerHTML='<div class="prof-empty">Загрузка статистики…</div>'; }
   try{
     const s=await apiPost('/api/stats',{key:profileKey()});
-    if(s&&s.ok){ statsData=s; renderStatsCards(); renderStatsChart(); renderStatsModes(); renderStatsDetail(); }
+    if(s&&s.ok){ statsData=s; renderStatsCards(); renderStatsChart(); renderStatsDetail(); }
   }catch(e){}
   loadStatsHistory(1);
   loadRankings();
@@ -6511,14 +6510,6 @@ async function loadOtherStats(k){
     const wr=s.games?Math.round(s.wins*100/s.games):0;
     const cards=[['Матчей',s.games],['Побед',s.wins],['Поражений',s.losses],['% побед',wr+'%'],['Время',fmtHours(s.duration)],['Серия',s.streak],['Лучшая',s.best_streak],['Достижений',d.ach_count||0],['Ср. матч',s.games?fmtShortDur(Math.round((Number(s.duration)||0)/s.games)):'—']];
     h+='<div class="of-cards">'+cards.map(c=>'<div class="of-card"><b>'+escapeHtml(String(c[1]))+'</b><span>'+c[0]+'</span></div>').join('')+'</div>';
-    const _mc=Number(((d.modes||{}).classic||{}).games)||0, _mt=Number(((d.modes||{}).team||{}).games)||0;
-    if(!_mc&&!_mt) h+='<div class="of-lock small" style="border-style:solid;margin-top:9px">'+uiIcon('bars')+' Разбивка по режимам появится после онлайн-матчей.</div>';
-    else h+='<div class="of-modes">'+[['classic','Классический','dice'],['team','2 на 2','team']].map(m=>{
-      const ms=((d.modes||{})[m[0]])||{}; const g=Number(ms.games)||0,w=Number(ms.wins)||0;
-      return '<div class="of-mode"><div class="of-mode-head">'+uiIcon(m[2])+'<b>'+m[1]+'</b><span class="of-wr">'+(g?Math.round(w*100/g):0)+'%</span></div>'
-        +'<div class="of-mode-grid"><span><b>'+g+'</b>матчей</span><span><b>'+w+'</b>побед</span><span><b>'+(ms.losses||0)+'</b>поражений</span><span><b>'+(g?fmtShortDur(Math.round((ms.duration||0)/g)):'—')+'</b>ср. время</span>'
-        +(m[0]==='team'?'<span><b>'+Object.keys(ms.partners||{}).length+'</b>напарников</span>':'')+'</div></div>';
-    }).join('')+'</div>';
     if(can.charts) h+='<div class="of-chart">'+ofChartHtml(d.daily)+'</div>';
     if(d.rankings){ h+='<div class="of-ranks">'+[['wins','Победы'],['winrate','% побед'],['games','Матчи'],['streak','Серия'],['team_wins','2 на 2']].map(r=>{ const rr=d.rankings[r[0]]; return '<span class="of-rank"><b>'+(rr&&rr.me?'#'+rr.me.rank:'—')+'</b>'+r[1]+'</span>'; }).join('')+'</div>'; }
     if(can.compare) h+='<button type="button" class="cbtn" id="otherCompareBtn" style="margin-top:10px">'+uiIcon('swap')+' Сравнить со мной</button>';
@@ -7782,7 +7773,14 @@ document.querySelectorAll('#statsPeriod button').forEach(b=>b.addEventListener('
 { const q=$('histQ'); if(q) q.addEventListener('input',()=>{ clearTimeout(q._t); q._t=setTimeout(()=>{ statsFilters.q=q.value.trim(); loadStatsHistory(1); },450); }); }
 { const s=$('histSort'); if(s) s.addEventListener('click',()=>{ statsFilters.sort=statsFilters.sort==='desc'?'asc':'desc'; s.textContent=(statsFilters.sort==='desc'?'↓':'↑')+' Дата'; loadStatsHistory(1); }); }
 { const m=$('statsMore'); if(m) m.addEventListener('click',()=>{ const box=$('statsHistory'); const pg=Math.floor((box?box.querySelectorAll('.stat-match').length:0)/8)+1; loadStatsHistory(pg); }); }
-{ const h=$('statsHistory'); if(h) h.addEventListener('click',e=>{ const b=e.target.closest('.stat-match'); if(b) openMatchDetail(b.dataset.mid); }); }
+{ const h=$('statsHistory'); if(h) h.addEventListener('click',e=>{
+  if(e.target.closest('#histReset')){
+    statsFilters.mode=''; statsFilters.result=''; statsFilters.q='';
+    if($('histMode')) $('histMode').value=''; if($('histResult')) $('histResult').value=''; if($('histQ')) $('histQ').value='';
+    loadStatsHistory(1); return;
+  }
+  const b=e.target.closest('.stat-match'); if(b) openMatchDetail(b.dataset.mid);
+}); }
 
 /* ================= Инициализация доски до старта ================= */
 buildBoard();
