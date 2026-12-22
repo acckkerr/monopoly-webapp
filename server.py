@@ -244,6 +244,51 @@ def _grant_stats_achievements(prof):
     return unlocked
 
 
+def backfill_stats(prof):
+    """Разовый перенос старых сохранённых показателей профиля в новую статистику."""
+    st = ensure_stats(prof)
+    if _num(st.get("games")) > 0:
+        return False
+    played = _num(prof.get("played"))
+    wins = _num(prof.get("wins"))
+    if played <= 0:
+        return False
+    st["games"] = played
+    st["wins"] = min(max(0, wins), played)
+    st["losses"] = max(0, played - st["wins"])
+    st["duration"] = max(0, _num(prof.get("total_duration")))
+    st["earned"] = max(0, _num(prof.get("earnings")))
+    st["best_streak"] = st["wins"]
+    st["props"] = max(0, _num(prof.get("purchases")))
+    st["player_trades"] = max(0, _num(prof.get("deals")))
+    st["trades"] = st["player_trades"]
+    st["best_prop"] = str(prof.get("best_property") or "")[:40]
+    st["best_prop_price"] = max(0, _num(prof.get("best_price")))
+    for mt in prof.get("matches") or []:
+        try:
+            ts = _num(mt.get("g")) / 1000.0
+            day = time.strftime("%Y-%m-%d", time.localtime(ts))
+            b = st["daily"].setdefault(day, {"games": 0, "wins": 0, "earned": 0, "spent": 0})
+            b["games"] = _num(b.get("games")) + 1
+            if mt.get("won"):
+                b["wins"] = _num(b.get("wins")) + 1
+        except Exception:
+            pass
+    st["backfilled"] = True
+    st["updated"] = int(time.time())
+    _grant_stats_achievements(prof)
+    return True
+
+
+def backfill_all_stats():
+    changed = False
+    for p in profiles.values():
+        if isinstance(p, dict) and backfill_stats(p):
+            changed = True
+    if changed:
+        save_profiles()
+
+
 def load_matches():
     global matches
     if SUPABASE_ENABLED:
@@ -2149,6 +2194,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 load_matches()
+try:
+    backfill_all_stats()
+except Exception as _e:
+    print("[stats] backfill failed:", _e, flush=True)
 if (os.environ.get("STATS_RECOMPUTE") or "").strip() in ("1", "true", "yes"):
     try:
         recompute_stats()
