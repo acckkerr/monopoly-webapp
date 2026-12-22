@@ -2667,6 +2667,10 @@
   .tr-pout{ font-size:8.5px; color:#ff9aa5; font-weight:800; }
   .tr-again{ display:block; width:100%; margin-top:14px; border:none; border-radius:14px; padding:14px; font-family:inherit; font-size:15px; font-weight:900; letter-spacing:.5px; color:#241503; background:linear-gradient(135deg,#ffe9b3,#f4ca77 45%,#cf9743); box-shadow:0 14px 30px rgba(207,151,67,.25), inset 0 1px 0 rgba(255,255,255,.65); cursor:pointer; }
   .tr-again:hover{ filter:brightness(1.06); }
+  .tr-single{ grid-template-columns:1fr; }
+  .tr-rest{ margin-top:12px; display:flex; flex-direction:column; gap:5px; }
+  .tr-rest-title{ font-size:10px; text-transform:uppercase; letter-spacing:1.4px; color:#8fa79b; font-weight:900; margin-bottom:2px; }
+  .tr-rest-row{ display:flex; align-items:center; gap:7px; background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.05); border-radius:10px; padding:5px 7px; }
   @media (max-width:640px){ .tr-teams{ grid-template-columns:1fr; } .team-result-box{ padding:16px 12px; } }
 
   @media (max-width:760px){
@@ -3633,7 +3637,8 @@ function snapshotState(){
     surrenderMsg:NET.surrenderMsg||null,
     seats:NET.seats||[], count:(NET.seats||[]).length,
     teamMode:!!state.teamMode, teamOrder:state.turnOrder||null,
-    teamResult:state.teamResult||null, winnerTeam:(state.winnerTeam!=null?state.winnerTeam:null)
+    teamResult:state.teamResult||null, winnerTeam:(state.winnerTeam!=null?state.winnerTeam:null),
+    classicResult:state.classicResult||null
   };
 }
 function roomModeLabel(m){ return m==='team'?'2 на 2':(m==='bots'?'С ботами':'Обычная игра'); }
@@ -3834,6 +3839,7 @@ function applySnapshot(st){
     recordProfileWin(st.startedAt,_won);
     recordProfileFinish(_won);
     if(st.teamMode&&st.teamResult) showTeamResults(st.teamResult);
+    else if(st.classicResult) showClassicResults(st.classicResult);
     else showInfo('🏆 Игра окончена','Победитель — <b>'+escapeHtml(st.winnerName||'')+'</b>!','Новая игра').then(()=>location.reload());
   }
 }
@@ -3851,7 +3857,7 @@ function startOnlineHostGame(seats,totalCount,roomMode){
   const _isTeam=(roomMode==='team')||(NET.roomMode==='team');
   state.teamMode=_isTeam;
   state.turnOrder=_isTeam?[0,2,1,3].filter(i=>i<players.length):null;
-  state.teamEarned=[0,0]; state.teamResult=null; state.winnerTeam=null;
+  state.teamEarned=[0,0]; state.teamResult=null; state.winnerTeam=null; state.classicResult=null;
   if(_isTeam){
     /* Команда 1 — места 0 и 1, команда 2 — места 2 и 3; ходят по очереди A1→B1→A2→B2 */
     players.forEach(p=>{ p.team=p.id<2?0:1; });
@@ -4177,7 +4183,7 @@ function teamBarHtml(){
 }
 
 /* ================= Состояние ================= */
-const state={current:0,round:1,pot:1000,over:false,started:false,mode:'bots',startedAt:null,builtThisTurn:false,builtStreetIdx:-1,builtGroup:null,buildRec:{},teamMode:false,turnOrder:null,teamEarned:[0,0],teamResult:null,winnerTeam:null};
+const state={current:0,round:1,pot:1000,over:false,started:false,mode:'bots',startedAt:null,builtThisTurn:false,builtStreetIdx:-1,builtGroup:null,buildRec:{},teamMode:false,turnOrder:null,teamEarned:[0,0],teamResult:null,winnerTeam:null,classicResult:null};
 const START_BALANCE=15000, PASS_START=2000, START_STOP_BONUS=1000, GAME_TIME_LIMIT_MS=20*60*1000, JAIL_FEE=500;
 function lapPayoutActive(){ return !state.startedAt || (Date.now()-state.startedAt)<GAME_TIME_LIMIT_MS; }
 
@@ -4853,13 +4859,46 @@ function teamResultHtml(tr){
     +'<div class="tr-teams">'+teamCard(win,true)+teamCard(lose,false)+'</div>'
     +'<button class="tr-again" type="button" onclick="location.reload()">Новая игра</button>';
 }
-function showTeamResults(tr){
-  if(!tr) return;
+function showResultsHtml(html){
   const m=$('teamResultModal'), b=$('teamResultBody');
   if(!m||!b) return;
-  b.innerHTML=teamResultHtml(tr);
+  b.innerHTML=html;
   m.classList.add('show');
 }
+function showTeamResults(tr){ if(tr) showResultsHtml(teamResultHtml(tr)); }
+function computeClassicResult(winner){
+  const info=p=>{
+    let props=0,houses=0,hotels=0,assetVal=0;
+    BOARD.forEach(t=>{
+      if(t.type!=='street'||t.owner!==p.id) return;
+      props++;
+      if(t.buildings>=5) hotels++; else houses+=t.buildings;
+      const g=GROUPS[t.group];
+      assetVal+=(t.mortgaged?Math.round(t.price/2):t.price)+(g.build?g.build*t.buildings:0);
+    });
+    const cash=Math.max(0,Math.round(p.balance));
+    return {seat:p.id,name:p.name,avatar:p.avatar||'🦊',alive:!!p.alive,cash,props,houses,hotels,capital:cash+assetVal,turns:p.turns||0,earned:Math.round(p.earned||0)};
+  };
+  const all=players.map(info);
+  return {draw:!winner,winner:winner?(all.find(x=>x.seat===winner.id)||all[0]):null,players:all};
+}
+function classicResultHtml(tr){
+  const w=tr.winner;
+  const metric=(v,l)=>'<div class="tr-metric"><b>'+v+'</b><span>'+l+'</span></div>';
+  const head=w
+    ? ('<div class="tr-head" style="--tc:#f6cd7d"><div class="tr-cup">🏆</div><div class="tr-kicker">ИГРА ЗАВЕРШЕНА</div><h2>'+escapeHtml(w.name)+'</h2><div class="tr-sub">Победитель партии</div></div>')
+    : ('<div class="tr-head" style="--tc:#f6cd7d"><div class="tr-cup">🤝</div><div class="tr-kicker">ИГРА ЗАВЕРШЕНА</div><h2>Ничья</h2><div class="tr-sub">Победителя нет</div></div>');
+  const winCard=w?('<div class="tr-teams tr-single"><div class="tr-team win" style="--tc:#f6cd7d">'
+    +'<div class="tr-team-head"><span class="tr-dot"></span><b>'+escapeHtml(w.name)+'</b><span class="tr-tag">ПОБЕДА</span></div>'
+    +'<div class="tr-metrics">'+metric(fmtEarn(w.capital),'Общий капитал')+metric(fmtEarn(w.cash),'Наличные')+metric(w.props,'Недвижимость')+metric(w.houses,'Дома')+metric(w.hotels,'Отели')+metric(fmtEarn(w.earned),'Заработано')+'</div>'
+    +'<div class="tr-players"><div class="tr-player"><span class="tr-pava">'+escapeHtml(w.avatar)+'</span><span class="tr-pinfo"><b>'+escapeHtml(w.name)+'</b><span>ходов: '+w.turns+' · полей: '+w.props+' · 🏠 '+w.houses+' · 🏨 '+w.hotels+' · аренда: '+fmtEarn(w.earned)+'</span></span></div></div>'
+    +'</div></div>'):'';
+  const others=tr.players.filter(p=>!w||p.seat!==w.seat);
+  const rest=others.length?('<div class="tr-rest"><div class="tr-rest-title">Остальные игроки</div>'
+    +others.map(p=>'<div class="tr-rest-row"><span class="tr-pava">'+escapeHtml(p.avatar)+'</span><span class="tr-pinfo"><b>'+escapeHtml(p.name)+'</b><span>полей: '+p.props+' · 🏠 '+p.houses+' · 🏨 '+p.hotels+' · аренда: '+fmtEarn(p.earned)+' · капитал: '+fmtEarn(p.capital)+'</span></span>'+(p.alive?'':'<span class="tr-pout">выбыл</span>')+'</div>').join('')+'</div>'):'';
+  return head+winCard+rest+'<button class="tr-again" type="button" onclick="location.reload()">Новая игра</button>';
+}
+function showClassicResults(tr){ if(tr) showResultsHtml(classicResultHtml(tr)); }
 async function winGameTeam(winTeam){
   if(state.over) return;
   state.over=true; state.winnerTeam=winTeam;
@@ -4876,16 +4915,14 @@ async function winGameTeam(winTeam){
 }
 async function winGame(winner){
   if(state.over) return; state.over=true;
-  const isHuman=winner&&!winner.isBot;
+  const tr=computeClassicResult(winner);
+  state.classicResult=tr;
   NET.winnerName=winner?winner.name:null; scheduleBroadcast(true);
   achFire('onGameEnd', winner);
   recordProfileWin(state.startedAt,!!(winner&&winner.id===0&&!winner.isBot));
   if(NET.mode!=='guest') recordProfileFinish(!!(winner&&winner.id===0&&!winner.isBot));
   sendResultToBot({game:'monopoly',result:winner?('win:'+winner.name):'draw',round:state.round});
-  await showInfo('🏆 Игра окончена',
-    winner?('Победитель — <b>'+escapeHtml(winner.name)+'</b>!'+(isHuman?' 🎉 Поздравляем!':'')):'Ничья.',
-    'Новая игра',{seat:NET.mode==='host'?0:undefined});
-  location.reload();
+  showClassicResults(tr);
 }
 
 /* ================= Тюрьма ================= */
@@ -6936,7 +6973,7 @@ function startGame(){
   if(players[0]) players[0].dice=diceSkinById(myProfile.dice).id;
   players[0].banner=(typeof myProfile!=='undefined'&&myProfile.banner)||'none';
   state.mode=lbMode; state.current=0; state.round=1; state.pot=1000; state.over=false; state.started=true;
-  state.teamMode=false; state.turnOrder=null; state.teamEarned=[0,0]; state.teamResult=null; state.winnerTeam=null;
+  state.teamMode=false; state.turnOrder=null; state.teamEarned=[0,0]; state.teamResult=null; state.winnerTeam=null; state.classicResult=null;
   state.startedAt=Date.now(); state.buildRec={}; state.builtThisTurn=false; state.builtStreetIdx=-1; state.builtGroup=null;
   players.forEach(p=>{ if(p&&!p.isBot) p.pkey=(p.id===0?profileKey():AchStore.hotseatKey(p.id)); });
   achFire('onGameStart', players);
