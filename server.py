@@ -450,8 +450,31 @@ def verify_tg_init_data(init_data, max_age=2 * 24 * 3600):
         return None
 
 
+def _session_secret():
+    return (_bot_token() or SUPABASE_KEY or "monopoly-local")
+
+
+def make_session_token(key, ttl=30 * 24 * 3600):
+    """Подписанный сервером токен сессии для привязанного аккаунта (вне Telegram)."""
+    msg = "%s|%d" % (key, int(time.time()) + ttl)
+    sig = hmac.new(_session_secret().encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).hexdigest()
+    return base64.urlsafe_b64encode((msg + "|" + sig).encode("utf-8")).decode("ascii")
+
+
+def check_session_token(token, key):
+    try:
+        msg, sig = base64.urlsafe_b64decode(str(token).encode("utf-8")).decode("utf-8").rsplit("|", 1)
+        k, exp = msg.rsplit("|", 1)
+        if k != key or int(exp) < time.time():
+            return False
+        calc = hmac.new(_session_secret().encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).hexdigest()
+        return hmac.compare_digest(calc, sig)
+    except Exception:
+        return False
+
+
 def _check_profile_auth(data, key):
-    """tg-ключ должен быть подтверждён подписанным initData (если токен бота задан)."""
+    """tg-ключ должен быть подтверждён initData или подписанной сессией (если токен бота задан)."""
     if not key.startswith("tg:"):
         if data.get("initData") and _bot_token() and verify_tg_init_data(data.get("initData")) is None:
             return "bad_initdata"
@@ -459,12 +482,11 @@ def _check_profile_auth(data, key):
     if not _bot_token():
         return ""
     user = verify_tg_init_data(data.get("initData"))
-    if not user:
-        return "initdata_required"
-    try:
+    if user:
         return "" if str(user.get("id")) == key[3:] else "wrong_user"
-    except Exception:
-        return "wrong_user"
+    if check_session_token(data.get("session"), key):
+        return ""
+    return "initdata_required"
 
 
 def _check_tg_auth(data, tg_id):
@@ -1439,7 +1461,7 @@ class Handler(BaseHTTPRequestHandler):
                 profiles[key] = prof
                 save_profiles()
                 return self.send_json({"ok": True, "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
-                                       "banner": prof.get("banner") or "none", "dice": sanitize_dice(prof.get("dice")), "achievements": prof.get("achievements") or {}, "ach_points": _ach_points(prof.get("achievements")), "ach_count": len(prof.get("achievements") or {}), "ach_new": _ach_new, "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "sync_code": prof.get("sync_code") or "", "linked_key": _linked_key, "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
+                                       "banner": prof.get("banner") or "none", "dice": sanitize_dice(prof.get("dice")), "achievements": prof.get("achievements") or {}, "ach_points": _ach_points(prof.get("achievements")), "ach_count": len(prof.get("achievements") or {}), "ach_new": _ach_new, "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "sync_code": prof.get("sync_code") or "", "linked_key": _linked_key, "session_token": (make_session_token(_linked_key) if _linked_key else ""), "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
                                        "deals": int(prof.get("deals") or 0), "purchases": int(prof.get("purchases") or 0),
                                        "finished": int(prof.get("finished") or 0), "total_duration": int(prof.get("total_duration") or 0),
                                        "best_property": str(prof.get("best_property") or "")[:40], "best_price": int(prof.get("best_price") or 0),

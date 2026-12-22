@@ -3361,6 +3361,7 @@ document.getElementById('firstRunRedeemBtn').addEventListener('click',async()=>{
       try{
         localStorage.setItem('mono_linked_key',r.linked_key);
         localStorage.setItem('mono_seen_choice','1');
+        try{ localStorage.setItem('mono_session',JSON.stringify({k:r.linked_key,t:r.session_token||''})); }catch(e){}
         localStorage.setItem('mono_merged_'+r.linked_key,beforeKey);
         localStorage.removeItem('mono_avatar_'+beforeKey);
       }catch(e){}
@@ -3564,6 +3565,12 @@ function apiBase(){
 }
 async function apiPost(path,body){
   if(TG&&TG.initData&&body&&typeof body==='object'&&!body.initData) body.initData=TG.initData;
+  try{
+    if(body&&body.key){
+      const s=JSON.parse(localStorage.getItem('mono_session')||'null');
+      if(s&&s.k===body.key&&s.t&&!body.session) body.session=s.t;
+    }
+  }catch(e){}
   const r=await fetch(apiBase()+path,{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify(body)});
   if(!r.ok) throw new Error('HTTP '+r.status);
   return r.json();
@@ -5979,6 +5986,7 @@ $('logoutBtn').addEventListener('click',()=>{
     const beforeKey=profileKey();
     const deviceAnon=localStorage.getItem('mono_anon_id')||'';
     localStorage.removeItem('mono_linked_key');
+    localStorage.removeItem('mono_session');
     localStorage.removeItem('mono_dice_current');
     localStorage.removeItem('mono_seen_choice');
     localStorage.removeItem('mono_anon_id');
