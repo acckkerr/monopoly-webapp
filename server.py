@@ -23,6 +23,7 @@ API (JSON, CORS включён — годится и для статики с Gi
 по коду из 6 символов; это не hardened-auth (initData проверяется на клиенте для имени).
 """
 import base64
+import collections
 import hashlib
 import hmac
 import json
@@ -49,6 +50,51 @@ CODE_LEN = 6
 
 def new_pid():
     return "".join(random.choice("0123456789abcdef") for _ in range(12))
+
+
+# ---- ограничение частоты запросов ----
+_rate_lock = threading.Lock()
+_rate_hits = {}
+RATE_LIMITS = {
+    "/api/create": (20, 600),
+    "/api/join": (40, 600),
+    "/api/profile": (150, 60),
+    "/api/avatar/set": (20, 60),
+    "/api/intent": (240, 60),
+    "/api/state": (600, 60),
+}
+
+
+def client_ip(handler):
+    xff = handler.headers.get("X-Forwarded-For") or ""
+    if xff:
+        parts = [p.strip() for p in xff.split(",") if p.strip()]
+        if parts:
+            return parts[-1]
+    return handler.client_address[0] if handler.client_address else "?"
+
+
+def rate_limited(handler, path):
+    spec = RATE_LIMITS.get(path)
+    if not spec:
+        return False
+    limit, window = spec
+    ip = client_ip(handler)
+    now = time.time()
+    key = (ip, path)
+    with _rate_lock:
+        q = _rate_hits.get(key)
+        if q is None:
+            q = _rate_hits[key] = collections.deque()
+        while q and now - q[0] > window:
+            q.popleft()
+        if len(q) >= limit:
+            return True
+        q.append(now)
+        if len(_rate_hits) > 5000:
+            for k in [k for k, v in _rate_hits.items() if not v or now - v[-1] > window]:
+                _rate_hits.pop(k, None)
+    return False
 
 
 def _seat_ok(room, seat, pid):
@@ -1691,6 +1737,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         path = parsed.path
+        if rate_limited(self, path):
+            return self.send_json({"error": "rate_limited"}, 429)
         data = self.read_json()
 
         if path == "/api/seatDice":
