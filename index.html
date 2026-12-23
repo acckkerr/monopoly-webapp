@@ -4116,6 +4116,7 @@ function onHostLeft(st){
 function exitLobby(){
   try{ sessionStorage.setItem('mono_skip_intro','1'); }catch(e){}
   clearRoomResume();
+  clearHostResume();
   NET._leftSent=true; NET._inWaiting=false;
   if((NET.mode==='host'||NET.mode==='guest')&&NET.code){
     apiPost('/api/leave',{code:NET.code,seat:NET.seat,pid:NET.pid}).catch(()=>{}).finally(()=>location.reload());
@@ -4158,11 +4159,11 @@ async function pollLoop(){
   }
 }
 async function hostIntentLoop(){
-  let since=0;
+  let since=Number(NET.intentSince)||0;
   while(NET.mode==='host'){
     try{
       const res=await apiGet('/api/intents?code='+encodeURIComponent(NET.code)+'&since='+since);
-      if(res&&res.intents) for(const it of res.intents){ since=it._idx+1; await handleHostIntent(it); }
+      if(res&&res.intents) for(const it of res.intents){ since=it._idx+1; NET.intentSince=since; await handleHostIntent(it); }
     }catch(e){ await sleep(1200); }
   }
 }
@@ -4383,10 +4384,58 @@ async function resumeRoom(rs){
   }catch(e){ clearRoomResume(); return false; }
 }
 function tryRoomResumeSoon(){
+  const hr=loadHostResume();
+  if(hr){ resumeHost(hr); return true; }
   const rs=loadRoomResume(); if(!rs) return false;
   if(Date.now()-Number(rs.ts||0)>6*3600*1000){ clearRoomResume(); return false; }
   resumeRoom(rs);
   return true;
+}
+/* --- восстановление партии у хоста (он ведёт игру) --- */
+function saveHostResume(){
+  try{
+    if(NET.mode!=='host'||!NET.code||!NET.pid||state.over||!state.started) return;
+    const snap={code:NET.code,pid:NET.pid,seat:NET.seat,roomMode:NET.roomMode,roomCount:NET.roomCount,roomTitle:NET.roomTitle,ts:Date.now(),
+      intentSince:Number(NET.intentSince)||0,
+      state:snapshotState(),hostLog:(NET.hostLog||[]).slice(-60),turnOrder:state.turnOrder||null};
+    localStorage.setItem('mono_host_resume',JSON.stringify(snap));
+  }catch(e){}
+}
+function clearHostResume(){ try{ localStorage.removeItem('mono_host_resume'); }catch(e){} }
+function loadHostResume(){ try{ const raw=localStorage.getItem('mono_host_resume'); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
+async function resumeHost(rs){
+  try{
+    if(!rs||!rs.state||!rs.pid) return false;
+    if(Date.now()-Number(rs.ts||0)>3600000){ clearHostResume(); return false; }
+    const r=await apiPost('/api/rejoin',{code:rs.code,pid:rs.pid});
+    if(!r||!r.ok||r.phase!=='playing'||Number(r.seat)!==0){ clearHostResume(); try{ checkFirstRun(); }catch(e){} return false; }
+    const st=rs.state;
+    NET.mode='host'; NET.code=r.code; NET.seat=0; NET.pid=r.pid; NET.version=0; NET.engineStarted=true;
+    NET.intentSince = Number(r.intents_count||0);
+    NET.roomMode=r.mode||rs.roomMode||'online'; NET.roomCount=r.count||rs.roomCount||4; NET.roomTitle=r.title||rs.roomTitle||'';
+    NET.seats=r.seats||[]; NET.hostLog=rs.hostLog||[]; NET._achSeen={}; NET._inWaiting=false;
+    state.mode='online'; state.started=true; state.over=!!st.over;
+    state.teamMode=!!st.teamMode; state.turnOrder=rs.turnOrder||st.teamOrder||null;
+    state.current=st.current; state.round=st.round; state.pot=st.pot; state.startedAt=st.startedAt;
+    state.buildRec=st.buildRec||{}; state.builtThisTurn=false; state.builtStreetIdx=-1; state.builtGroup=null;
+    players=(st.players||[]).map(m=>{
+      const p=makePlayer(m.id,m.name,!!m.isBot);
+      Object.assign(p,m); p._remote=(m.id!==0);
+      const s=(NET.seats||[]).find(x=>x.seat===m.id);
+      if(s){ p.pkey=s.pkey||''; p.banner=s.banner||'none'; }
+      return p;
+    });
+    (st.board||[]).forEach((b,i)=>{ BOARD[i].owner=b.owner; BOARD[i].buildings=b.buildings; BOARD[i].mortgaged=b.mortgaged; BOARD[i].mortRound=(b.mortRound!=null?b.mortRound:null); });
+    if(state.teamMode){ players.forEach(p=>{ if(p.team==null) p.team=p.id<2?0:1; }); setupTeamEconomy(players,false); }
+    const w=$('waiting'); if(w) w.style.display='none';
+    const lb=$('lobby'); if(lb) lb.style.display='none';
+    renderAllTiles(); renderPlayers(); renderTokens(false);
+    addLog('🔄 Партия восстановлена после переподключения хоста.');
+    hostIntentLoop(); pollLoop(); pingLoop();
+    scheduleBroadcast(true);
+    setTimeout(()=>doTurn(),800);
+    return true;
+  }catch(e){ return false; }
 }
 async function findGame(){
   const stEl=$('lbStatus');
@@ -5375,6 +5424,7 @@ function classicResultHtml(tr){
 function showClassicResults(tr){ if(tr) showResultsHtml(classicResultHtml(tr),'classic'); }
 async function winGameTeam(winTeam){
   if(state.over) return;
+  clearHostResume();
   state.over=true; state.winnerTeam=winTeam;
   const tr=computeTeamResult(winTeam);
   state.teamResult=tr;
@@ -5389,6 +5439,7 @@ async function winGameTeam(winTeam){
 }
 async function winGame(winner){
   if(state.over) return; state.over=true;
+  clearHostResume();
   try{ reportLocalMatch(winner); }catch(e){}
   const tr=computeClassicResult(winner);
   state.classicResult=tr;
@@ -6050,6 +6101,7 @@ async function doTurn(){
   const p=players[state.current];
   if(!p||!p.alive){ advanceTurn(); return; }
   p.turns=(p.turns||0)+1;
+  saveHostResume();
   achFire('onTurnStart', p);
   renderPlayers();
   /* лимит построек сбрасывается перед каждым броском (см. resetBuildRec в цикле) */

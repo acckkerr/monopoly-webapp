@@ -1721,7 +1721,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"error": "bad_pid"}, 403)
                 return self.send_json({"ok": True, "code": room.code, "seat": seat_obj.get("seat"), "pid": pid,
                                        "seats": room.seats, "count": room.count, "title": room.title,
-                                       "mode": room.mode, "phase": room.phase})
+                                       "mode": room.mode, "phase": room.phase, "intents_count": len(room.intents)})
 
         if path == "/api/leave":
             room = self.get_room(data.get("code") or "")
