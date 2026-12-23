@@ -371,6 +371,41 @@ def save_matches():
     _save_json_file(STATS_FILE, matches)
 
 
+def _legacy_from_match(prof, match, entry):
+    """Старые счётчики профиля (played/wins/история/сделки) обновляет только запись матча."""
+    mid = str(match.get("id") or "")
+    won = bool(entry.get("won"))
+    dur = max(0, _num(match.get("duration")))
+    prof["played"] = _num(prof.get("played")) + 1
+    pg = prof.get("played_games") if isinstance(prof.get("played_games"), list) else []
+    if mid not in pg:
+        pg.append(mid)
+    prof["played_games"] = pg[-300:]
+    if won:
+        prof["wins"] = _num(prof.get("wins")) + 1
+        wg = prof.get("win_games") if isinstance(prof.get("win_games"), list) else []
+        wg.append(mid)
+        prof["win_games"] = wg[-300:]
+    else:
+        prof["bankruptcies"] = _num(prof.get("bankruptcies")) + 1
+        bg = prof.get("bankrupt_games") if isinstance(prof.get("bankrupt_games"), list) else []
+        bg.append(mid)
+        prof["bankrupt_games"] = bg[-300:]
+    prof["finished"] = _num(prof.get("finished")) + 1
+    prof["total_duration"] = _num(prof.get("total_duration")) + dur
+    ms = prof.get("matches") if isinstance(prof.get("matches"), list) else []
+    if not any(isinstance(x, dict) and x.get("g") == mid for x in ms):
+        ms.append({"g": mid, "won": won, "d": dur})
+    prof["matches"] = ms[-50:]
+    acc = entry.get("acc") if isinstance(entry.get("acc"), dict) else {}
+    prof["deals"] = _num(prof.get("deals")) + max(0, _num(acc.get("ptrades")))
+    prof["purchases"] = _num(prof.get("purchases")) + max(0, _num(acc.get("props")))
+    if acc.get("bestProp") and _num(acc.get("bestPrice")) > _num(prof.get("best_price")):
+        prof["best_property"] = str(acc.get("bestProp"))[:40]
+        prof["best_price"] = _num(acc.get("bestPrice"))
+    prof["earnings"] = _num(prof.get("earnings")) + max(0, _num(entry.get("earned")))
+
+
 def apply_match_to_profile(prof, match, entry):
     st = ensure_stats(prof)
     won = bool(entry.get("won"))
@@ -522,6 +557,7 @@ def record_room_match(room, state):
             if not prof.get("name"):
                 prof["name"] = e["name"]
             apply_match_to_profile(prof, match, e)
+            _legacy_from_match(prof, match, e)
             prof["coins"] = _num(prof.get("coins")) + 25 + (75 if e["won"] else 0)
         save_profiles()
     with matches_lock:
@@ -567,6 +603,7 @@ def record_client_match(key, data):
             prof = profiles.get(key)
             if prof is not None:
                 apply_match_to_profile(prof, match, entry)
+                _legacy_from_match(prof, match, entry)
                 # награда за локальную партию ограничена дневным лимитом (матч не проверен сервером)
                 _day = time.strftime("%Y-%m-%d")
                 if prof.get("local_reward_day") != _day:
@@ -1824,6 +1861,8 @@ class Handler(BaseHTTPRequestHandler):
             if not key:
                 return self.send_json({"error": "bad_key"}, 400)
             action = str(data.get("action") or "get")
+            # эти отчёты клиента больше не меняют профиль: всё считается серверной записью матча
+            _client_report = action in ("result", "finish", "event", "earn")
             # Вход по коду синхронизации: код сам по себе является доказательством,
             # поэтому запрос принимается даже с ещё не подтверждённого tg-ключа.
             if action != "sync_redeem":
@@ -1935,14 +1974,14 @@ class Handler(BaseHTTPRequestHandler):
                     if _nd != "dice-01-classic" and _nd not in _grants:
                         return self.send_json({"error": "dice_locked"}, 403)
                     prof["dice"] = _nd
-                elif action == "earn":
+                elif action == "earn" and not _client_report:
                     try:
                         amt = int(data.get("amount") or 0)
                     except Exception:
                         amt = 0
                     amt = max(0, min(amt, 10000000))
                     prof["earnings"] = int(prof.get("earnings") or 0) + amt
-                elif action == "event":
+                elif action == "event" and not _client_report:
                     _ev = str(data.get("event") or "")
                     gid = str(data.get("gameId") or "")[:64]
                     if _ev == "bankrupt":
@@ -1971,7 +2010,7 @@ class Handler(BaseHTTPRequestHandler):
                             if _price > int(prof.get("best_price") or 0):
                                 prof["best_price"] = _price
                                 prof["best_property"] = str(data.get("propName") or "")[:40]
-                elif action == "finish":
+                elif action == "finish" and not _client_report:
                     gid = str(data.get("gameId") or "")[:64]
                     if gid:
                         _matches = prof.get("matches") or []
@@ -2220,7 +2259,7 @@ class Handler(BaseHTTPRequestHandler):
                             "buy_games": _tp.get("buy_games") or [],
                         })
                     return self.send_json({"ok": True, "target": _tk, "avatar": _av, "profile": _prof_out})
-                elif action == "result":
+                elif action == "result" and not _client_report:
                     gid = str(data.get("gameId") or "")[:64]
                     if gid:
                         pg = prof.get("played_games") or []
