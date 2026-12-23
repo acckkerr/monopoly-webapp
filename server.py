@@ -522,6 +522,7 @@ def record_room_match(room, state):
             if not prof.get("name"):
                 prof["name"] = e["name"]
             apply_match_to_profile(prof, match, e)
+            prof["coins"] = _num(prof.get("coins")) + 25 + (75 if e["won"] else 0)
         save_profiles()
     with matches_lock:
         matches[mid] = match
@@ -566,6 +567,14 @@ def record_client_match(key, data):
             prof = profiles.get(key)
             if prof is not None:
                 apply_match_to_profile(prof, match, entry)
+                # награда за локальную партию ограничена дневным лимитом (матч не проверен сервером)
+                _day = time.strftime("%Y-%m-%d")
+                if prof.get("local_reward_day") != _day:
+                    prof["local_reward_day"] = _day
+                    prof["local_reward_count"] = 0
+                if _num(prof.get("local_reward_count")) < 20:
+                    prof["local_reward_count"] = _num(prof.get("local_reward_count")) + 1
+                    prof["coins"] = _num(prof.get("coins")) + 25 + (75 if entry["won"] else 0)
                 save_profiles()
         with matches_lock:
             save_matches()
@@ -2219,14 +2228,12 @@ class Handler(BaseHTTPRequestHandler):
                             prof["played"] = int(prof.get("played") or 0) + 1
                             pg.append(gid)
                             prof["played_games"] = pg[-300:]
-                            prof["coins"] = int(prof.get("coins") or 0) + 25
                         if data.get("won"):
                             wg = prof.get("win_games") or []
                             if gid not in wg:
                                 prof["wins"] = int(prof.get("wins") or 0) + 1
                                 wg.append(gid)
                                 prof["win_games"] = wg[-300:]
-                                prof["coins"] = int(prof.get("coins") or 0) + 75
                 profiles[key] = prof
                 save_profiles()
                 return self.send_json({"ok": True, "uid": int(prof.get("uid") or 0), "privacy": privacy_of(prof), "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
