@@ -4321,6 +4321,7 @@ function startOnlineHostGame(seats,totalCount,roomMode){
     addLog('Первым ходит <b style="color:'+players[0].color+'">'+escapeHtml(players[0].name)+'</b>. Удачи! 🍀');
   }
   scheduleBroadcast(true);
+  saveHostResume();
   setInterval(()=>{ if(NET.pendingDecision) scheduleBroadcast(true); },15000);
   setTimeout(()=>doTurn(),1300);
 }
@@ -4408,7 +4409,12 @@ async function resumeHost(rs){
     if(!rs||!rs.state||!rs.pid) return false;
     if(Date.now()-Number(rs.ts||0)>3600000){ clearHostResume(); return false; }
     const r=await apiPost('/api/rejoin',{code:rs.code,pid:rs.pid});
-    if(!r||!r.ok||r.phase!=='playing'||Number(r.seat)!==0){ clearHostResume(); try{ checkFirstRun(); }catch(e){} return false; }
+    if(!r||!r.ok||r.phase!=='playing'||Number(r.seat)!==0){
+      clearHostResume();
+      try{ const st=$('lbStatus'); if(st) st.textContent=(!r||r.error==='not_found'||r.error==='room_closed')?'Не удалось восстановить партию: комната уже закрыта.':'Не удалось восстановить партию.'; }catch(_e){}
+      try{ checkFirstRun(); }catch(e){}
+      return false;
+    }
     const st=rs.state;
     NET.mode='host'; NET.code=r.code; NET.seat=0; NET.pid=r.pid; NET.version=0; NET.engineStarted=true;
     NET.intentSince = Number(r.intents_count||0);
@@ -4435,7 +4441,11 @@ async function resumeHost(rs){
     scheduleBroadcast(true);
     setTimeout(()=>doTurn(),800);
     return true;
-  }catch(e){ return false; }
+  }catch(e){
+    try{ console.error('[resume]',e); }catch(_e){}
+    try{ const st=$('lbStatus'); if(st) st.textContent='Не удалось восстановить партию: '+((e&&e.message)||'ошибка'); }catch(_e){}
+    return false;
+  }
 }
 async function findGame(){
   const stEl=$('lbStatus');
@@ -6200,6 +6210,7 @@ function advanceTurn(){
   if(state.round!==prevRound) checkMortgageWarnings();
   releaseExpiredMortgages();
   renderPlayers();
+  saveHostResume();
   setTimeout(()=>{ doTurn(); }, players[n].isBot?650:60);
 }
 
