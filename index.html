@@ -2895,7 +2895,7 @@
     </div>
     <div id="firstRunCodeBox" style="display:none">
       <div style="color:#a9b8cf;font-size:13.5px;line-height:1.5">Введите код синхронизации из профиля вашего аккаунта на другом устройстве (под ID, кнопка-глазик):</div>
-      <input class="menu-input first-run-input" type="text" id="firstRunCodeInput" maxlength="8" inputmode="numeric" placeholder="Код">
+      <input class="menu-input first-run-input" type="text" id="firstRunCodeInput" maxlength="12" inputmode="numeric" placeholder="Код">
       <button class="find-btn" id="firstRunRedeemBtn" type="button">Войти</button>
       <button class="ghost-link" id="firstRunBackBtn" type="button" style="margin-top:8px">Назад</button>
     </div>
@@ -3657,7 +3657,7 @@ document.getElementById('firstRunBackBtn').addEventListener('click',()=>{
 });
 document.getElementById('firstRunRedeemBtn').addEventListener('click',async()=>{
   const inp=document.getElementById('firstRunCodeInput'); const code=((inp&&inp.value)||'').trim();
-  if(!/^\d{8}$/.test(code)){ setFirstRunMsg('Введите 8-значный код из профиля вашего аккаунта.',false); return; }
+  if(!/^\d{8,12}$/.test(code)){ setFirstRunMsg('Введите код синхронизации из профиля (8–12 цифр).',false); return; }
   try{
     const beforeKey=profileKey();
     const r=await apiPost('/api/profile',{key:beforeKey,action:'sync_redeem',code:code});

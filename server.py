@@ -44,6 +44,7 @@ PORT = int(os.environ.get("PORT", "8090"))
 SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
 SUPABASE_KEY = (os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SUPABASE_KEY") or os.environ.get("SUPABASE_ANON_KEY") or "").strip()
 SUPABASE_ENABLED = bool(SUPABASE_URL and SUPABASE_KEY)
+ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in (os.environ.get("ALLOWED_ORIGINS") or "").split(",") if o.strip()]
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LEN = 6
 
@@ -1020,6 +1021,44 @@ except Exception as _e:
     print("[storage] uid assignment failed:", _e, flush=True)
 
 
+def upgrade_sync_codes():
+    """Короткие коды синхронизации дополняем до 10 цифр (защита от перебора)."""
+    used = set()
+    for _p in profiles.values():
+        if isinstance(_p, dict):
+            _c = str(_p.get("sync_code") or "")
+            if len(_c) == 10 and _c.isdigit():
+                used.add(_c)
+    changed = False
+    for _p in profiles.values():
+        if not isinstance(_p, dict):
+            continue
+        _c = str(_p.get("sync_code") or "")
+        if len(_c) == 10 and _c.isdigit():
+            continue
+        if _c.isdigit() and _c:
+            _cand = _c
+            while len(_cand) < 10:
+                _cand += str(random.randint(0, 9))
+            while _cand in used:
+                _cand = str(random.randint(0, 9999999999)).zfill(10)
+        else:
+            _cand = str(random.randint(0, 9999999999)).zfill(10)
+            while _cand in used:
+                _cand = str(random.randint(0, 9999999999)).zfill(10)
+        _p["sync_code"] = _cand
+        used.add(_cand)
+        changed = True
+    if changed:
+        save_profiles()
+
+
+try:
+    upgrade_sync_codes()
+except Exception as _e:
+    print("[storage] sync code upgrade failed:", _e, flush=True)
+
+
 def drop_legacy_achievements():
     """Удаляет сохранённые достижения старой системы из всех профилей."""
     removed = 0
@@ -1440,12 +1479,37 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
+    CORS_EXTRA_HOSTS = ("localhost", "127.0.0.1", "::1")
+
+    def _cors_origin(self):
+        origin = (self.headers.get("Origin") or "").strip()
+        if not origin:
+            return ""
+        if origin.rstrip("/") in ALLOWED_ORIGINS:
+            return origin
+        try:
+            host = (urlparse(origin).hostname or "").lower()
+        except Exception:
+            host = ""
+        if not host:
+            return ""
+        if (host in self.CORS_EXTRA_HOSTS or host.endswith(".ngrok-free.app") or host.endswith(".ngrok.io")
+                or host.endswith("htmlkin.ru") or host.endswith("onrender.com")):
+            return origin
+        return ""
+
+    def _cors_header(self):
+        origin = self._cors_origin()
+        if origin:
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
+
     def send_json(self, obj, status=200):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self._cors_header()
         self.send_header("Access-Control-Allow-Headers", "Content-Type, ngrok-skip-browser-warning")
         self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
         self.end_headers()
@@ -1456,7 +1520,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self):
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self._cors_header()
         self.send_header("Access-Control-Allow-Headers", "Content-Type, ngrok-skip-browser-warning")
         self.send_header("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
         self.send_header("Content-Length", "0")
@@ -1534,7 +1598,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Content-Type", _ct)
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Cache-Control", "public, max-age=86400")
-                self.send_header("Access-Control-Allow-Origin", "*")
+                self._cors_header()
                 self.end_headers()
                 self.wfile.write(body)
                 return
@@ -1547,7 +1611,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.send_header("Content-Type", binding.get("content_type") or "image/jpeg")
                     self.send_header("Content-Length", str(len(body)))
                     self.send_header("Cache-Control", "public, max-age=86400")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self._cors_header()
                     self.end_headers()
                     self.wfile.write(body)
                     return
@@ -1558,7 +1622,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_response(302)
                 self.send_header("Location", url)
                 self.send_header("Cache-Control", "no-cache")
-                self.send_header("Access-Control-Allow-Origin", "*")
+                self._cors_header()
                 self.end_headers()
                 return
             return self.send_json({"error": "not_found"}, 404)
@@ -1609,7 +1673,7 @@ class Handler(BaseHTTPRequestHandler):
             if status == 206:
                 self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, size))
             self.send_header("Cache-Control", "public, max-age=86400")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self._cors_header()
             self.end_headers()
             self.wfile.write(body)
             return
@@ -1624,7 +1688,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "image/png")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "public, max-age=86400")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self._cors_header()
             self.end_headers()
             self.wfile.write(body)
             return
@@ -1643,7 +1707,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Content-Type", "image/jpeg")
                 self.send_header("Content-Length", str(len(body)))
                 self.send_header("Cache-Control", "public, max-age=604800")
-                self.send_header("Access-Control-Allow-Origin", "*")
+                self._cors_header()
                 self.end_headers()
                 self.wfile.write(body)
                 return
@@ -1669,7 +1733,7 @@ class Handler(BaseHTTPRequestHandler):
             if status == 206:
                 self.send_header("Content-Range", "bytes %d-%d/%d" % (start, end, size))
             self.send_header("Cache-Control", "public, max-age=604800")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self._cors_header()
             self.end_headers()
             self.wfile.write(body)
             return
@@ -1693,7 +1757,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "image/png")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "public, max-age=604800")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self._cors_header()
             self.end_headers()
             self.wfile.write(body)
             return
@@ -1710,7 +1774,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
             self.send_header("Pragma", "no-cache")
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self._cors_header()
             self.end_headers()
             self.wfile.write(body)
             return
@@ -1727,7 +1791,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
             self.send_header("Pragma", "no-cache")
             self.send_header("Content-Length", str(len(body)))
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self._cors_header()
             self.end_headers()
             self.wfile.write(body)
             return
@@ -1940,7 +2004,7 @@ class Handler(BaseHTTPRequestHandler):
                     save_profiles()
                 if not prof.get("sync_code"):
                     for _try in range(20):
-                        _cand = "%08d" % random.randint(0, 99999999)
+                        _cand = "%010d" % random.randint(0, 9999999999)
                         if all((_p.get("sync_code") != _cand) for _p in profiles.values()):
                             prof["sync_code"] = _cand
                             break
