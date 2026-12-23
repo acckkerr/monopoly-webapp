@@ -4106,6 +4106,7 @@ function applyWaiting(st){
 function onHostLeft(st){
   if(NET._hostLeftHandled) return;
   NET._hostLeftHandled=true;
+  clearRoomResume();
   NET.mode='local'; NET._inWaiting=false;
   const nm=(st&&st.leftName)?st.leftName:'Создатель лобби';
   const t=$('hostLeftText'); if(t) t.textContent=nm+' вышел из лобби. Комната закрыта — вы автоматически покидаете лобби.';
@@ -4114,6 +4115,7 @@ function onHostLeft(st){
 }
 function exitLobby(){
   try{ sessionStorage.setItem('mono_skip_intro','1'); }catch(e){}
+  clearRoomResume();
   NET._leftSent=true; NET._inWaiting=false;
   if((NET.mode==='host'||NET.mode==='guest')&&NET.code){
     apiPost('/api/leave',{code:NET.code,seat:NET.seat,pid:NET.pid}).catch(()=>{}).finally(()=>location.reload());
@@ -4351,6 +4353,7 @@ async function onlineJoinCode(code){
       return false;
     }
     NET.mode='guest'; NET.code=code; NET.seat=res.seat; NET.pid=res.pid||null; NET.version=0; NET._achSeen={};
+    saveRoomResume();
     const mineJ=(res.seats||[]).find(x=>x.seat===res.seat); if(mineJ&&mineJ.avatar) syncTopFromServerAvatar(mineJ.avatar);
     NET.roomMode=res.mode||'online'; NET.roomCount=res.count||0; NET.roomTitle=res.title||'';
     showWaiting(false); pollLoop(); pingLoop();
@@ -4361,6 +4364,29 @@ async function onlineJoinCode(code){
 async function onlineJoin(){
   const code=($('lbCode').value||'').trim().toUpperCase();
   return onlineJoinCode(code);
+}
+/* --- возврат в идущий матч после перезагрузки --- */
+function saveRoomResume(){
+  try{ if(NET.mode==='guest'&&NET.code&&NET.pid) localStorage.setItem('mono_room_resume',JSON.stringify({code:NET.code,seat:NET.seat,pid:NET.pid,ts:Date.now()})); }catch(e){}
+}
+function clearRoomResume(){ try{ localStorage.removeItem('mono_room_resume'); }catch(e){} }
+function loadRoomResume(){ try{ const raw=localStorage.getItem('mono_room_resume'); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
+async function resumeRoom(rs){
+  try{
+    const r=await apiPost('/api/rejoin',{code:rs.code,pid:rs.pid});
+    if(!r||!r.ok||r.phase!=='playing'){ clearRoomResume(); try{ checkFirstRun(); }catch(e){} return false; }
+    NET.mode='guest'; NET.code=r.code; NET.seat=r.seat; NET.pid=r.pid; NET.version=0; NET._achSeen={};
+    NET.roomMode=r.mode||'online'; NET.roomCount=r.count||0; NET.roomTitle=r.title||'';
+    const lb=$('lobby'); if(lb) lb.style.display='none';
+    pollLoop(); pingLoop();
+    return true;
+  }catch(e){ clearRoomResume(); return false; }
+}
+function tryRoomResumeSoon(){
+  const rs=loadRoomResume(); if(!rs) return false;
+  if(Date.now()-Number(rs.ts||0)>6*3600*1000){ clearRoomResume(); return false; }
+  resumeRoom(rs);
+  return true;
 }
 async function findGame(){
   const stEl=$('lbStatus');
@@ -7733,7 +7759,7 @@ $('waitStart').addEventListener('click',async()=>{ if($('waitStart').disabled) r
 $('waitLeave').addEventListener('click',()=>exitLobby());
 $('hostLeftOk').addEventListener('click',()=>location.reload());
 try{ if(window.AchUI) AchUI.init(); }catch(e){}
-checkFirstRun();
+if(!tryRoomResumeSoon()) checkFirstRun();
 const tgName=tgUserName(); if(tgName){ $('lbName').value=tgName; $('topUserName').textContent=tgName; }
 fetchMyProfile().then(p=>{ if(p&&p.name){ $('lbName').value=p.name; $('topUserName').textContent=p.name; } }).catch(()=>{});
 setInterval(()=>{ if(document.visibilityState!=='hidden') fetchMyProfile().then(()=>{ const _fp=$('profPaneFriends'); if(_fp&&_fp.style.display!=='none') renderFriends(); }).catch(()=>{}); },45000);

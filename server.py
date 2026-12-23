@@ -1707,6 +1707,22 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"code": code, "seat": seat, "pid": pid, "seats": room.seats, "count": room.count,
                                    "title": room.title, "mode": room.mode, "public": room.public})
 
+        if path == "/api/rejoin":
+            code = (data.get("code") or "").strip().upper()
+            pid = str(data.get("pid") or "")
+            room = self.get_room(code)
+            if not room:
+                return self.send_json({"error": "not_found"}, 404)
+            with room.cond:
+                if room.phase == "closed":
+                    return self.send_json({"error": "room_closed"}, 409)
+                seat_obj = next((x for x in room.seats if x.get("pid") == pid), None)
+                if seat_obj is None:
+                    return self.send_json({"error": "bad_pid"}, 403)
+                return self.send_json({"ok": True, "code": room.code, "seat": seat_obj.get("seat"), "pid": pid,
+                                       "seats": room.seats, "count": room.count, "title": room.title,
+                                       "mode": room.mode, "phase": room.phase})
+
         if path == "/api/leave":
             room = self.get_room(data.get("code") or "")
             if not room:
