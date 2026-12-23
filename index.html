@@ -6218,6 +6218,7 @@ function advanceTurn(){
 async function timeoutSurrender(p){
   if(!p||!p.alive||state.over) return;
   state.turnDeadline=null;
+  if(state.teamMode){ await retireTimedOut(p); return; }
   addLog('⏱ Время хода истекло — '+p.name+' сдаётся!',p);
   await bankrupt(p,null);
   NET.surrenderMsg={seat:p.id,seq:(NET.surrenderSeq=(NET.surrenderSeq||0)+1)};
@@ -6227,6 +6228,20 @@ async function timeoutSurrender(p){
   if(decisionResolve&&NET.pendingDecision&&NET.pendingDecision.seat===p.id){ const r=decisionResolve; r(false); }
   while(choiceStack.length){ const cfg=choiceStack.pop(); if(cfg._timer) clearTimeout(cfg._timer); cfg.res(false); }
   parkedChoiceIdx=-1; renderChoiceCard();
+}
+/* 2 на 2: таймаут выбивает только игрока, команда продолжает партию */
+async function retireTimedOut(p){
+  const mates=teamMembers(p.team).filter(x=>x.alive&&x.id!==p.id);
+  addLog('⏱ Время хода истекло — '+p.name+' выбывает из матча, команда продолжает',p);
+  if(decisionResolve&&NET.pendingDecision&&NET.pendingDecision.seat===p.id){ const r=decisionResolve; decisionResolve=null; r(false); }
+  while(choiceStack.length){ const cfg=choiceStack.pop(); if(cfg._timer) clearTimeout(cfg._timer); try{ cfg.res(false); }catch(e){} }
+  parkedChoiceIdx=-1; renderChoiceCard();
+  p.alive=false; p.inJail=false;
+  renderPlayers(); renderTokens(false);
+  NET.surrenderMsg={seat:p.id,seq:(NET.surrenderSeq=(NET.surrenderSeq||0)+1)};
+  scheduleBroadcast(true);
+  if(!mates.length){ await winGameTeam(1-p.team); return; }
+  setTimeout(()=>{ if(!state.over&&players[state.current]===p) advanceTurn(); },500);
 }
 function currentDecisionLeft(){
   if(NET.mode==='guest'){
