@@ -1,0 +1,500 @@
+{
+  "groups": {
+    "pink": {
+      "label": "Роскошь",
+      "color": "#c93668",
+      "build": 500
+    },
+    "orange": {
+      "label": "Спорт",
+      "color": "#fb8c00",
+      "build": 500
+    },
+    "games": {
+      "label": "Игры",
+      "color": "#8d6e63",
+      "build": 600,
+      "noBuild": true
+    },
+    "lightblue": {
+      "label": "Соцсети",
+      "color": "#29b6f6",
+      "build": 750
+    },
+    "red": {
+      "label": "Авто",
+      "color": "#e53935",
+      "build": 1000,
+      "noBuild": true
+    },
+    "blue": {
+      "label": "Напитки",
+      "color": "#1e88e5",
+      "build": 1000
+    },
+    "green": {
+      "label": "Авиакомпании",
+      "color": "#43a047",
+      "build": 1250
+    },
+    "yellow": {
+      "label": "Фастфуд",
+      "color": "#fdd835",
+      "build": 1500
+    },
+    "purple": {
+      "label": "Отели",
+      "color": "#8e24aa",
+      "build": 1750
+    },
+    "premium": {
+      "label": "Премиум",
+      "color": "#546e7a",
+      "build": 2000
+    }
+  },
+  "customRent": {
+    "1": {
+      "base": 20,
+      "br": [
+        100,
+        300,
+        900,
+        1600
+      ],
+      "hotel": 2500
+    },
+    "3": {
+      "base": 40,
+      "br": [
+        200,
+        600,
+        1800,
+        3200
+      ],
+      "hotel": 4500
+    }
+  },
+  "tiles": [
+    {
+      "i": 0,
+      "type": "start",
+      "name": "СТАРТ",
+      "icon": "🚀",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false,
+      "sub": "+2 000k"
+    },
+    {
+      "i": 1,
+      "type": "street",
+      "name": "CHANEL",
+      "icon": "♛",
+      "price": 600,
+      "group": "pink",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 2,
+      "type": "chance",
+      "name": "ШАНС",
+      "icon": "❓",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 3,
+      "type": "street",
+      "name": "BOSS",
+      "icon": "👔",
+      "price": 600,
+      "group": "pink",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 4,
+      "type": "tax",
+      "name": "НАЛОГ",
+      "icon": "💵",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false,
+      "amount": 2000
+    },
+    {
+      "i": 5,
+      "type": "street",
+      "name": "Mercedes",
+      "icon": "☆",
+      "price": 2000,
+      "group": "red",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 6,
+      "type": "street",
+      "name": "adidas",
+      "icon": "≡",
+      "price": 1000,
+      "group": "orange",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 7,
+      "type": "chance",
+      "name": "ШАНС",
+      "icon": "❓",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 8,
+      "type": "street",
+      "name": "PUMA",
+      "icon": "🐆",
+      "price": 1000,
+      "group": "orange",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 9,
+      "type": "street",
+      "name": "LACOSTE",
+      "icon": "🐊",
+      "price": 1200,
+      "group": "orange",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 10,
+      "type": "jail",
+      "name": "ТЮРЬМА",
+      "icon": "🍩",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false,
+      "sub": "just visiting"
+    },
+    {
+      "i": 11,
+      "type": "street",
+      "name": "Telegram",
+      "icon": "✈",
+      "price": 1400,
+      "group": "lightblue",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 12,
+      "type": "street",
+      "name": "Rockstar",
+      "icon": "R★",
+      "price": 1500,
+      "group": "games",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 13,
+      "type": "street",
+      "name": "YouTube",
+      "icon": "▶",
+      "price": 1400,
+      "group": "lightblue",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 14,
+      "type": "street",
+      "name": "Twitter",
+      "icon": "𝕏",
+      "price": 1600,
+      "group": "lightblue",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 15,
+      "type": "street",
+      "name": "AUDI",
+      "icon": "○○○○",
+      "price": 2000,
+      "group": "red",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 16,
+      "type": "street",
+      "name": "Coca-Cola",
+      "icon": "🥤",
+      "price": 1800,
+      "group": "blue",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 17,
+      "type": "chest",
+      "name": "КАЗНА",
+      "icon": "💰",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 18,
+      "type": "street",
+      "name": "pepsi",
+      "icon": "🔵",
+      "price": 1800,
+      "group": "blue",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 19,
+      "type": "street",
+      "name": "Fanta",
+      "icon": "🍊",
+      "price": 2000,
+      "group": "blue",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 20,
+      "type": "jackpot",
+      "name": "ДЖЕКПОТ",
+      "icon": "🎰",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 21,
+      "type": "street",
+      "name": "American Air",
+      "icon": "✈",
+      "price": 2200,
+      "group": "green",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 22,
+      "type": "chance",
+      "name": "ШАНС",
+      "icon": "❓",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 23,
+      "type": "street",
+      "name": "Lufthansa",
+      "icon": "🦅",
+      "price": 2200,
+      "group": "green",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 24,
+      "type": "street",
+      "name": "British Air",
+      "icon": "🛫",
+      "price": 2400,
+      "group": "green",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 25,
+      "type": "street",
+      "name": "Ford",
+      "icon": "🚗",
+      "price": 2000,
+      "group": "red",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 26,
+      "type": "street",
+      "name": "MAX Burger",
+      "icon": "🍔",
+      "price": 2600,
+      "group": "yellow",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 27,
+      "type": "street",
+      "name": "Burger King",
+      "icon": "👑",
+      "price": 2600,
+      "group": "yellow",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 28,
+      "type": "street",
+      "name": "ROVIO",
+      "icon": "🐤",
+      "price": 1500,
+      "group": "games",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 29,
+      "type": "street",
+      "name": "KFC",
+      "icon": "🍗",
+      "price": 2800,
+      "group": "yellow",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 30,
+      "type": "gotojail",
+      "name": "В тюрьму!",
+      "icon": "👮",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 31,
+      "type": "street",
+      "name": "Holiday Inn",
+      "icon": "H",
+      "price": 3000,
+      "group": "purple",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 32,
+      "type": "street",
+      "name": "Radisson",
+      "icon": "ℛ",
+      "price": 3000,
+      "group": "purple",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 33,
+      "type": "chest",
+      "name": "КАЗНА",
+      "icon": "💰",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 34,
+      "type": "street",
+      "name": "NOVOTEL",
+      "icon": "N",
+      "price": 3200,
+      "group": "purple",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 35,
+      "type": "street",
+      "name": "LAND ROVER",
+      "icon": "🏔",
+      "price": 2000,
+      "group": "red",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 36,
+      "type": "luxury",
+      "name": "РОСКОШЬ",
+      "icon": "💎",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false,
+      "amount": 1000
+    },
+    {
+      "i": 37,
+      "type": "street",
+      "name": "Apple",
+      "icon": "🍎",
+      "price": 3500,
+      "group": "premium",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 38,
+      "type": "chest",
+      "name": "КАЗНА",
+      "icon": "💰",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    },
+    {
+      "i": 39,
+      "type": "street",
+      "name": "NOKIA",
+      "icon": "📱",
+      "price": 4000,
+      "group": "premium",
+      "owner": null,
+      "buildings": 0,
+      "mortgaged": false
+    }
+  ]
+}

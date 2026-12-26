@@ -3915,7 +3915,7 @@ function applyTheme(t){ const th=(t==='light')?'light':'dark'; document.body.cla
 try{ applyTheme(localStorage.getItem('mono_theme')||'dark'); }catch(e){}
 
 /* ================= Онлайн (комнаты через server.py, long polling) ================= */
-const NET={mode:'local',code:null,seat:0,pid:null,pingMs:null,version:0,api:'',seats:[],hostLog:[],pendingDecision:null,lastDice:null,lastDiceSeq:0,diceSeq:0,engineStarted:false,winnerName:null,_overShown:false,_inWaiting:false,_leftSent:false,_hostLeftHandled:false,achEvents:[],_achSeen:{}};
+const NET={mode:'local',code:null,seat:0,pid:null,pingMs:null,version:0,api:'',seats:[],hostLog:[],pendingDecision:null,lastDice:null,lastDiceSeq:0,diceSeq:0,engineStarted:false,authoritative:false,winnerName:null,_overShown:false,_inWaiting:false,_leftSent:false,_hostLeftHandled:false,achEvents:[],_achSeen:{}};
 function apiBase(){
   let v=NET.api||'';
   if(!v){ try{ v=localStorage.getItem('mono_api')||''; }catch(e){} }
@@ -3976,6 +3976,7 @@ function scheduleBroadcast(immediate){
 }
 async function doBroadcast(){
   if(NET.mode!=='host'||!NET.code||!NET.engineStarted) return;
+  try{ saveHostResume(); }catch(e){}
   try{ await apiPost('/api/state',{code:NET.code,seat:NET.seat,pid:NET.pid,state:snapshotState()}); }catch(e){}
 }
 function snapshotState(){
@@ -4076,6 +4077,31 @@ function showWaiting(isHost){
   const wc=$('waitCode'); if(wc) wc.textContent=NET.code||'------';
   const wb=$('waitStart'); if(wb){ wb.style.display=isHost?'block':'none'; wb.disabled=true; }
 }
+/* Анимация перемещения фишек по серверным событиям (сама экономика уже применена). */
+async function animateServerMoves(events){
+  const moves=(events||[]).filter(e=>e.type==='move');
+  if(!moves.length||NET._moveAnimBusy) return;
+  NET._moveAnimBusy=true;
+  try{
+    for(const ev of moves){
+      const p=players[ev.seat], el=p&&p._tokenEl;
+      if(!el) continue;
+      const a=tileCenterPx(ev.from,0), b=tileCenterPx(ev.to,0);
+      const dur=180, t0=performance.now();
+      await new Promise(res=>{
+        function frame(now){
+          const t=Math.min(1,(now-t0)/dur);
+          const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+          const hop=Math.sin(e*Math.PI)*8;
+          el.style.transition='none';
+          el.style.transform='translate('+(a.x+(b.x-a.x)*e).toFixed(1)+'px,'+(a.y+(b.y-a.y)*e-hop).toFixed(1)+'px) translate(-50%,-50%)';
+          if(t<1) requestAnimationFrame(frame); else res();
+        }
+        requestAnimationFrame(frame);
+      });
+    }
+  } finally { NET._moveAnimBusy=false; renderTokens(false); }
+}
 async function pollLoop(){
   let since=NET.version||0;
   while(NET.mode==='host'||NET.mode==='guest'){
@@ -4086,8 +4112,10 @@ async function pollLoop(){
         if(NET.mode==='guest') applySnapshot(st);
         else{
           if(st.phase==='waiting') applyWaiting(st);
-          else if(st.phase==='playing'&&!NET.engineStarted) startOnlineHostGame(st.seats,st.count,st.mode);
+          else if(st.phase==='playing'&&!NET.engineStarted) startOnlineHostGame(st.seats,st.count,st.mode,st.serverAuthoritative);
+          if(NET.mode==='guest') applySnapshot(st);
         }
+        if(res.events&&res.events.length&&NET.authoritative) animateServerMoves(res.events).catch(()=>{});
         since=res.version; NET.version=res.version;
       }
     }catch(e){ await sleep(1500); }
@@ -4105,31 +4133,57 @@ async function hostIntentLoop(){
 async function handleHostIntent(it){
   const p=players[it.seat]; if(!p) return;
   const z=it.intent||it;
+  if(!z||typeof z!=='object') return;
+  if(z.type==='decision'){
+    /* Ответ на решение принимаем только от игрока, которому оно адресовано */
+    if(decisionResolve&&NET.pendingDecision&&NET.pendingDecision.seat===it.seat&&String(z.decisionId)===String(NET.pendingDecision.id)){
+      const r=decisionResolve; decisionResolve=null; r(z.value);
+    }
+    return;
+  }
   if(z.type==='dice'){
     p.dice=diceSkinById(z.dice).id;
     const _ds=(NET.seats||[]).find(x=>x.seat===it.seat); if(_ds) _ds.dice=p.dice;
     renderPlayers(); scheduleBroadcast(true);
-  } else if(z.type==='decision'){
-    if(decisionResolve&&NET.pendingDecision&&z.decisionId===NET.pendingDecision.id){ const r=decisionResolve; decisionResolve=null; r(z.value); }
   } else if(z.type==='asset'){
-    if(p.alive&&applyAssetAction(p,z.act,z.idx)){ renderAllTiles(); renderPlayers(); scheduleBroadcast(true); }
+    if(p.alive&&Number.isInteger(z.idx)&&z.idx>=0&&z.idx<40
+       &&['build','hotel','sellb','mort','unmort'].includes(z.act)
+       &&applyAssetAction(p,z.act,z.idx)){ renderAllTiles(); renderPlayers(); scheduleBroadcast(true); }
   } else if(z.type==='chat'){
     addLog('💬 '+escapeHtml(String(z.text||'').slice(0,120)),p);
   } else if(z.type==='tradePropose'){
     const other=players[z.toSeat];
-    if(other&&other.alive&&p.alive&&z.terms){
+    const ts=z.terms;
+    const okTerms=ts&&Number.isInteger(ts.giveMoney)&&Number.isInteger(ts.getMoney)
+      &&ts.giveMoney>=0&&ts.getMoney>=0&&ts.giveMoney<=100000000&&ts.getMoney<=100000000
+      &&Array.isArray(ts.giveProps)&&Array.isArray(ts.getProps)
+      &&[...ts.giveProps,...ts.getProps].every(i=>Number.isInteger(i)&&i>=0&&i<40&&BOARD[i].type==='street'&&BOARD[i].buildings===0);
+    if(other&&other.alive&&p.alive&&okTerms
+       &&state.current===p.id&&!(state.teamMode&&p.team===other.team)){
       parkRemoteDecisionFor(p.id);
-      handleProposedTrade(p,other,z.terms).finally(()=>resumeParkedRemoteDecision());
+      handleProposedTrade(p,other,ts).finally(()=>resumeParkedRemoteDecision());
     }
   } else if(z.type==='timerPause'){
-    timerSetPaused(z.paused?1:-1);
-    scheduleBroadcast(true);
+    if(p.id===(state.turnDeadlineSeat!=null?state.turnDeadlineSeat:state.current)){
+      timerSetPaused(z.paused?1:-1);
+      scheduleBroadcast(true);
+    }
   } else if(z.type==='ping'){
     const ms=Math.max(0,Math.min(9999,Math.round(+z.ms||0)));
-    if(p) p._ping=ms;
+    p._ping=ms;
     scheduleBroadcast();
   } else if(z.type==='surrender'){
     await doSurrender(p,true);
+  } else if(z.type==='timeout_tick'&&NET.mode==='host'){
+    /* Мягкий таймаут хода от сервера: авто-бросок вместо банкротства. */
+    const top=choiceStack[choiceStack.length-1];
+    if(top&&top.buttons.some(b=>b.value==='roll')){
+      choiceStack.pop(); renderChoiceCard(); renderPlayers();
+      try{ if(top.res) top.res('roll'); }catch(e){}
+    } else if(decisionResolve&&NET.pendingDecision&&NET.pendingDecision.buttons.some(b=>b.value==='roll')){
+      const r=decisionResolve; if(r) r('roll');
+    }
+    scheduleBroadcast(true);
   }
 }
 let guestDecisionId=null;
@@ -4143,6 +4197,7 @@ function renderGuestDecision(pend){
     return;
   }
   if(pend.tag==='pay') state._payingPlayerId=pend.seat;
+  else state._payingPlayerId=null;
   const mkBtns=()=>pend.buttons.map(b=>({label:b.label,value:b.value,cls:b.cls,disabled:b.disabled,localAction:b.localAction}));
   const existing=choiceStack.find(c=>c._guestId===pend.id);
   if(existing){
@@ -4164,6 +4219,7 @@ function renderGuestDecision(pend){
 }
 function applySnapshot(st){
   if(!st) return;
+  NET.authoritative=!!st.serverAuthoritative;
   if(st.phase==='closed'){ onHostLeft(st); return; }
   if(st.phase==='waiting'||(st.phase==='playing'&&!st.players)){ applyWaiting(st); return; }
   NET._inWaiting=false;
@@ -4218,8 +4274,20 @@ function applySnapshot(st){
     else showInfo('🏆 Игра окончена','Победитель — <b>'+escapeHtml(st.winnerName||'')+'</b>!','Новая игра').then(()=>location.reload());
   }
 }
-function startOnlineHostGame(seats,totalCount,roomMode){
+function startOnlineHostGame(seats,totalCount,roomMode,authoritative){
   if(NET.engineStarted) return;
+  /* В авторитетном режиме сервер ведёт партию: все клиенты, включая создателя,
+     работают как равноправные получатели снапшотов и не запускают doTurn. */
+  if(authoritative){
+    NET.authoritative=true; NET.engineStarted=true; NET.mode='guest';
+    state.mode='online'; state.started=true;
+    NET._inWaiting=false; clearHostResume();
+    $('waiting').style.display='none'; $('lobby').style.display='none';
+    $('log').innerHTML=''; NET.hostLog=[];
+    showGameLoading();
+    return;
+  }
+  NET.authoritative=false;
   showGameLoading();
   NET.engineStarted=true; state.mode='online';
   const total=totalCount||(seats||[]).length; const botNames=(seats||[]).length<total?shuffle(BOT_NAMES.slice()):BOT_NAMES.slice(); let botIdx=0;
@@ -4271,6 +4339,7 @@ async function onlineCreate(opts){
     NET.mode='host'; NET.code=res.code; NET.seat=res.seat; NET.pid=res.pid||null; NET.version=0; NET.hostLog=[]; NET.engineStarted=false; NET.seats=res.seats; NET.achEvents=[]; NET._achSeen={};
     const mineC=(res.seats||[]).find(x=>x.seat===res.seat); if(mineC&&mineC.avatar) syncTopFromServerAvatar(mineC.avatar);
     NET.roomMode=res.mode||opts.mode||'online'; NET.roomCount=res.count||opts.count||lbCount; NET.roomTitle=res.title||'';
+    if(res.authoritative){ NET.authoritative=true; saveRoomResume(); }
     showWaiting(true); applyWaiting({phase:'waiting',seats:res.seats,count:res.count,title:res.title,mode:res.mode});
     if(stEl) stEl.textContent='';
     pollLoop(); hostIntentLoop(); pingLoop();
@@ -4303,17 +4372,23 @@ async function onlineJoin(){
   return onlineJoinCode(code);
 }
 /* --- возврат в идущий матч после перезагрузки --- */
+/* Ссылка на матч хранится в sessionStorage (на вкладку), иначе при двух вкладках
+   одного браузера гость при перезагрузке подхватывает сессию хоста и сам становится хостом. */
 function saveRoomResume(){
-  try{ if(NET.mode==='guest'&&NET.code&&NET.pid) localStorage.setItem('mono_room_resume',JSON.stringify({code:NET.code,seat:NET.seat,pid:NET.pid,ts:Date.now()})); }catch(e){}
+  try{
+    localStorage.removeItem('mono_room_resume');
+    if((NET.mode==='guest'||NET.authoritative)&&NET.code&&NET.pid) sessionStorage.setItem('mono_room_resume',JSON.stringify({code:NET.code,seat:NET.seat,pid:NET.pid,ts:Date.now()}));
+  }catch(e){}
 }
-function clearRoomResume(){ try{ localStorage.removeItem('mono_room_resume'); }catch(e){} }
-function loadRoomResume(){ try{ const raw=localStorage.getItem('mono_room_resume'); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
+function clearRoomResume(){ try{ sessionStorage.removeItem('mono_room_resume'); localStorage.removeItem('mono_room_resume'); }catch(e){} }
+function loadRoomResume(){ try{ const raw=sessionStorage.getItem('mono_room_resume'); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
 async function resumeRoom(rs){
   try{
     const r=await apiPost('/api/rejoin',{code:rs.code,pid:rs.pid});
     if(!r||!r.ok||r.phase!=='playing'){ clearRoomResume(); try{ checkFirstRun(); }catch(e){} return false; }
     NET.mode='guest'; NET.code=r.code; NET.seat=r.seat; NET.pid=r.pid; NET.version=0; NET._achSeen={};
     NET.roomMode=r.mode||'online'; NET.roomCount=r.count||0; NET.roomTitle=r.title||'';
+    NET.authoritative=!!r.authoritative;
     const lb=$('lobby'); if(lb) lb.style.display='none';
     pollLoop(); pingLoop();
     return true;
@@ -4330,15 +4405,16 @@ function tryRoomResumeSoon(){
 /* --- восстановление партии у хоста (он ведёт игру) --- */
 function saveHostResume(){
   try{
+    localStorage.removeItem('mono_host_resume');
     if(NET.mode!=='host'||!NET.code||!NET.pid||state.over||!state.started) return;
     const snap={code:NET.code,pid:NET.pid,seat:NET.seat,roomMode:NET.roomMode,roomCount:NET.roomCount,roomTitle:NET.roomTitle,ts:Date.now(),
       intentSince:Number(NET.intentSince)||0,
       state:snapshotState(),hostLog:(NET.hostLog||[]).slice(-60),turnOrder:state.turnOrder||null};
-    localStorage.setItem('mono_host_resume',JSON.stringify(snap));
+    sessionStorage.setItem('mono_host_resume',JSON.stringify(snap));
   }catch(e){}
 }
-function clearHostResume(){ try{ localStorage.removeItem('mono_host_resume'); }catch(e){} }
-function loadHostResume(){ try{ const raw=localStorage.getItem('mono_host_resume'); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
+function clearHostResume(){ try{ sessionStorage.removeItem('mono_host_resume'); localStorage.removeItem('mono_host_resume'); }catch(e){} }
+function loadHostResume(){ try{ const raw=sessionStorage.getItem('mono_host_resume'); return raw?JSON.parse(raw):null; }catch(e){ return null; } }
 async function resumeHost(rs){
   try{
     if(!rs||!rs.state||!rs.pid) return false;
@@ -4355,6 +4431,9 @@ async function resumeHost(rs){
     NET.intentSince = Number(r.intents_count||0);
     NET.roomMode=r.mode||rs.roomMode||'online'; NET.roomCount=r.count||rs.roomCount||4; NET.roomTitle=r.title||rs.roomTitle||'';
     NET.seats=r.seats||[]; NET.hostLog=rs.hostLog||[]; NET._achSeen={}; NET._inWaiting=false;
+    NET.lastDiceSeq=(st.lastDice&&st.lastDice.seq)?st.lastDice.seq:0;
+    NET.surrenderSeq=NET.surrenderSeq||0;
+    NET._overShown=!!st.over; NET.winnerName=st.winnerName||null;
     state.mode='online'; state.started=true; state.over=!!st.over;
     state.teamMode=!!st.teamMode; state.turnOrder=rs.turnOrder||st.teamOrder||null;
     state.current=st.current; state.round=st.round; state.pot=st.pot; state.startedAt=st.startedAt;
@@ -4370,11 +4449,36 @@ async function resumeHost(rs){
     if(state.teamMode){ players.forEach(p=>{ if(p.team==null) p.team=p.id<2?0:1; }); setupTeamEconomy(players,false); }
     const w=$('waiting'); if(w) w.style.display='none';
     const lb=$('lobby'); if(lb) lb.style.display='none';
+    if(st.turnLeft!=null&&st.turnSeat!=null){
+      state.turnDeadlineSeat=st.turnSeat;
+      state.turnDeadline=st.turnPaused?null:Date.now()+Math.max(0,st.turnLeft)*1000;
+      state._pausedLeft=st.turnPaused?Math.max(0,st.turnLeft)*1000:null;
+      state._pauseDepth=st.turnPaused?1:0;
+      state._pausedAt=st.turnPaused?Date.now():null;
+    }
     renderAllTiles(); renderPlayers(); renderTokens(false);
     addLog('🔄 Партия восстановлена после переподключения хоста.');
     hostIntentLoop(); pollLoop(); pingLoop();
     scheduleBroadcast(true);
-    setTimeout(()=>doTurn(),800);
+    const pend=st.pending;
+    if(pend&&pend.seat!==0&&!state.over){
+      /* Восстанавливаем отложенное решение удалённого игрока: без этого гость
+         не сможет ответить после перезагрузки хоста и партия зависнет. */
+      remoteDecisionQueue.length=0;
+      const tv=pend.tag==='pay'?'surrender':(pend.tag==='buy'?'skip':(pend.tag==='auction'?'pass':false));
+      remoteDecisionQueue.push({title:pend.title,text:pend.text,buttons:Array.isArray(pend.buttons)?pend.buttons:[],
+        seat:pend.seat,tag:pend.tag||null,amount:pend.amount||null,
+        timeoutMs:pend.leftSec!=null?Math.max(3000,pend.leftSec*1000):25000,
+        timeoutValue:tv,
+        res:function(){ if(!state.over) setTimeout(()=>advanceTurn(),400); }});
+      pumpRemoteDecision();
+    } else if(pend&&pend.seat===0&&!state.over){
+      const cfg={title:pend.title,text:pend.text,buttons:Array.isArray(pend.buttons)?pend.buttons:[{label:'OK',value:true}],
+        seat:0,res:function(){ setTimeout(()=>doTurn(),400); }};
+      choiceStack.push(cfg); renderChoiceCard(); renderPlayers();
+    } else {
+      setTimeout(()=>doTurn(),800);
+    }
     return true;
   }catch(e){
     try{ console.error('[resume]',e); }catch(_e){}
@@ -4881,8 +4985,11 @@ function showChoice(title,text,buttons,opts){
   const p=players[seat];
   if(p&&!p.isBot&&NET.mode!=='guest'){ state.turnDeadline=Date.now()+60000; state.turnDeadlineSeat=seat; }
   if(NET.mode==='host'&&p&&p._remote){
+    /* Удалённый игрок может закрыть приложение: без таймаута очередь решений
+       (покупка, аукцион, оплата) зависнет и заблокирует всю партию. */
+    const _to=(opts&&opts.timeoutMs)?opts.timeoutMs:20000;
     return new Promise(res=>{
-      remoteDecisionQueue.push({title:title,text:text,buttons:buttons,seat:seat,tag:(opts&&opts.tag)||null,amount:(opts&&opts.amount)||null,timeoutMs:(opts&&opts.timeoutMs)||null,timeoutValue:(opts&&opts.timeoutValue!==undefined?opts.timeoutValue:false),res:res});
+      remoteDecisionQueue.push({title:title,text:text,buttons:buttons,seat:seat,tag:(opts&&opts.tag)||null,amount:(opts&&opts.amount)||null,timeoutMs:_to,timeoutValue:(opts&&opts.timeoutValue!==undefined?opts.timeoutValue:false),res:res});
       pumpRemoteDecision();
     });
   }
@@ -5095,6 +5202,22 @@ async function rollDiceAnim(preset){
   return [a,b];
 }
 
+/* В онлайн-комнатах результат броска выдаёт сервер (/api/roll):
+   клиент только анимирует уже полученные значения, подделать кубики нельзя.
+   Локальные режимы (боты / один телефон) по-прежнему бросают на клиенте. */
+async function requestRoll(){
+  if(NET.mode==='host'&&(NET.roomMode==='online'||NET.roomMode==='team')&&NET.code){
+    try{ await apiPost('/api/rollDone',{code:NET.code,seat:NET.seat,pid:NET.pid,seq:(NET.lastDice&&NET.lastDice.seq)||0}); }catch(e){}
+    const r=await apiPost('/api/roll',{code:NET.code,seat:NET.seat,pid:NET.pid});
+    const d=r.dice;
+    NET.lastDice={a:d.a,b:d.b,seq:d.seq,ts:d.ts,seat:state.current};
+    scheduleBroadcast(true);
+    await rollDiceAnim({a:d.a,b:d.b,seat:state.current});
+    return [d.a,d.b];
+  }
+  return rollDiceAnim();
+}
+
 /* ================= Движение ================= */
 async function moveSteps(p,steps){
   const dir=steps>=0?1:-1; let n=Math.abs(steps);
@@ -5193,7 +5316,7 @@ async function payModalHuman(payer,amount,creditor,reason){
       if(totalBudget(payer)<amount*0.75) btns.push({label:'🏳️ Сдаться',value:'surrender',cls:'red'});
       const v=await showChoice('💸 Не хватает денег',
         escapeHtml(payer.name)+', нужно заплатить <b>'+fmt(amount)+'</b> — '+escapeHtml(toName)+(reason?' ('+escapeHtml(reason)+')':'')+'.<br>Баланс: <b>'+money(payer.balance)+'</b>.',
-        btns,{seat:payer.id,tag:'pay',amount:amount});
+        btns,{seat:payer.id,tag:'pay',amount:amount,timeoutMs:25000,timeoutValue:'surrender'});
       if(v==='paid') return 'paid';
       if(v==='surrender') return 'surrender';
       if(!(NET.mode==='host'&&payer._remote)) await openAssets(payer);
@@ -5208,7 +5331,7 @@ async function doSurrender(p,skipConfirm){
     const v=await showChoice('🏳️ Сдаться?',(state.teamMode?'Ваша команда потеряет все поля и деньги, игра для команды закончится.':'Вы потеряете все поля и деньги, игра для вас закончится.')+' Продолжить?',[
       {label:'🏳️ Сдаться',value:'yes',cls:'red'},
       {label:'Отмена',value:'no',cls:'grey'}
-    ],{seat:p.id});
+    ],{seat:p.id,timeoutMs:20000,timeoutValue:'no'});
     if(v!=='yes') return;
   }
   if(decisionResolve&&NET.pendingDecision&&NET.pendingDecision.seat===p.id){ const r=decisionResolve; decisionResolve=null; NET.pendingDecision=null; r(false); }
@@ -5422,7 +5545,7 @@ async function jailTurn(p){
   return rollOutOfJail(p);
 }
 async function rollOutOfJail(p){
-  const [a,b]=await rollDiceAnim();
+  const [a,b]=await requestRoll();
   addLog('выбрасывает '+a+':'+b,p);
   achFire('onRoll', p, a, b);
   if(a===b){ p.inJail=false; p.jailAttempts=0; addLog('выпал дубль — выходит из тюрьмы!',p); achFire('onJailEscapeDouble', p); renderPlayers(); await moveSteps(p,a+b); return 'moved'; }
@@ -5487,7 +5610,7 @@ async function runAuction(idx,excludeId){
         await showChoice('🔨 Аукцион: '+t.name,'Текущая ставка: '+(bid?fmt(bid):'—')+'.<br>У вас недостаточно средств для ставки '+fmt(nextBid)+' (баланс '+money(cand.balance)+').',[
           {label:'🔨 Ставка '+fmt(nextBid),value:'bid',disabled:true},
           {label:'Пропустить',value:'pass',cls:'grey'}
-        ],{seat:cand.id});
+        ],{seat:cand.id,timeoutMs:20000,timeoutValue:'pass'});
       }
     } else if(cand.isBot){
       if(cand.balance>nextBid+600&&Math.random()<0.75){ bid=nextBid; leader=cand; passes=0; raised=true; addLog('🔨 '+cand.name+' ставит '+fmt(bid)+' за '+t.name,cand); }
@@ -5495,7 +5618,7 @@ async function runAuction(idx,excludeId){
       const v=await showChoice('🔨 Аукцион: '+t.name,'Текущая ставка: '+(bid?fmt(bid):'—')+'.<br>Баланс: '+money(cand.balance)+'. Назовите '+fmt(nextBid)+' или пропустите.',[
         {label:'🔨 Ставка '+fmt(nextBid),value:'bid'},
         {label:'Пропустить',value:'pass',cls:'grey'}
-      ],{seat:cand.id});
+      ],{seat:cand.id,timeoutMs:20000,timeoutValue:'pass'});
       if(v==='bid'){ bid=nextBid; leader=cand; passes=0; raised=true; addLog('🔨 '+cand.name+' ставит '+fmt(bid)+' за '+t.name,cand); }
     }
     if(!raised){
@@ -5526,7 +5649,7 @@ async function tryBuy(p,idx){
       const v=await showChoice(t.name+' — покупаем?','Если вы откажетесь, то поле будет выставлено на аукцион.',[
         {label:'Купить за '+fmt(t.price),value:'buy',disabled:p.balance<t.price},
         {label:'Аукцион',value:'skip',cls:'grey'}
-      ],{seat:p.id,tag:'buy',amount:t.price});
+      ],{seat:p.id,tag:'buy',amount:t.price,timeoutMs:25000,timeoutValue:'skip'});
       if(v==='buy'&&p.balance>=t.price){ buy=true; break; }
       if(v==='skip'){ buy=false; break; }
       if(!(NET.mode==='host'&&p._remote)) await openAssets(p);
@@ -5859,7 +5982,20 @@ function tradeSummary(a,b,t){
   const fp=arr=>arr.length?arr.map(i=>escapeHtml(BOARD[i].name)+(BOARD[i].mortgaged?' 🔒':'')).join(', '):'—';
   return '<b>'+escapeHtml(a.name)+'</b> отдаёт: '+fmt(t.giveMoney)+(t.giveProps.length?' + '+fp(t.giveProps):'')+'<br><b>'+escapeHtml(b.name)+'</b> отдаёт: '+fmt(t.getMoney)+(t.getProps.length?' + '+fp(t.getProps):'');
 }
+function tradeTermsValid(a,b,t){
+  if(!a||!b||!t||!a.alive||!b.alive||a.id===b.id) return false;
+  if(state.teamMode&&a.team!=null&&a.team===b.team) return false;
+  const isMoney=v=>Number.isFinite(v)&&Number.isInteger(Math.round(v))&&v>=0&&v<=100000000;
+  const isProps=arr=>Array.isArray(arr)&&arr.length<=40&&new Set(arr).size===arr.length
+    &&arr.every(i=>Number.isInteger(i)&&i>=0&&i<40&&BOARD[i].type==='street'&&BOARD[i].buildings===0);
+  if(!isMoney(t.giveMoney)||!isMoney(t.getMoney)||!isProps(t.giveProps)||!isProps(t.getProps)) return false;
+  if(a.balance<t.giveMoney||b.balance<t.getMoney) return false;
+  if(!t.giveProps.every(i=>sameOwner(BOARD[i].owner,a.id))) return false;
+  if(!t.getProps.every(i=>sameOwner(BOARD[i].owner,b.id))) return false;
+  return true;
+}
 function executeTrade(a,b,aMoney,aProps,bMoney,bProps){
+  if(!tradeTermsValid(a,b,{giveMoney:aMoney,giveProps:aProps,getMoney:bMoney,getProps:bProps})) return false;
   if(NET.mode!=='guest'&&state.startedAt&&((a.id===0&&!a.isBot)||(b.id===0&&!b.isBot))) recordProfileDeal(state.startedAt);
   a.balance-=aMoney; b.balance+=aMoney;
   b.balance-=bMoney; a.balance+=bMoney;
@@ -5871,6 +6007,7 @@ function executeTrade(a,b,aMoney,aProps,bMoney,bProps){
   haptic('medium');
   renderAllTiles(); renderPlayers(); renderTokens(false);
   achFire('onTradeExecuted', a, b, aProps, bProps);
+  return true;
 }
 /* Выбор полей для обмена — кликами прямо по доске */
 function tradeEligible(i,pid){ const t=BOARD[i]; return t.type==='street'&&sameOwner(t.owner,pid)&&t.buildings===0; }
@@ -5969,9 +6106,8 @@ function pickPartnerInPopup(box,me){
   });
 }
 async function handleProposedTrade(me,other,t){
-  const valid=t.giveProps.every(i=>sameOwner(BOARD[i].owner,me.id))&&t.getProps.every(i=>sameOwner(BOARD[i].owner,other.id))&&me.balance>=t.giveMoney&&other.balance>=t.getMoney;
-  if(!valid){
-    addLog('🤝 сделка не состоялась: условия изменились');
+  if(!tradeTermsValid(me,other,t)){
+    addLog('🤝 сделка не состоялась: условия изменились или предложение некорректно');
     return;
   }
   if(other.isBot){
@@ -6034,9 +6170,13 @@ async function botProposeTrade(bot){
 }
 /* ================= Ход игры ================= */
 async function waitHumanRoll(p){
+  /* Ход завершён (включая дубль) — разрешаем серверу принять следующий бросок. */
+  if(NET.mode==='host'&&(NET.roomMode==='online'||NET.roomMode==='team')&&NET.code){
+    try{ await apiPost('/api/rollDone',{code:NET.code,seat:NET.seat,pid:NET.pid,seq:(NET.lastDice&&NET.lastDice.seq)||0}); }catch(e){}
+  }
   const v=await showChoice('Ваш ход!',p.name+', ваш ход! Мы болеем за вас! 🎉',[
     {label:'🎲 Бросить кубики',value:'roll'}
-  ]);
+  ],{seat:p.id,timeoutMs:55000,timeoutValue:'roll'});
   if(v!=='roll'&&(!p.alive||state.over)) return;
 }
 /* Меню «Завершить ход» нет: ход заканчивается автоматически после разрешения клетки.
@@ -6067,7 +6207,7 @@ async function doTurn(){
         resetBuildRec(p);
         if(p.isBot) await sleep(750); else await waitHumanRoll(p);
         if(!state.over&&p.alive){
-          const [a,b]=await rollDiceAnim();
+          const [a,b]=await requestRoll();
           addLog('выбрасывает '+a+':'+b+(a===b?' — дубль!':''),p); achFire('onRoll', p, a, b);
           if(a===b){ if(p.isBot) await botBuild(p); }
           await moveSteps(p,a+b);
@@ -6081,7 +6221,7 @@ async function doTurn(){
     else await waitHumanRoll(p);
     if(state.over) return;
     if(!p.alive) break;
-    const [a,b]=await rollDiceAnim();
+    const [a,b]=await requestRoll();
     addLog('выбрасывает '+a+':'+b+(a===b?' — дубль!':''),p); achFire('onRoll', p, a, b);
     if(a===b){
       doubles++;
@@ -6192,8 +6332,9 @@ function timerSetPaused(delta){
   state._pauseDepth=Math.max(0,(state._pauseDepth||0)+delta);
   if(delta>0){
     if(state.turnDeadline){ state._pausedLeft=state.turnDeadline-Date.now(); state.turnDeadline=null; }
+    if(state._pauseDepth>0&&!state._pausedAt) state._pausedAt=Date.now();
   } else if(state._pauseDepth===0&&state._pausedLeft!=null){
-    state.turnDeadline=Date.now()+state._pausedLeft; state._pausedLeft=null;
+    state.turnDeadline=Date.now()+state._pausedLeft; state._pausedLeft=null; state._pausedAt=null;
   }
 }
 function tickTurnTimer(){
@@ -6205,6 +6346,11 @@ function tickTurnTimer(){
       mt.textContent='🏁 '+ft; mt.classList.toggle('overtime',over);
       mt.title=over?'Выплаты за круг отключены (партия идёт больше 20 минут)':'Время партии (выплаты за круг отключатся после 20 минут)';
     } else { mt.textContent='🏁 0:00'; mt.classList.remove('overtime'); }
+  }
+  /* Если гость закрыл вкладку с открытым попапом активов, его пауза не должна
+     держать таймер хоста бесконечно. */
+  if(NET.mode!=='guest'&&state._pausedLeft!=null&&state._pausedAt&&Date.now()-state._pausedAt>20000){
+    state._pauseDepth=0; state._pausedAt=null; timerSetPaused(-1); scheduleBroadcast(true);
   }
   let left=null;
   if(NET.mode==='guest'&&NET.turnLeftAt) left=NET.turnLeftAt.frozen?NET.turnLeftAt.val:Math.max(0,NET.turnLeftAt.val-Math.floor((Date.now()-NET.turnLeftAt.at)/1000));
@@ -6226,7 +6372,12 @@ function tickTurnTimer(){
   if(badge){ badge.textContent=showLeft; badge.style.background=showLeft<=10?'#e53935':''; }
   if(left!=null&&left<=0&&NET.mode!=='guest'&&state.started&&!state.over){
     const p=players[state.turnDeadlineSeat!=null?state.turnDeadlineSeat:state.current];
-    if(p&&p.alive&&!p.isBot&&state.turnDeadline){ state.turnDeadline=null; timeoutSurrender(p); }
+    if(p&&p.alive&&!p.isBot&&state.turnDeadline){
+      state.turnDeadline=null;
+      if(NET.mode==='host'&&(NET.roomMode==='online'||NET.roomMode==='team')){
+        /* Серверный тикер пришлёт timeout_tick → авто-бросок, без банкротства. */
+      } else timeoutSurrender(p);
+    }
   }
 }
 setInterval(tickTurnTimer,250);

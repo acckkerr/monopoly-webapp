@@ -131,7 +131,7 @@ def bot_loop():
 
 
 class Handler(SimpleHTTPRequestHandler):
-    BLOCKED_NAMES = {"token.txt", "profiles.json", "avatars.json", ".env", ".gitignore"}
+    BLOCKED_NAMES = {"token.txt", "profiles.json", "avatars.json", "matches.json", ".env", ".gitignore"}
     BLOCKED_DIRS = {"__pycache__", "avatars_cache", ".git"}
 
     def __init__(self, *args, **kwargs):

@@ -17,6 +17,8 @@ API (JSON, CORS включён — годится и для статики с Gi
   POST /api/state    {code, seat=0, state}    -> {ok, version}  (публикует хост)
   POST /api/intent   {code, seat, intent}     -> {ok}           (действия гостей)
   GET  /api/intents?code=XXXXXX&since=N       -> {intents:[...]}            (long poll)
+  POST /api/roll     {code, seat, pid}        -> {ok, dice}     (серверный бросок)
+  POST /api/rollDone {code, seat, pid, seq}   -> {ok}           (разрешить следующий бросок)
 
 Модель: хост (seat 0) ведёт партию на своём клиенте и публикует снапшоты состояния,
 гости шлют интенты (решения, действия с полями, чат, обмен, сдача). Комнаты приватные
@@ -24,12 +26,14 @@ API (JSON, CORS включён — годится и для статики с Gi
 """
 import base64
 import collections
+import importlib
 import hashlib
 import hmac
 import json
 import os
 import re
 import random
+import secrets
 import threading
 import time
 import urllib.error
@@ -45,6 +49,12 @@ SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
 SUPABASE_KEY = (os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SUPABASE_KEY") or os.environ.get("SUPABASE_ANON_KEY") or "").strip()
 SUPABASE_ENABLED = bool(SUPABASE_URL and SUPABASE_KEY)
 ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in (os.environ.get("ALLOWED_ORIGINS") or "").split(",") if o.strip()]
+SERVER_AUTHORITATIVE = (os.environ.get("SERVER_AUTHORITATIVE", "1").strip().lower() not in ("0", "false", "no"))
+try:
+    game_engine = importlib.import_module("game_engine")
+except Exception as _ge:
+    game_engine = None
+    print("[engine] game_engine.py unavailable, falling back to host-authoritative mode", flush=True)
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LEN = 6
 
@@ -59,6 +69,10 @@ _rate_hits = {}
 RATE_LIMITS = {
     "/api/create": (20, 600),
     "/api/join": (40, 600),
+    "/api/rejoin": (60, 600),
+    "/api/leave": (60, 600),
+    "/api/hostStart": (40, 600),
+    "/api/seatDice": (60, 60),
     "/api/profile": (150, 60),
     "/api/avatar/set": (20, 60),
     "/api/intent": (240, 60),
@@ -70,8 +84,10 @@ def client_ip(handler):
     xff = handler.headers.get("X-Forwarded-For") or ""
     if xff:
         parts = [p.strip() for p in xff.split(",") if p.strip()]
-        if parts:
-            return parts[-1]
+        # За прокси последний элемент — адрес прокси (один для всех клиентов),
+        # поэтому при цепочке XFF берём первого клиента; без прокси — адрес сокета.
+        if len(parts) >= 2:
+            return parts[0]
     return handler.client_address[0] if handler.client_address else "?"
 
 
@@ -106,6 +122,115 @@ def _seat_ok(room, seat, pid):
     except Exception:
         return False
 
+
+INTENT_TYPES = ("dice", "decision", "asset", "chat", "tradePropose", "timerPause", "ping", "surrender")
+ALLOWED_ASSET_ACTS = ("build", "hotel", "sellb", "mort", "unmort")
+
+
+def sanitize_intent(it):
+    """Строгая проверка и нормализация интента гостя (иначе 400)."""
+    if not isinstance(it, dict):
+        return None
+    t = str(it.get("type") or "")
+    if t not in INTENT_TYPES:
+        return None
+    out = {"type": t}
+    if t == "decision":
+        did = str(it.get("decisionId") or "")
+        if not did or len(did) > 80:
+            return None
+        v = it.get("value")
+        if v is not None and (not isinstance(v, (bool, int, float, str)) or len(str(v)) > 64):
+            return None
+        out["decisionId"] = did
+        out["value"] = v
+    elif t == "asset":
+        try:
+            idx = int(it.get("idx"))
+        except Exception:
+            return None
+        if str(it.get("act") or "") not in ALLOWED_ASSET_ACTS or idx < 0 or idx >= 40:
+            return None
+        out["act"] = str(it["act"])
+        out["idx"] = idx
+    elif t == "chat":
+        out["text"] = str(it.get("text") or "")[:120]
+    elif t == "dice":
+        out["dice"] = sanitize_dice(it.get("dice"))
+    elif t == "tradePropose":
+        try:
+            to = int(it.get("toSeat"))
+        except Exception:
+            return None
+        terms = it.get("terms")
+        if to < 0 or to > 4 or not isinstance(terms, dict):
+            return None
+
+        def _props(v):
+            if not isinstance(v, list) or len(v) > 40:
+                return None
+            res = []
+            for x in v:
+                try:
+                    xi = int(x)
+                except Exception:
+                    return None
+                if xi < 0 or xi >= 40 or xi in res:
+                    return None
+                res.append(xi)
+            return res
+
+        def _money(v):
+            try:
+                m = int(v)
+            except Exception:
+                return None
+            return m if 0 <= m <= 100000000 else None
+
+        gm, tm = _money(terms.get("giveMoney", 0)), _money(terms.get("getMoney", 0))
+        gp, tp = _props(terms.get("giveProps", [])), _props(terms.get("getProps", []))
+        if gm is None or tm is None or gp is None or tp is None:
+            return None
+        out["toSeat"] = to
+        out["terms"] = {"giveMoney": gm, "giveProps": gp, "getMoney": tm, "getProps": tp}
+    elif t == "timerPause":
+        out["paused"] = bool(it.get("paused"))
+    elif t == "ping":
+        try:
+            ms = int(it.get("ms") or 0)
+        except Exception:
+            return None
+        out["ms"] = max(0, min(9999, ms))
+    iid = str(it.get("intentId") or "")[:80]
+    if iid:
+        out["intentId"] = iid
+    return out
+
+
+# Минимальные данные доски для серверного «судьи» (синхронизированы с index.html).
+# Используются, чтобы отклонить заведомо невозможные действия гостей, даже если
+# хост-клиент скомпрометирован. Полный расчёт экономики пока остаётся на хосте.
+STREET_GROUP = {
+    1:'pink', 3:'pink', 6:'orange', 8:'orange', 9:'orange',
+    11:'lightblue', 12:'games', 13:'lightblue', 14:'lightblue',
+    15:'red', 16:'blue', 18:'blue', 19:'blue',
+    21:'green', 23:'green', 24:'green', 25:'red',
+    26:'yellow', 27:'yellow', 28:'games', 29:'yellow',
+    31:'purple', 32:'purple', 34:'purple', 35:'red',
+    37:'premium', 39:'premium',
+}
+STREET_PRICE = {
+    1:600, 3:600, 6:1000, 8:1000, 9:1200, 11:1400, 12:1500, 13:1400, 14:1600,
+    15:2000, 16:1800, 18:1800, 19:2000, 21:2200, 23:2200, 24:2400, 25:2000,
+    26:2600, 27:2600, 28:1500, 29:2800, 31:3000, 32:3000, 34:3200, 35:2000,
+    37:3500, 39:4000,
+}
+GROUP_BUILD = {'pink':500, 'orange':500, 'games':600, 'lightblue':750, 'red':1000,
+               'blue':1000, 'green':1250, 'yellow':1500, 'purple':1750, 'premium':2000}
+GROUP_NOBUILD = {'red', 'games'}
+GROUP_TILES = {}
+for _tile_i, _tile_g in STREET_GROUP.items():
+    GROUP_TILES.setdefault(_tile_g, []).append(_tile_i)
 
 ALLOWED_BANNERS = ("none", "aurora", "sunset", "royal", "ice", "forest",
                    "snow", "blackhole", "sakura", "maple", "cats", "mask", "galaxy", "neon", "gaze", "jelly",
@@ -181,7 +306,8 @@ def public_stats_payload(viewer, target, tp):
             "profit_prop", "profit_value")}
         out["modes"] = st.get("modes")
         out["ach_count"] = len(_sanitize_achievements(tp.get("achievements"))) if can["achievements"] else 0
-        out["stats_ach_count"] = len(tp.get("stats_ach") or {})
+        if can["achievements"]:
+            out["stats_ach_count"] = len(tp.get("stats_ach") or {})
     if can["charts"] and can["stats"]:
         out["daily"] = st.get("daily")
     if can["achievements"]:
@@ -621,7 +747,7 @@ def record_client_match(key, data):
     started_raw = _num(data.get("started"))
     started = int(started_raw / 1000) if started_raw > 10 ** 12 else int(started_raw)
     duration = max(0, min(86400, _num(data.get("duration"))))
-    if started <= 0 or duration < 30:
+    if started <= 0 or duration < 30 or started > int(time.time()) + 60 or duration > (int(time.time()) - started) + 120:
         return {"error": "bad_match"}, 400
     mode = str(data.get("mode") or "bots")
     if mode not in LOCAL_MODES:
@@ -791,6 +917,7 @@ class Room:
     def __init__(self, code, count, host_name, title=None, mode="online", public=True, avatar=None, banner=None, pkey=None, dice=None):
         self.code = code
         self.mode = mode if mode in ("online", "team", "bots") else "online"
+        self.authoritative = bool(SERVER_AUTHORITATIVE and game_engine and self.mode in ("online", "team"))
         try:
             _cnt = int(count or 4)
         except Exception:
@@ -805,15 +932,25 @@ class Room:
         self.version = 1
         self.intents = []
         self.seen_intents = set()
+        self.seen_order = collections.deque()
         self.turn_seat = None
         self.pending_seat = None
         self.cond = threading.Condition()
         self.created = time.time()
         self.recorded_match = None
+        self.engine = None
+        self.events_by_version = {}
+        self.engine_sig = None
+        # Теневая модель сервера: синхронизируется из снапшотов хоста и позволяет
+        # отклонять невозможные действия гостей и генерировать честные кубики.
+        self.game = {"players": {}, "board": {}, "turn_state": "await_roll",
+                     "pending": None, "dice": None, "dice_seq": 0, "server_seq": 0,
+                     "turn_deadline": 0, "last_current": None, "last_timeout_tick": 0}
 
     def waiting_snapshot(self):
         return {"phase": self.phase, "seats": list(self.seats), "count": self.count,
-                "title": self.title, "mode": self.mode, "public": self.public}
+                "title": self.title, "mode": self.mode, "public": self.public,
+                "serverAuthoritative": self.authoritative}
 
     def touch_state(self, new_state):
         with self.cond:
@@ -821,6 +958,36 @@ class Room:
             self.version += 1
             self.cond.notify_all()
             return self.version
+
+    def engine_signature(self):
+        g = self.engine
+        return (g.dice_seq, g.decision_seq, g.round, g.current, len(g.log),
+                g.over, g.surrender_seq, g.turn_state,
+                sum(1 for b in g.board if b["owner"] is not None),
+                sum(b["buildings"] + (100 if b["mortgaged"] else 0) for b in g.board),
+                tuple(p["balance"] for p in g.players),
+                tuple(p["pos"] for p in g.players))
+
+    def publish_engine(self):
+        """Публикует снапшот движка и связанные с этой версией события для всех клиентов."""
+        g = self.engine
+        ev = g.pop_events()
+        self.state = g.snapshot()
+        self.version += 1
+        self.events_by_version[self.version] = ev
+        if len(self.events_by_version) > 60:
+            for k in sorted(self.events_by_version)[:-60]:
+                self.events_by_version.pop(k, None)
+        self.turn_seat = g.current
+        pend = g.pending or g._parked_pending
+        self.pending_seat = pend["seat"] if pend else None
+        self.engine_sig = self.engine_signature()
+        if g.over:
+            try:
+                record_room_match(self, self.state)
+            except Exception as _e:
+                print("[stats] record failed:", _e, flush=True)
+        self.cond.notify_all()
 
     def add_intent(self, seat, intent):
         with self.cond:
@@ -830,8 +997,9 @@ class Room:
                 if iid in self.seen_intents:
                     return None
                 self.seen_intents.add(iid)
-                if len(self.seen_intents) > 2000:
-                    self.seen_intents = set(list(self.seen_intents)[-1000:])
+                self.seen_order.append(iid)
+                while len(self.seen_order) > 2000:
+                    self.seen_intents.discard(self.seen_order.popleft())
             item = dict(intent)
             item["seat"] = seat
             item["_idx"] = len(self.intents)
@@ -843,6 +1011,127 @@ class Room:
 
 rooms = {}
 rooms_lock = threading.Lock()
+
+
+def sync_game_from_state(room, state):
+    """Обновляет теневую модель сервера из снапшота хоста (не меняет dice/turn_state сервера)."""
+    g = room.game
+    pl = {}
+    for p in state.get("players") or []:
+        if isinstance(p, dict) and p.get("id") is not None:
+            try:
+                pl[int(p["id"])] = {"balance": _num(p.get("balance")), "pos": _num(p.get("pos")),
+                                    "alive": bool(p.get("alive", True)), "team": p.get("team")}
+            except Exception:
+                pass
+    if pl:
+        g["players"] = pl
+    bd = {}
+    for i, b in enumerate(state.get("board") or []):
+        if isinstance(b, dict):
+            bd[i] = {"owner": None if b.get("owner") is None else _num(b.get("owner")),
+                     "buildings": _num(b.get("buildings")), "mortgaged": bool(b.get("mortgaged"))}
+    if bd:
+        g["board"] = bd
+    pend = state.get("pending")
+    g["pending"] = (
+        {"id": str(pend.get("id") or ""), "seat": _num(pend.get("seat")),
+         "buttons": [str(x.get("value")) for x in (pend.get("buttons") or []) if isinstance(x, dict)]}
+        if isinstance(pend, dict) else None
+    )
+    cur = state.get("current")
+    if cur is not None:
+        try:
+            ci = int(cur)
+            if g.get("last_current") is not None and ci != g["last_current"]:
+                g["turn_state"] = "await_roll"
+            g["last_current"] = ci
+        except Exception:
+            pass
+    if state.get("over"):
+        g["turn_state"] = "finished"
+    tl = state.get("turnLeft")
+    if tl is not None:
+        g["turn_deadline"] = time.time() + max(0, _num(tl))
+
+
+def judge_asset(room, seat, act, idx):
+    """Серверная проверка действия с недвижимостью по теневой модели. Возвращает ошибку или None."""
+    if idx not in STREET_GROUP:
+        return "not_street"
+    g = room.game
+    b = g["board"].get(idx)
+    me = g["players"].get(seat)
+    if not isinstance(b, dict) or not isinstance(me, dict) or not me.get("alive"):
+        return "state_unknown"  # хост ещё не опубликовал снапшот — не блокируем
+    own = b.get("owner")
+
+    def _ally(a, c):
+        if a == c:
+            return True
+        pa, pc = g["players"].get(a), g["players"].get(c)
+        return bool(room.mode == "team" and pa and pc and pa.get("team") is not None and pa.get("team") == pc.get("team"))
+
+    if own is None or not _ally(own, seat):
+        return "not_owner"  # чужое поле — сервер не даст заложить/построить
+    grp = STREET_GROUP[idx]
+    mates = GROUP_TILES[grp]
+
+    def _owned_all():
+        return all(isinstance(g["board"].get(i), dict) and g["board"][i].get("owner") is not None
+                   and _ally(g["board"][i]["owner"], seat) for i in mates)
+
+    def _group_mortgaged():
+        return any(isinstance(g["board"].get(i), dict) and g["board"][i].get("mortgaged") for i in mates)
+
+    if act == "mort":
+        if b.get("mortgaged") or b.get("buildings", 0) > 0:
+            return "cannot_mortgage"
+    elif act == "unmort":
+        if not b.get("mortgaged") or me.get("balance", 0) < round(STREET_PRICE[idx] * 0.6):
+            return "cannot_unmortgage"
+    elif act in ("build", "hotel"):
+        if grp in GROUP_NOBUILD or not _owned_all() or _group_mortgaged() or me.get("balance", 0) < GROUP_BUILD[grp]:
+            return "cannot_build"
+        if act == "build" and b.get("buildings", 0) >= 4:
+            return "cannot_build"
+        if act == "hotel" and b.get("buildings", 0) != 4:
+            return "cannot_hotel"
+    elif act == "sellb":
+        if b.get("buildings", 0) <= 0:
+            return "cannot_sell"
+    return None
+
+
+def room_ticker():
+    """Серверные таймеры хода: авто-бросок при истечении времени вместо банкротства."""
+    while True:
+        try:
+            now = time.time()
+            with rooms_lock:
+                active = list(rooms.values())
+            for room in active:
+                with room.cond:
+                    if room.phase != "playing":
+                        continue
+                    if room.engine is not None:
+                        room.engine.tick()
+                        if room.engine_signature() != room.engine_sig:
+                            room.publish_engine()
+                        continue
+                    g = room.game
+                    dl = g.get("turn_deadline") or 0
+                    if g.get("turn_state") == "await_roll" and dl and now > dl and g.get("last_timeout_tick", 0) < dl:
+                        g["last_timeout_tick"] = dl
+                        g["server_seq"] += 1
+                        seat = room.turn_seat if room.turn_seat is not None else 0
+                        room.add_intent(seat, {"type": "timeout_tick", "ts": int(now),
+                                               "server_seq": g["server_seq"]})
+                        room.version += 1
+                        room.cond.notify_all()
+        except Exception:
+            pass
+        time.sleep(0.5)
 
 
 def _supabase_request(method, path, body=None, extra_headers=None):
@@ -1564,7 +1853,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "not_found"}, 404)
             with room.cond:
                 room.cond.wait_for(lambda: room.version > since, timeout=25)
-                return self.send_json({"version": room.version, "state": room.state})
+                out = {"version": room.version, "state": room.state}
+                if room.engine is not None:
+                    out["events"] = room.events_by_version.get(room.version, [])
+                    out["authoritative"] = True
+                return self.send_json(out)
 
         if path == "/api/intents":
             code = (qs.get("code") or [""])[0]
@@ -1640,7 +1933,7 @@ class Handler(BaseHTTPRequestHandler):
                 lobbies.append({
                     "code": room.code, "title": room.title, "mode": room.mode,
                     "count": room.count, "created": room.created,
-                    "seats": [{"name": s["name"], "seat": s["seat"], "banner": s.get("banner") or "none", "pkey": s.get("pkey") or "",
+                    "seats": [{"name": s["name"], "seat": s["seat"], "banner": s.get("banner") or "none",
                                "avatar": s.get("avatar") or {"kind": "emoji", "emoji": ALLOWED_EMOJIS[s.get("seat", 0) % 4]}}
                               for s in room.seats],
                 })
@@ -1840,7 +2133,8 @@ class Handler(BaseHTTPRequestHandler):
             with rooms_lock:
                 rooms[code] = room
             return self.send_json({"code": code, "seat": 0, "pid": room.seats[0]["pid"], "seats": room.seats,
-                                   "count": room.count, "title": room.title, "mode": room.mode, "public": room.public})
+                                   "count": room.count, "title": room.title, "mode": room.mode,
+                                   "public": room.public, "authoritative": room.authoritative})
 
         if path == "/api/join":
             code = (data.get("code") or "").strip().upper()
@@ -1879,7 +2173,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"error": "bad_pid"}, 403)
                 return self.send_json({"ok": True, "code": room.code, "seat": seat_obj.get("seat"), "pid": pid,
                                        "seats": room.seats, "count": room.count, "title": room.title,
-                                       "mode": room.mode, "phase": room.phase, "intents_count": len(room.intents)})
+                                       "mode": room.mode, "phase": room.phase,
+                                       "authoritative": room.authoritative, "intents_count": len(room.intents)})
 
         if path == "/api/leave":
             room = self.get_room(data.get("code") or "")
@@ -2271,6 +2566,9 @@ class Handler(BaseHTTPRequestHandler):
                             return self.send_json({"error": "room_not_found"}, 404)
                         if _room.phase != "waiting":
                             return self.send_json({"error": "room_started"}, 409)
+                        # приглашать в комнату может только её участник
+                        if not any(s.get("pkey") == key for s in _room.seats):
+                            return self.send_json({"error": "not_in_room"}, 403)
                         _tprof = profiles.get(_tk)
                         _tg = _tk[3:] if _tk.startswith("tg:") else ""
                         if _tprof is None and not (_tg and _tg in avatars):
@@ -2412,15 +2710,74 @@ class Handler(BaseHTTPRequestHandler):
                 if len(room.seats) < (1 if room.mode in ("bots", "team") else 2):
                     return self.send_json({"error": "not_enough_players"}, 409)
                 room.phase = "playing"
-                room.state = room.waiting_snapshot()
+                if room.authoritative and game_engine:
+                    room.engine = game_engine.Game(room.seats, mode=room.mode, ach_points=ACH_POINTS, total_count=room.count)
+                    room.engine.start_turn_if_needed()
+                    room.publish_engine()
+                else:
+                    room.state = room.waiting_snapshot()
+                    room.version += 1
+                    room.cond.notify_all()
+            return self.send_json({"ok": True, "authoritative": room.authoritative})
+
+        if path == "/api/roll":
+            room = self.get_room(data.get("code") or "")
+            if not room:
+                return self.send_json({"error": "not_found"}, 404)
+            if room.engine is not None:
+                return self.send_json({"error": "engine_managed"}, 409)
+            try:
+                seat = int(data.get("seat", -1))
+            except Exception:
+                seat = -1
+            if seat < 0 or seat >= len(room.seats):
+                return self.send_json({"error": "bad_seat"}, 400)
+            if not _seat_ok(room, seat, data.get("pid")):
+                return self.send_json({"error": "forbidden"}, 403)
+            with room.cond:
+                if room.phase != "playing":
+                    return self.send_json({"error": "not_playing"}, 409)
+                g = room.game
+                if g["turn_state"] != "await_roll":
+                    return self.send_json({"error": "already_rolled", "seq": g["dice_seq"], "dice": g["dice"]}, 409)
+                a = secrets.randbelow(6) + 1
+                b = secrets.randbelow(6) + 1
+                g["dice_seq"] += 1
+                g["server_seq"] += 1
+                g["dice"] = {"a": a, "b": b, "seq": g["dice_seq"],
+                             "seat": seat, "ts": int(time.time() * 1000)}
+                g["turn_state"] = "moving"
+                g["turn_deadline"] = time.time() + 60
                 room.version += 1
                 room.cond.notify_all()
-            return self.send_json({"ok": True})
+                return self.send_json({"ok": True, "dice": g["dice"], "server_seq": g["server_seq"], "version": room.version})
+
+        if path == "/api/rollDone":
+            room = self.get_room(data.get("code") or "")
+            if not room:
+                return self.send_json({"error": "not_found"}, 404)
+            try:
+                seat = int(data.get("seat", -1))
+            except Exception:
+                seat = -1
+            if not _seat_ok(room, seat, data.get("pid")):
+                return self.send_json({"error": "forbidden"}, 403)
+            with room.cond:
+                g = room.game
+                _seq = _num(data.get("seq"))
+                if _seq == g["dice_seq"] and g["turn_state"] != "finished":
+                    g["turn_state"] = "await_roll"
+                    g["turn_deadline"] = time.time() + 60
+                    room.version += 1
+                    room.cond.notify_all()
+                return self.send_json({"ok": True, "turn_state": g["turn_state"]})
 
         if path == "/api/state":
             room = self.get_room(data.get("code") or "")
             if not room:
                 return self.send_json({"error": "not_found"}, 404)
+            if room.engine is not None:
+                return self.send_json({"error": "host_not_authoritative"}, 403)
             if int(data.get("seat", -1)) != 0:
                 return self.send_json({"error": "forbidden"}, 403)
             if not _seat_ok(room, 0, data.get("pid")):
@@ -2439,6 +2796,7 @@ class Handler(BaseHTTPRequestHandler):
                 room.pending_seat = int(_pend.get("seat")) if isinstance(_pend, dict) and _pend.get("seat") is not None else None
             except Exception:
                 room.pending_seat = None
+            sync_game_from_state(room, state)
             ver = room.touch_state(state)
             try:
                 record_room_match(room, state)
@@ -2458,16 +2816,57 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "bad_seat"}, 400)
             if not _seat_ok(room, seat, data.get("pid")):
                 return self.send_json({"error": "forbidden"}, 403)
-            it = data.get("intent") or {}
-            # В командных комнатах не даём ходить/решать за другого игрока и дублировать действия.
-            if room.mode == "team":
-                ity = str(it.get("type") or "")
-                if ity in ("asset", "tradePropose") and room.turn_seat is not None and seat != room.turn_seat:
+            it = sanitize_intent(data.get("intent"))
+            if it is None:
+                return self.send_json({"error": "bad_intent"}, 400)
+            ity = it["type"]
+            if room.engine is not None:
+                with room.cond:
+                    idx = room.add_intent(seat, it)
+                    if idx is None:
+                        return self.send_json({"ok": True, "dup": True})
+                    if ity in ("dice", "timerPause", "ping"):
+                        return self.send_json({"ok": True, "idx": idx})
+                    ok, err = room.engine.apply_action(seat, it)
+                    if not ok:
+                        return self.send_json({"error": err or "bad_action"}, 409)
+                    room.publish_engine()
+                return self.send_json({"ok": True, "idx": idx, "version": room.version})
+            # Решения и паузу таймера принимаем только от того места, которому они адресованы —
+            # во всех режимах, не только в командном (иначе один игрок решает за другого).
+            if ity == "decision":
+                allowed = room.pending_seat if room.pending_seat is not None else room.turn_seat
+                if allowed is not None and seat != allowed:
                     return self.send_json({"error": "not_your_turn"}, 409)
-                if ity == "decision":
-                    allowed = room.pending_seat if room.pending_seat is not None else room.turn_seat
-                    if allowed is not None and seat != allowed:
+                pend = room.game.get("pending")
+                if pend and pend.get("buttons") and it["value"] is not None:
+                    try:
+                        want = str(it["value"])
+                    except Exception:
+                        want = ""
+                    if want not in pend["buttons"]:
+                        return self.send_json({"error": "bad_decision_value"}, 400)
+            elif ity == "asset" and seat != 0:
+                err = judge_asset(room, seat, it["act"], it["idx"])
+                if err:
+                    return self.send_json({"error": err}, 409)
+            elif ity == "timerPause":
+                if room.turn_seat is not None and seat != room.turn_seat:
+                    return self.send_json({"error": "not_your_turn"}, 409)
+            elif ity == "tradePropose":
+                if it["toSeat"] >= len(room.seats) or it["toSeat"] == seat:
+                    return self.send_json({"error": "bad_seat"}, 400)
+                if room.mode == "team":
+                    if seat // 2 == it["toSeat"] // 2:
+                        return self.send_json({"error": "same_team"}, 403)
+                    if room.turn_seat is not None and seat != room.turn_seat:
                         return self.send_json({"error": "not_your_turn"}, 409)
+            elif ity == "asset":
+                # Управление активами разрешено в свой ход или пока висит твоё решение
+                # (например, не хватает денег на аренду и нужно продать филиал/заложить поле).
+                allowed = room.pending_seat if room.pending_seat is not None else room.turn_seat
+                if allowed is not None and seat != allowed:
+                    return self.send_json({"error": "not_your_turn"}, 409)
             idx = room.add_intent(seat, it)
             if idx is None:
                 return self.send_json({"ok": True, "dup": True})
@@ -2538,6 +2937,7 @@ if (os.environ.get("STATS_RECOMPUTE") or "").strip() in ("1", "true", "yes"):
 
 
 def main():
+    threading.Thread(target=room_ticker, daemon=True).start()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     print(f"[server] Monopoly online server: http://localhost:{PORT}/  (ngrok http {PORT} — для Telegram)", flush=True)
     try:

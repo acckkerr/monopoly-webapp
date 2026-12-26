@@ -353,6 +353,7 @@
         } else {
           if (!Array.isArray(NET.achEvents)) NET.achEvents = [];
           NET.achEvents.push({ id: id, seat: p.id, ts: ts });
+          if (NET.achEvents.length > 100) NET.achEvents.splice(0, NET.achEvents.length - 100);
           try { if (typeof scheduleBroadcast === 'function') scheduleBroadcast(true); } catch (e) {}
         }
       } else if (NET.mode === 'local') {
@@ -416,15 +417,15 @@
         owned.forEach(function (i) { ownedSet[i] = 1; });
         var houses = 0, hotels = 0, has4 = false;
         BOARD.forEach(function (x) {
-          if (x.owner !== p.id) return;
+          if (!ownsTile(p, x)) return;
           if (x.buildings >= 5) hotels++;
           else if (x.buildings > 0) { houses += x.buildings; if (x.buildings === 4) has4 = true; }
         });
         var groups = Object.keys(GROUPS).filter(function (g) { return groupTiles(g).length > 0; });
         var complete = groups.filter(function (g) { return ownsAllGroup(p, g); });
         var redAll = groupTiles('red').length, gamesAll = groupTiles('games').length;
-        var rails = groupTiles('red').filter(function (i) { return BOARD[i].owner === p.id; }).length;
-        var utils = groupTiles('games').filter(function (i) { return BOARD[i].owner === p.id; }).length;
+        var rails = groupTiles('red').filter(function (i) { return ownsTile(p, BOARD[i]); }).length;
+        var utils = groupTiles('games').filter(function (i) { return ownsTile(p, BOARD[i]); }).length;
         var streetsTotal = BOARD.filter(function (x) { return x.type === 'street'; }).length;
 
         function award(id, cond) { if (cond) unlock(p, id); }
@@ -487,10 +488,10 @@
       if (opts.endGame) {
         if (opts.win && p.alive) {
           var endHotels = 0;
-          BOARD.forEach(function (x) { if (x.owner === p.id && x.buildings >= 5) endHotels++; });
+          BOARD.forEach(function (x) { if (ownsTile(p, x) && x.buildings >= 5) endHotels++; });
           var hotelGroups = Object.keys(GROUPS).filter(function (g) {
             return !GROUPS[g].noBuild && groupTiles(g).length > 0 && groupTiles(g).every(function (i) {
-              return BOARD[i].owner === p.id && BOARD[i].buildings >= 5;
+              return ownsTile(p, BOARD[i]) && BOARD[i].buildings >= 5;
             });
           });
           if (!t.mortgagedEver) unlock(p, 'unshakable');
@@ -661,7 +662,7 @@
       if (!p || p.isBot || !p.alive) return;
       var t = trackerOf(p);
       var tile = BOARD[p.pos];
-      var own = !!(tile && tile.type === 'street' && tile.owner === p.id);
+      var own = !!(tile && tile.type === 'street' && ownsTile(p, tile));
       t.ownLandStreak = own ? (t.ownLandStreak || 0) + 1 : 0;
       evaluate(p);
     }
