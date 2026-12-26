@@ -84,8 +84,8 @@ def client_ip(handler):
     xff = handler.headers.get("X-Forwarded-For") or ""
     if xff:
         parts = [p.strip() for p in xff.split(",") if p.strip()]
-        # За прокси последний элемент — адрес прокси (один для всех клиентов),
-        # поэтому при цепочке XFF берём первого клиента; без прокси — адрес сокета.
+        # За прокси (Render/nginx $proxy_add_x_forwarded_for) первый элемент —
+        # реальный клиент, остальные добавлены цепочкой; без прокси — адрес сокета.
         if len(parts) >= 2:
             return parts[0]
     return handler.client_address[0] if handler.client_address else "?"
@@ -111,6 +111,30 @@ def rate_limited(handler, path):
         if len(_rate_hits) > 5000:
             for k in [k for k, v in _rate_hits.items() if not v or now - v[-1] > window]:
                 _rate_hits.pop(k, None)
+    return False
+
+
+_pid_hits = {}
+
+
+def rate_limited_pid(pid, limit, window=60):
+    """Дополнительный лимит по подтверждённому pid: не зависит от подмены X-Forwarded-For."""
+    if not pid:
+        return False
+    now = time.time()
+    key = str(pid)[:64]
+    with _rate_lock:
+        q = _pid_hits.get(key)
+        if q is None:
+            q = _pid_hits[key] = collections.deque()
+        while q and now - q[0] > window:
+            q.popleft()
+        if len(q) >= limit:
+            return True
+        q.append(now)
+        if len(_pid_hits) > 5000:
+            for k in [k for k, v in _pid_hits.items() if not v or now - v[-1] > window]:
+                _pid_hits.pop(k, None)
     return False
 
 
@@ -2706,6 +2730,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "forbidden"}, 403)
             if not _seat_ok(room, 0, data.get("pid")):
                 return self.send_json({"error": "forbidden"}, 403)
+            if rate_limited_pid(data.get("pid"), 900, 60):
+                return self.send_json({"error": "rate_limited"}, 429)
             with room.cond:
                 if len(room.seats) < (1 if room.mode in ("bots", "team") else 2):
                     return self.send_json({"error": "not_enough_players"}, 409)
@@ -2816,20 +2842,23 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "bad_seat"}, 400)
             if not _seat_ok(room, seat, data.get("pid")):
                 return self.send_json({"error": "forbidden"}, 403)
+            if rate_limited_pid(data.get("pid"), 180, 60):
+                return self.send_json({"error": "rate_limited"}, 429)
             it = sanitize_intent(data.get("intent"))
             if it is None:
                 return self.send_json({"error": "bad_intent"}, 400)
             ity = it["type"]
             if room.engine is not None:
                 with room.cond:
-                    idx = room.add_intent(seat, it)
-                    if idx is None:
-                        return self.send_json({"ok": True, "dup": True})
                     if ity in ("dice", "timerPause", "ping"):
-                        return self.send_json({"ok": True, "idx": idx})
+                        room.add_intent(seat, it)
+                        return self.send_json({"ok": True})
                     ok, err = room.engine.apply_action(seat, it)
                     if not ok:
                         return self.send_json({"error": err or "bad_action"}, 409)
+                    idx = room.add_intent(seat, it)
+                    if idx is None:
+                        return self.send_json({"ok": True, "dup": True})
                     room.publish_engine()
                 return self.send_json({"ok": True, "idx": idx, "version": room.version})
             # Решения и паузу таймера принимаем только от того места, которому они адресованы —
