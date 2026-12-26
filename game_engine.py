@@ -1358,14 +1358,18 @@ class Game:
                 if at < 0 or at + 1 >= len(ord_):
                     self.round += 1
             else:
-                n = (n + 1) % len(self.players)
+                self.win_game_team(1 - self.players[n]["team"] if 0 <= n < len(self.players) and self.players[n]["team"] is not None else 0)
+                return
         else:
-            while True:
+            for _ in range(len(self.players) * 2):
                 n = (n + 1) % len(self.players)
                 if n == 0:
                     self.round += 1
                 if self.players[n]["alive"]:
                     break
+            else:
+                self.win_game(None)
+                return
         self.current = n
         if self.round != prev:
             self.mortgage_warnings()
@@ -1396,6 +1400,8 @@ class Game:
             return False
         ctx = self._trade_ctx
         if ctx and str(ctx["id"]) == str(decision_id):
+            if str(value) not in ("yes", "no"):
+                return False
             if value == "yes":
                 self.execute_trade(self.players[ctx["me"]], self.players[ctx["other"]], ctx["terms"])
             else:
@@ -1505,7 +1511,11 @@ class Game:
             tag = pend.get("tag")
             vals = [b["value"] for b in pend.get("buttons", [])]
             if tag == "pay":
-                tv = "surrender" if "surrender" in vals else ("paid" if "paid" in vals else False)
+                # При истечении оплаты всегда есть выход: принудительная сдача,
+                # иначе «Заплатить» может остаться заблокированным навечно.
+                if "surrender" not in vals:
+                    pend["buttons"].append({"label": "🏳️ Сдаться", "value": "surrender", "cls": "red"})
+                tv = "surrender"
             elif tag == "buy":
                 tv = "skip"
             elif tag == "auction":
@@ -1523,8 +1533,10 @@ class Game:
             self.resolve(pend["seat"], pend["id"], tv)
             return
         if self.turn_state == "await_roll" and self.turn_deadline and now > self.turn_deadline:
-            # мягкий авто-бросок вместо банкротства
+            # мягкий авто-бросок вместо банкротства; не трогаем чужое решение
             self.turn_deadline = now + 60
+            if self.pending and self.pending["seat"] != self.current:
+                return
             if self.pending and self.pending["seat"] == self.current:
                 self.resolve(self.current, self.pending["id"], "roll")
             else:
