@@ -441,10 +441,16 @@ class Game:
         p = dict(self.pending)
         p["leftSec"] = max(0, math.ceil(p["deadline"] - time.time()))
         p.pop("deadline", None)
+        seat = p.get("seat")
+        pl = self.players[seat] if isinstance(seat, int) and 0 <= seat < len(self.players) else None
         for b in p.get("buttons", []):
             b.setdefault("cls", "")
-            b.setdefault("disabled", False)
             b.setdefault("localAction", None)
+            # Динамически пересчитываем доступность после продажи/залога активов
+            if pl and p.get("tag") in ("pay", "buy") and b.get("value") in ("paid", "buy"):
+                b["disabled"] = pl["balance"] < (p.get("amount") or 0)
+            else:
+                b.setdefault("disabled", False)
         return p
 
     def pop_events(self):
@@ -1410,9 +1416,14 @@ class Game:
             allowed = [str(b["value"]) for b in p["buttons"]]
             if str(value) not in allowed:
                 return False
+            seat_p = self.players[p["seat"]] if 0 <= p["seat"] < len(self.players) else None
             for b in p["buttons"]:
-                if str(b["value"]) == str(value) and b.get("disabled"):
-                    return False
+                if str(b["value"]) == str(value):
+                    disabled = bool(b.get("disabled"))
+                    if seat_p and p.get("tag") in ("pay", "buy") and b.get("value") in ("paid", "buy"):
+                        disabled = seat_p["balance"] < (p.get("amount") or 0)
+                    if disabled:
+                        return False
         if self._gen is None:
             return False
         try:
