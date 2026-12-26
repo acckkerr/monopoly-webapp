@@ -76,6 +76,9 @@ RATE_LIMITS = {
     "/api/seatDice": (60, 60),
     "/api/profile": (150, 60),
     "/api/avatar/set": (20, 60),
+    "/api/auth/session": (30, 600),
+    "/api/auth/refresh": (120, 600),
+    "/api/auth/logout": (30, 600),
     "/api/intent": (240, 60),
     "/api/state": (600, 60),
 }
@@ -1530,57 +1533,99 @@ def verify_tg_init_data(init_data, max_age=2 * 24 * 3600):
     return check_tg_init_data(init_data, max_age)[0]
 
 
-def _session_secret():
-    return (_bot_token() or SUPABASE_KEY or "monopoly-local")
+# ===== Серверные сессии вместо повторного использования Telegram initData =====
+# initData принимается ТОЛЬКО на /api/auth/session в течение INITDATA_MAX_AGE,
+# дальше клиент использует короткоживущий access-токен и отзываемый refresh-токен.
+SESSION_TTL = 2 * 3600
+REFRESH_TTL = 30 * 24 * 3600
+INITDATA_MAX_AGE = 3600
+_sessions_lock = threading.Lock()
+_sessions = {}   # access -> {"key", "refresh", "exp", "auth_date"}
+_refresh = {}    # refresh -> {"key", "exp", "auth_date", "access"}
 
 
-def make_session_token(key, ttl=30 * 24 * 3600):
-    """Подписанный сервером токен сессии для привязанного аккаунта (вне Telegram)."""
-    msg = "%s|%d" % (key, int(time.time()) + ttl)
-    sig = hmac.new(_session_secret().encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).hexdigest()
-    return base64.urlsafe_b64encode((msg + "|" + sig).encode("utf-8")).decode("ascii")
+def _cleanup_sessions(now):
+    for store in (_sessions, _refresh):
+        for k in [k for k, v in store.items() if v.get("exp", 0) < now]:
+            store.pop(k, None)
+
+
+def issue_session(key, auth_date=None):
+    now = time.time()
+    ad = int(auth_date or now)
+    refresh = secrets.token_urlsafe(32)
+    access = secrets.token_urlsafe(32)
+    with _sessions_lock:
+        _cleanup_sessions(now)
+        _refresh[refresh] = {"key": key, "auth_date": ad, "exp": now + REFRESH_TTL, "access": access}
+        _sessions[access] = {"key": key, "refresh": refresh, "auth_date": ad, "exp": now + SESSION_TTL}
+    return access, refresh
+
+
+def make_session_token(key, ttl=SESSION_TTL):
+    """Выдаёт access-токен серверной сессии (используется и при sync_redeem)."""
+    access, _refresh_token = issue_session(key)
+    return access
 
 
 def check_session_token(token, key):
-    try:
-        msg, sig = base64.urlsafe_b64decode(str(token).encode("utf-8")).decode("utf-8").rsplit("|", 1)
-        k, exp = msg.rsplit("|", 1)
-        if k != key or int(exp) < time.time():
-            return False
-        calc = hmac.new(_session_secret().encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).hexdigest()
-        return hmac.compare_digest(calc, sig)
-    except Exception:
-        return False
+    with _sessions_lock:
+        s = _sessions.get(str(token or ""))
+        return bool(s and s["key"] == key and s["exp"] > time.time())
+
+
+def refresh_session(refresh_token):
+    now = time.time()
+    tok = str(refresh_token or "")
+    with _sessions_lock:
+        _cleanup_sessions(now)
+        r = _refresh.get(tok)
+        if not r or r["exp"] < now:
+            return None, None
+        if r.get("access") in _sessions:
+            _sessions.pop(r["access"], None)
+        access = secrets.token_urlsafe(32)
+        r["access"] = access
+        _sessions[access] = {"key": r["key"], "refresh": tok,
+                             "auth_date": r["auth_date"], "exp": now + SESSION_TTL}
+        return access, tok
+
+
+def revoke_session(token):
+    with _sessions_lock:
+        s = _sessions.pop(str(token or ""), None)
+        if s and s.get("refresh"):
+            _refresh.pop(s["refresh"], None)
 
 
 def _check_profile_auth(data, key):
-    """tg-ключ должен быть подтверждён initData или подписанной сессией (если токен бота задан)."""
+    """tg-ключ подтверждается только серверной сессией; initData не принимается повторно."""
     if not key.startswith("tg:"):
+        # Анонимный профиль в браузере работает без входа, но поддельный initData отклоняем
         if data.get("initData") and _bot_token() and verify_tg_init_data(data.get("initData")) is None:
             return "bad_initdata"
+        if data.get("session") and not check_session_token(data.get("session"), key):
+            return "session_expired"
         return ""
     if not _bot_token():
         return ""
-    user, reason = check_tg_init_data(data.get("initData"))
-    if user:
-        return "" if str(user.get("id")) == key[3:] else "wrong_user"
     if check_session_token(data.get("session"), key):
         return ""
-    return "initdata_missing" if reason == "missing" else "initdata_required"
+    if data.get("initData"):
+        # Прямое использование initData больше не допускается: нужен обмен на сессию
+        return "initdata_replay_blocked"
+    return "session_required"
 
 
 def _check_tg_auth(data, tg_id):
     if not _bot_token():
         return ""
-    user, reason = check_tg_init_data(data.get("initData"))
-    if user:
-        try:
-            return "" if str(user.get("id")) == str(tg_id) else "wrong_user"
-        except Exception:
-            return "wrong_user"
-    if check_session_token(data.get("session"), "tg:" + str(tg_id)):
+    key = "tg:" + str(tg_id)
+    if check_session_token(data.get("session"), key):
         return ""
-    return "initdata_missing" if reason == "missing" else "initdata_invalid"
+    if data.get("initData"):
+        return "initdata_replay_blocked"
+    return "session_required"
 
 
 def _cached_photo_b64(tg_id):
@@ -2122,6 +2167,43 @@ class Handler(BaseHTTPRequestHandler):
         if rate_limited(self, path):
             return self.send_json({"error": "rate_limited"}, 429)
         data = self.read_json()
+
+        if path == "/api/auth/session":
+            init = data.get("initData")
+            key = ""
+            auth_date = None
+            if init:
+                user, reason = check_tg_init_data(init, max_age=INITDATA_MAX_AGE)
+                if not user:
+                    return self.send_json({"error": "initdata_expired" if reason == "expired" else "initdata_invalid"}, 401)
+                key = "tg:" + str(user["id"])
+                try:
+                    auth_date = int(dict(parse_qsl(init, keep_blank_values=True)).get("auth_date") or 0)
+                except Exception:
+                    auth_date = None
+            else:
+                key = sanitize_profile_key(data.get("key") or "")
+                if not key.startswith("anon:"):
+                    return self.send_json({"error": "initdata_missing"}, 401)
+                with profiles_lock:
+                    prof = profiles.get(key)
+                    if prof is None:
+                        prof = {"name": "", "coins": 100}
+                        profiles[key] = prof
+                        save_profiles()
+            access, refresh = issue_session(key, auth_date)
+            return self.send_json({"ok": True, "key": key, "session": access,
+                                   "refresh": refresh, "expires": SESSION_TTL})
+
+        if path == "/api/auth/refresh":
+            access, refresh = refresh_session(data.get("refresh"))
+            if not access:
+                return self.send_json({"error": "session_expired"}, 401)
+            return self.send_json({"ok": True, "session": access, "refresh": refresh, "expires": SESSION_TTL})
+
+        if path == "/api/auth/logout":
+            revoke_session(data.get("session"))
+            return self.send_json({"ok": True})
 
         if path == "/api/seatDice":
             room = self.get_room(data.get("code") or "")
@@ -2710,8 +2792,9 @@ class Handler(BaseHTTPRequestHandler):
                                 prof["win_games"] = wg[-300:]
                 profiles[key] = prof
                 save_profiles()
+                _linked_access, _linked_refresh = (issue_session(_linked_key) if _linked_key else ("", ""))
                 return self.send_json({"ok": True, "uid": int(prof.get("uid") or 0), "privacy": privacy_of(prof), "name": prof.get("name", ""), "played": int(prof.get("played") or 0), "wins": int(prof.get("wins") or 0),
-                                       "banner": prof.get("banner") or "none", "avatar": profile_avatar_desc(key), "dice": sanitize_dice(prof.get("dice")), "achievements": prof.get("achievements") or {}, "ach_points": _ach_points(prof.get("achievements")), "ach_count": len(prof.get("achievements") or {}), "ach_new": _ach_new, "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "sync_code": prof.get("sync_code") or "", "linked_key": _linked_key, "session_token": (make_session_token(_linked_key) if _linked_key else ""), "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
+                                       "banner": prof.get("banner") or "none", "avatar": profile_avatar_desc(key), "dice": sanitize_dice(prof.get("dice")), "achievements": prof.get("achievements") or {}, "ach_points": _ach_points(prof.get("achievements")), "ach_count": len(prof.get("achievements") or {}), "ach_new": _ach_new, "banner_all": bool(prof.get("banner_all")), "coins": int(prof.get("coins") or 0), "case_grants": prof.get("case_grants") or [], "cases_opened": int(prof.get("cases_opened") or 0), "case_history": (prof.get("case_history") or [])[-12:], "case_prize": _case_prize, "sync_code": prof.get("sync_code") or "", "linked_key": _linked_key, "session_token": _linked_access, "refresh_token": _linked_refresh, "earnings": int(prof.get("earnings") or 0), "bankruptcies": int(prof.get("bankruptcies") or 0),
                                        "deals": int(prof.get("deals") or 0), "purchases": int(prof.get("purchases") or 0),
                                        "finished": int(prof.get("finished") or 0), "total_duration": int(prof.get("total_duration") or 0),
                                        "best_property": str(prof.get("best_property") or "")[:40], "best_price": int(prof.get("best_price") or 0),

@@ -3665,7 +3665,7 @@ document.getElementById('firstRunRedeemBtn').addEventListener('click',async()=>{
       try{
         localStorage.setItem('mono_linked_key',r.linked_key);
         localStorage.setItem('mono_seen_choice','1');
-        try{ localStorage.setItem('mono_session',JSON.stringify({k:r.linked_key,t:r.session_token||''})); }catch(e){}
+        try{ localStorage.setItem('mono_session',JSON.stringify({k:r.linked_key,t:r.session_token||'',r:r.refresh_token||'',exp:Date.now()+7200000})); }catch(e){}
         localStorage.setItem('mono_merged_'+r.linked_key,beforeKey);
         localStorage.removeItem('mono_avatar_'+beforeKey);
       }catch(e){}
@@ -3921,16 +3921,58 @@ function apiBase(){
   if(!v){ try{ v=localStorage.getItem('mono_api')||''; }catch(e){} }
   return String(v).replace(/\/+$/,'');
 }
-async function apiPost(path,body){
-  const _init=tgInitData();
-  if(_init&&body&&typeof body==='object'&&!body.initData) body.initData=_init;
+/* Серверная сессия: initData отправляется ОДИН раз на /api/auth/session,
+   дальше все запросы идут с коротким access-токеном и обновляются через refresh. */
+let _sessionPromise=null;
+async function ensureSession(force){
   try{
-    if(body&&body.key){
-      const s=JSON.parse(localStorage.getItem('mono_session')||'null');
-      if(s&&s.k===body.key&&s.t&&!body.session) body.session=s.t;
+    let s=null; try{ s=JSON.parse(localStorage.getItem('mono_session')||'null'); }catch(e){}
+    if(!force&&s&&s.t&&s.exp&&s.exp>Date.now()+60000) return s;
+    if(_sessionPromise) return _sessionPromise;
+    _sessionPromise=(async()=>{
+      const post=async(p,b)=>{
+        const r=await fetch(apiBase()+p,{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify(b)});
+        if(!r.ok) throw new Error('HTTP '+r.status);
+        return r.json();
+      };
+      let j=null, k=(s&&s.k)||'';
+      if(s&&s.r){
+        try{ j=await post('/api/auth/refresh',{refresh:s.r}); }catch(e){}
+      }
+      if(!j){
+        const init=tgInitData();
+        if(init){ try{ j=await post('/api/auth/session',{initData:init}); }catch(e){} }
+      }
+      if(!j){
+        const pk=profileKey();
+        if(/^anon:/.test(pk)){ try{ j=await post('/api/auth/session',{key:pk}); }catch(e){} }
+      }
+      if(!j||!j.session) return null;
+      const ns={k:j.key||k||profileKey(),t:j.session,r:j.refresh||(s&&s.r)||'',exp:Date.now()+(Number(j.expires)||7200)*1000};
+      try{ localStorage.setItem('mono_session',JSON.stringify(ns)); }catch(e){}
+      return ns;
+    })().finally(()=>{ _sessionPromise=null; });
+    return _sessionPromise;
+  }catch(e){ return null; }
+}
+async function apiPost(path,body){
+  body=body||{};
+  if(!path.startsWith('/api/auth/')){
+    const s=await ensureSession();
+    if(s&&!body.session){
+      const tg=(typeof tgUserObj==='function'&&tgUserObj())||null;
+      if((body.key&&s.k===body.key)||(body.tg_id&&s.k==='tg:'+String(body.tg_id))||(tg&&tg.id&&s.k==='tg:'+String(tg.id))||(body.key&&body.key===s.k)) body.session=s.t;
+      else if((body.key||body.tg_id||path.startsWith('/api/profile')||path.startsWith('/api/avatar/'))&&s.k===profileKey()) body.session=s.t;
     }
-  }catch(e){}
-  const r=await fetch(apiBase()+path,{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify(body)});
+  }
+  const doReq=async()=>fetch(apiBase()+path,{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify(body)});
+  let r=await doReq();
+  if(r.status===401&&!path.startsWith('/api/auth/')){
+    try{ const j=await r.json(); if(j&&(j.error==='session_expired'||j.error==='session_required'||j.error==='initdata_replay_blocked')){
+      const s=await ensureSession(true);
+      if(s){ delete body.session; if(body.key===s.k||body.tg_id||path.startsWith('/api/profile')) body.session=s.t; r=await doReq(); }
+    } }catch(e){}
+  }
   if(!r.ok){
     let code='http_'+r.status;
     try{ const j=await r.json(); if(j&&j.error) code=j.error; }catch(e){}
@@ -6836,6 +6878,7 @@ $('profSave').addEventListener('click',async()=>{
 $('setSave').addEventListener('click',()=>{ try{ const api=($('setApi').value||'').trim(); if(api) localStorage.setItem('mono_api',api); else localStorage.removeItem('mono_api'); }catch(e){} $('settingsModal').classList.remove('show'); refreshLobbies(); });
 document.getElementById('setLoginByCodeBtn').addEventListener('click',openCodeLoginManual);
 $('logoutBtn').addEventListener('click',()=>{
+  try{ const s=JSON.parse(localStorage.getItem('mono_session')||'null'); if(s&&s.t) apiPost('/api/auth/logout',{session:s.t}).catch(()=>{}); }catch(e){}
   try{
     const beforeKey=profileKey();
     const deviceAnon=localStorage.getItem('mono_anon_id')||'';
@@ -6903,7 +6946,7 @@ async function profDraftUsePhoto(){
     setProfUsePhotoMsg('',true);
     try{
       const _avBody={tg_id:uid,key:profileKey(),avatar_kind:'fetch_photo'};
-      try{ const _i=tgInitData(); if(_i) _avBody.initData=_i; }catch(e){}
+      const _sess=await ensureSession(); if(_sess&&_sess.k==='tg:'+String(uid)) _avBody.session=_sess.t;
       const resp=await fetch(apiBase()+'/api/avatar/set',{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify(_avBody)});
       let r=null; try{ r=await resp.json(); }catch(e){}
       if(r&&r.avatar&&r.avatar.kind==='photo'){
