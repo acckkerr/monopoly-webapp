@@ -122,6 +122,47 @@ class Player(dict):
         return super().get(key, default)
 
 
+class AchTracker:
+    """Серверная копия трекера достижений из achievements.js (для авторитетного режима)."""
+    def __init__(self):
+        self.unlocked = set()
+        self.bought_ever = False
+        self.built_ever = False
+        self.hotel_ever = False
+        self.lap_ever = False
+        self.tax_ever = False
+        self.chance_ever = False
+        self.chest_ever = False
+        self.double_ever = False
+        self.visited = set()
+        self.rent_recv_ever = False
+        self.rent_paid_ever = False
+        self.rent_total = 0
+        self.rent_from = {}
+        self.rent_round = None
+        self.rent_round_total = 0
+        self.loss_round = None
+        self.loss_round_total = 0
+        self.double_turns_streak = 0
+        self.last_turn_double = False
+        self.turn_has_roll = False
+        self.paid_rent_this_turn = False
+        self.no_rent_turns = 0
+        self.jail_streak = 0
+        self.jailed_at_start = False
+        self.jail_visits = 0
+        self.jail_double_escapes = 0
+        self.trades = 0
+        self.trade_recv_street_ever = False
+        self.trade_group_ever = False
+        self.mortgaged_ever = False
+        self.min_balance = None
+        self.enemy_bankrupt = False
+        self.own_land_streak = 0
+        self.acq = {}
+        self.trade_received = {}
+
+
 class Game:
     def __init__(self, seats, mode="online", pot=1000, started_at=None, seed=None, ach_points=None, total_count=None):
         self.ach_points = ach_points or {}
@@ -154,6 +195,7 @@ class Game:
         self.surrender_msg = None
         self.log = []
         self.ach_events = []
+        self.ach_trackers = {}
         self.pending = None
         self.turn_deadline = 0
         self.turn_state = "await_roll"
@@ -245,36 +287,155 @@ class Game:
         if len(self.ach_events) > 100:
             self.ach_events = self.ach_events[-100:]
 
-    def check_state_achievements(self, p):
-        """Простые достижения по текущему состоянию (полный трекер остаётся в achievements.js)."""
-        if p["isBot"] or not p["alive"]:
+    def tracker_of(self, p):
+        if p["id"] not in self.ach_trackers:
+            self.ach_trackers[p["id"]] = AchTracker()
+        return self.ach_trackers[p["id"]]
+
+    def get_ach(self, p, aid):
+        t = self.tracker_of(p)
+        if aid not in t.unlocked:
+            t.unlocked.add(aid)
+            self.ach(aid, p["id"])
+
+    def evaluate_achievements(self, p, end_game=False, won=False):
+        """Проверка всех 50 достижений по состоянию и событийным флагам."""
+        if p["isBot"]:
             return
+        t = self.tracker_of(p)
         sid = p["id"]
-        own = self.owned_by(p)
-        if len(own) >= 3:
-            self.ach("landowner", sid)
-        if len(own) >= 10:
-            self.ach("empire10", sid)
-        if any(self.owns_all_group(p, g) for g in GROUPS):
-            self.ach("monopolist", sid)
-        if p["balance"] >= 20000:
-            self.ach("rich2000", sid)
-        if p["balance"] >= 50000:
-            self.ach("millionaire5000", sid)
-        houses = sum(self.board[i]["buildings"] for i in own if self.board[i]["buildings"] < 5)
-        hotels = sum(1 for i in own if self.board[i]["buildings"] >= 5)
-        if any(self.board[i]["buildings"] == 4 for i in own):
-            self.ach("builder4", sid)
-        if houses >= 12:
-            self.ach("building_boom", sid)
-        if hotels >= 1:
-            self.ach("hotel_magnate", sid)
-        if hotels >= 3:
-            self.ach("full_control", sid)
-        if hotels >= 5:
-            self.ach("hotel_king", sid)
-        if self.acc(p)["trades"] >= 5:
-            self.ach("trade_master", sid)
+        if p["alive"]:
+            bal = p["balance"]
+            if t.min_balance is None or bal < t.min_balance:
+                t.min_balance = bal
+            own = self.owned_by(p)
+            houses = sum(self.board[i]["buildings"] for i in own if self.board[i]["buildings"] < 5)
+            hotels = sum(1 for i in own if self.board[i]["buildings"] >= 5)
+            complete = [g for g in GROUPS if self.owns_all_group(p, g)]
+            red = group_tiles("red")
+            games = group_tiles("games")
+            rails = sum(1 for i in red if self.owns_tile(p, i))
+            utils = sum(1 for i in games if self.owns_tile(p, i))
+            streets = sum(1 for x in BOARD if x.get("type") == "street")
+            a = self.acc(p)
+
+            def award(aid, cond):
+                if cond:
+                    self.get_ach(p, aid)
+
+            award("first_buy", t.bought_ever)
+            award("landowner", len(own) >= 3)
+            award("first_rent", t.rent_recv_ever)
+            award("lap_money", t.lap_ever)
+            award("taxpayer", t.tax_ever)
+            award("traveller", len(t.visited) >= 5)
+            award("lucky_double", t.double_ever)
+            award("bad_day", t.rent_paid_ever)
+            award("collector", t.chance_ever and t.chest_ever)
+            award("small_business", t.built_ever)
+            award("monopolist", len(complete) >= 1)
+            award("builder4", t.built_ever and any(self.board[i]["buildings"] == 4 for i in own))
+            award("rail_magnate", rails >= 3)
+            award("utility_owner", utils >= len(games))
+            award("rich2000", bal >= 20000)
+            award("brink", 0 <= bal <= 1000)
+            award("untouchable", t.no_rent_turns >= 3)
+            award("jail_authority", t.jail_streak >= 3)
+            award("generous", t.trade_recv_street_ever)
+            award("double_hunter", t.double_turns_streak >= 2)
+            award("empire10", len(own) >= 10)
+            award("hotel_magnate", t.hotel_ever)
+            award("iron_fist", rails >= len(red))
+            award("inv_investor", t.rent_total >= 10000)
+            award("lucky_ticket", t.own_land_streak >= 3)
+            award("trade_master", t.trades >= 5)
+            award("jail_escape", t.jail_double_escapes >= 1)
+            award("building_boom", houses >= 12)
+            award("black_day", t.loss_round == self.round and t.loss_round_total >= 5000)
+            award("king_realty", len(complete) >= 2)
+            award("rent_nightmare", any(v >= 10000 for v in t.rent_from.values()))
+            award("millionaire5000", bal >= 50000)
+            award("full_control", hotels >= 3)
+            award("enemy_bankruptcy", t.enemy_bankrupt)
+            award("escape_master", t.jail_double_escapes >= 3)
+            award("great_trader", t.trade_group_ever)
+            award("fortune_collector", rails >= len(red) and utils >= len(games))
+            award("absolute_magnate", len(own) >= streets)
+            award("hotel_king", hotels >= 5)
+            award("econ_terror", t.rent_round == self.round and t.rent_round_total >= 20000)
+            award("trade_miracle", any(self.owns_all_group(p, g) and all(t.acq.get(i) == "trade" for i in group_tiles(g)) for g in GROUPS))
+            award("absolute_luck", t.double_turns_streak >= 3 and not p["inJail"])
+        if end_game:
+            if won and p["alive"]:
+                end_hotels = sum(1 for i in self.owned_by(p) if self.board[i]["buildings"] >= 5)
+                hotel_groups = [g for g in GROUPS if not GROUPS[g].get("noBuild") and group_tiles(g)
+                                and all(self.owns_tile(p, i) and self.board[i]["buildings"] >= 5 for i in group_tiles(g))]
+                self.get_ach(p, "unshakable") if not t.mortgaged_ever else None
+                self.get_ach(p, "survivor")
+                if t.jail_visits == 0:
+                    self.get_ach(p, "invincible")
+                if p["balance"] >= 100000:
+                    self.get_ach(p, "super_rich")
+                if end_hotels == 0:
+                    self.get_ach(p, "last_survivor")
+                if t.min_balance is not None and t.min_balance <= 10:
+                    self.get_ach(p, "impossible_rescue")
+                if hotel_groups:
+                    self.get_ach(p, "legend_monopoly")
+            if not t.mortgaged_ever:
+                self.get_ach(p, "no_debt")
+
+    def check_state_achievements(self, p):
+        self.evaluate_achievements(p)
+
+    def ach_loss(self, p, amount):
+        if p["isBot"] or amount <= 0:
+            return
+        t = self.tracker_of(p)
+        if t.loss_round != self.round:
+            t.loss_round = self.round
+            t.loss_round_total = 0
+        t.loss_round_total += amount
+        self.evaluate_achievements(p)
+
+    def ach_turn_start(self, p):
+        if p["isBot"]:
+            return
+        t = self.tracker_of(p)
+        t.turn_has_roll = False
+        t.paid_rent_this_turn = False
+        t.jailed_at_start = bool(p["inJail"])
+
+    def ach_turn_end(self, p):
+        if p["isBot"]:
+            return
+        t = self.tracker_of(p)
+        t.jail_streak = t.jail_streak + 1 if t.jailed_at_start else 0
+        if p["inJail"] or not t.turn_has_roll:
+            t.double_turns_streak = 0
+            t.last_turn_double = False
+        if not t.paid_rent_this_turn:
+            t.no_rent_turns += 1
+        else:
+            t.no_rent_turns = 0
+        self.evaluate_achievements(p)
+
+    def ach_roll(self, p, a, b):
+        if p["isBot"]:
+            return
+        t = self.tracker_of(p)
+        first = not t.turn_has_roll
+        t.turn_has_roll = True
+        if a == b:
+            t.double_ever = True
+        if first:
+            if a == b:
+                t.double_turns_streak = (t.double_turns_streak or 0) + 1 if t.last_turn_double else 1
+                t.last_turn_double = True
+            else:
+                t.double_turns_streak = 0
+                t.last_turn_double = False
+        self.evaluate_achievements(p)
 
     def acc(self, p):
         if not isinstance(p.get("acc"), dict):
@@ -488,6 +649,8 @@ class Game:
             b["mortRound"] = self.round
             v = round(BOARD[idx]["price"] / 2)
             p["balance"] += v
+            if not p["isBot"]:
+                self.tracker_of(p).mortgaged_ever = True
             self.add_log(f"закладывает поле {BOARD[idx]['name']} за {fmt(v)}", p)
             self.emit({"type": "board", "idx": idx})
         return p["balance"] >= need
@@ -525,6 +688,23 @@ class Game:
         if not payer["alive"]:
             return False
         to_name = creditor["name"] if creditor else "Банка"
+        self.ach_loss(payer, amount)
+        pa = self.tracker_of(payer)
+        if reason and reason.startswith("аренда"):
+            pa.rent_paid_ever = True
+            pa.paid_rent_this_turn = True
+        if reason and any(k in reason for k in ("налог", "штраф", "страховка", "врач", "ремонт", "роскошь")):
+            pa.tax_ever = True
+        if creditor and reason and reason.startswith("аренда") and not creditor["isBot"]:
+            ca = self.tracker_of(creditor)
+            ca.rent_recv_ever = True
+            ca.rent_total += amount
+            if ca.rent_round != self.round:
+                ca.rent_round = self.round
+                ca.rent_round_total = 0
+            ca.rent_round_total += amount
+            ca.rent_from[payer["id"]] = ca.rent_from.get(payer["id"], 0) + amount
+            self.evaluate_achievements(creditor)
         if payer["balance"] < amount:
             if payer["isBot"]:
                 self.add_log(f"не хватает денег ({money(payer['balance'])}), распродаёт имущество…", payer)
@@ -551,13 +731,7 @@ class Game:
         else:
             a["taxes"] += amount
         self.add_log(f"платит {esc(to_name)} {fmt(amount)}" + (f" — {esc(reason)}" if reason else ""), payer)
-        if reason and any(k in reason for k in ("налог", "штраф", "страховка", "врач", "ремонт", "роскошь")):
-            self.ach("taxpayer", payer["id"])
-        if reason and reason.startswith("аренда"):
-            self.ach("bad_day", payer["id"])
-            if creditor:
-                if self.acc(creditor)["rentIn"] >= 10000:
-                    self.ach("inv_investor", creditor["id"])
+        self.evaluate_achievements(payer)
         if creditor:
             creditor["balance"] += amount
             self.team_earn(creditor, amount)
@@ -579,7 +753,8 @@ class Game:
             return
         self.add_log("💸 БАНКРОТ! " + (f"имущество переходит игроку {esc(creditor['name'])}" if creditor else "имущество возвращается банку"), p)
         if creditor and not creditor["isBot"]:
-            self.ach("enemy_bankruptcy", creditor["id"])
+            self.tracker_of(creditor).enemy_bankrupt = True
+            self.evaluate_achievements(creditor)
         for i in self.owned_by(p):
             b = self.board[i]
             if creditor:
@@ -610,7 +785,8 @@ class Game:
         mates = self.team_members(tm)
         self.add_log(f"💸 БАНКРОТ! {TEAM_NAMES[tm]} не может расплатиться", p)
         if creditor and not creditor["isBot"]:
-            self.ach("enemy_bankruptcy", creditor["id"])
+            self.tracker_of(creditor).enemy_bankrupt = True
+            self.evaluate_achievements(creditor)
         for m in mates:
             m["alive"] = False
             m["inJail"] = False
@@ -689,8 +865,7 @@ class Game:
         self.turn_state = "finished"
         self.pending = None
         for p in self.players:
-            if not p["isBot"] and p["team"] == win_team:
-                self.ach("survivor", p["id"])
+            self.evaluate_achievements(p, end_game=True, won=(not p["isBot"] and p["team"] == win_team))
         self.emit({"type": "game_over", "winnerTeam": win_team})
 
     def win_game(self, winner):
@@ -701,8 +876,8 @@ class Game:
         self.winner_name = winner["name"] if winner else None
         self.turn_state = "finished"
         self.pending = None
-        if winner and not winner["isBot"]:
-            self.ach("survivor", winner["id"])
+        for p in self.players:
+            self.evaluate_achievements(p, end_game=True, won=(p is winner and not p["isBot"]))
         self.emit({"type": "game_over", "winner": self.winner_name})
 
     # ---------- движение ----------
@@ -716,12 +891,18 @@ class Game:
                 self.acc(p)["visited"][str(to)] = 1
             except Exception:
                 pass
+            if not p["isBot"]:
+                t = self.tracker_of(p)
+                t.visited.add(to)
+                self.evaluate_achievements(p)
             self.emit({"type": "move", "seat": p["id"], "from": frm, "to": to})
             if direction > 0 and to == 0:
                 if self.lap_active():
                     p["balance"] += PASS_START
                     self.add_log(f"проходит круг и получает {fmt(PASS_START)}", p)
-                    self.ach("lap_money", p["id"])
+                    if not p["isBot"]:
+                        self.tracker_of(p).lap_ever = True
+                        self.evaluate_achievements(p)
                 else:
                     self.add_log("проходит круг (выплата за круг отключена: игра идёт больше 20 минут)", p)
 
@@ -729,12 +910,17 @@ class Game:
         self.move_steps(p, (index - p["pos"] + 40) % 40)
 
     def send_to_jail(self, p):
+        frm = p["pos"]
         p["pos"] = 10
         p["inJail"] = True
         p["jailAttempts"] = 0
         self.acc(p)["jail"] += 1
-
-        self.emit({"type": "move", "seat": p["id"], "from": p["pos"], "to": 10})
+        if not p["isBot"]:
+            t = self.tracker_of(p)
+            t.jail_visits += 1
+            t.double_turns_streak = 0
+            t.last_turn_double = False
+        self.emit({"type": "move", "seat": p["id"], "from": frm, "to": 10})
         self.add_log("👮 попадает в тюрьму!", p)
         if p["isBot"]:
             return
@@ -796,6 +982,7 @@ class Game:
         self.last_roll_sum = a + b
         self.last_dice = {"a": a, "b": b, "seq": self.dice_seq,
                           "seat": seat, "ts": int(time.time() * 1000)}
+        self.ach_roll(self.players[seat], a, b)
         self.emit({"type": "roll", "seat": seat, "a": a, "b": b, "seq": self.dice_seq})
         return a, b
 
@@ -813,7 +1000,11 @@ class Game:
             p["inJail"] = False
             p["jailAttempts"] = 0
             self.add_log("выпал дубль — выходит из тюрьмы!", p)
-            self.ach("jail_escape", p["id"])
+            if not p["isBot"]:
+                t = self.tracker_of(p)
+                t.jail_double_escapes += 1
+                t.double_ever = True
+                self.evaluate_achievements(p)
             self.move_steps(p, a + b)
             return "moved"
         p["jailAttempts"] += 1
@@ -835,7 +1026,10 @@ class Game:
         btns = CHANCE_BTNS if kind == "chance" else CHEST_BTNS
         idx = self.rng.randrange(len(deck))
         self.add_log(f"попадает на поле «{'Шанс' if kind == 'chance' else 'Казна'}»", p)
-
+        if not p["isBot"]:
+            t = self.tracker_of(p)
+            setattr(t, "chance_ever" if kind == "chance" else "chest_ever", True)
+            self.evaluate_achievements(p)
         title = "❓ Шанс" if kind == "chance" else "💰 Казна"
         if not p["isBot"]:
             yield from self.ask(p["id"], title, deck[idx], [{"label": btns[idx], "value": True}], timeout_ms=20000)
@@ -930,8 +1124,12 @@ class Game:
             p["balance"] -= t["price"]
             b["owner"] = p["id"]
             b["mortgaged"] = False
-            self.ach("first_buy", p["id"])
-            self.check_state_achievements(p)
+            if not p["isBot"]:
+                tr = self.tracker_of(p)
+                tr.acq[idx] = "buy"
+                tr.bought_ever = True
+                self.get_ach(p, "first_buy")
+                self.evaluate_achievements(p)
             a = self.acc(p)
             a["props"] += 1
             a["spent"] += t["price"]
@@ -1008,8 +1206,12 @@ class Game:
             b["owner"] = leader["id"]
             b["buildings"] = 0
             b["mortgaged"] = False
-            self.ach("first_buy", leader["id"])
-            self.check_state_achievements(leader)
+            if not leader["isBot"]:
+                tr = self.tracker_of(leader)
+                tr.acq[idx] = "auction"
+                tr.bought_ever = True
+                self.get_ach(leader, "first_buy")
+                self.evaluate_achievements(leader)
             a = self.acc(leader)
             a["props"] += 1
             a["spent"] += bid
@@ -1029,6 +1231,10 @@ class Game:
         t = BOARD[idx]
         b = self.board[idx]
         typ = t["type"]
+        if not p["isBot"]:
+            tr = self.tracker_of(p)
+            tr.own_land_streak = (tr.own_land_streak + 1) if (typ == "street" and self.owns_tile(p, idx)) else 0
+            self.evaluate_achievements(p)
         if typ == "start":
             self.add_log("на СТАРТЕ", p)
             if self.lap_active():
@@ -1091,6 +1297,7 @@ class Game:
             return False
         t, b = BOARD[idx], self.board[idx]
         g = GROUPS[t["group"]]
+        tr = self.tracker_of(p) if not p["isBot"] else None
         if act == "sellb":
             if b["buildings"] >= 5:
                 b["buildings"] = 4; p["balance"] += g["build"]
@@ -1109,8 +1316,9 @@ class Game:
             self.note_built(p, idx, t["group"])
             a = self.acc(p); a["houses"] += 1; a["spent"] += g["build"]
             self.add_log(f"строит филиал компании {t['name']} 🏠", p)
-            self.ach("small_business", p["id"])
-            self.check_state_achievements(p)
+            if tr:
+                tr.built_ever = True
+                self.evaluate_achievements(p)
         elif act == "hotel":
             if (not self.build_allowed(p, idx) or p["balance"] < g["build"]
                     or b["buildings"] != 4 or g.get("noBuild") or not self.owns_all_group(p, t["group"])):
@@ -1120,8 +1328,10 @@ class Game:
             self.note_built(p, idx, t["group"])
             a = self.acc(p); a["hotels"] += 1; a["spent"] += g["build"]
             self.add_log(f"строит ОТЕЛЬ у {t['name']} 🏨", p)
-            self.ach("hotel_magnate", p["id"])
-            self.check_state_achievements(p)
+            if tr:
+                tr.built_ever = True
+                tr.hotel_ever = True
+                self.evaluate_achievements(p)
         elif act == "mort":
             if b["mortgaged"] or b["buildings"] > 0:
                 return False
@@ -1129,8 +1339,10 @@ class Game:
             b["mortRound"] = self.round
             v = round(t["price"] / 2)
             p["balance"] += v
+            if tr:
+                tr.mortgaged_ever = True
             self.add_log(f"закладывает {t['name']} за {fmt(v)}", p)
-
+            self.check_state_achievements(p)
         elif act == "unmort":
             v = self.unmort_cost(idx)
             if p["balance"] < v or not b["mortgaged"]:
@@ -1183,8 +1395,18 @@ class Game:
         fp = lambda arr: (", ".join(BOARD[i]["name"] + (" 🔒" if self.board[i]["mortgaged"] else "") for i in arr) if arr else "без полей")
         self.add_log(f'🤝 <b style="color:{a["color"]}">{esc(a["name"])}</b> ⇄ <b style="color:{b["color"]}">{esc(b["name"])}</b>: '
                      + f'{esc(a["name"])} даёт {fmt(gm)}, {fp(gp)} | {esc(b["name"])} даёт {fmt(tm)}, {fp(tp)}')
-        if terms["getProps"]:
-            self.ach("generous", b["id"])
+        ta = self.tracker_of(a) if not a["isBot"] else None
+        tb = self.tracker_of(b) if not b["isBot"] else None
+        if ta:
+            ta.trades += 1
+        if tb:
+            tb.trades += 1
+            if terms["getProps"]:
+                tb.trade_recv_street_ever = True
+                for i in terms["getProps"]:
+                    tb.acq[i] = "trade"
+                if any(self.owns_all_group(b, g) for g in GROUPS):
+                    tb.trade_group_ever = True
         self.check_state_achievements(a)
         self.check_state_achievements(b)
         return True
@@ -1273,6 +1495,7 @@ class Game:
         self.turn_seq += 1
         self.turn_deadline = time.time() + 60
         self.turn_state = "await_roll"
+        self.ach_turn_start(p)
         self.emit({"type": "turn", "seat": seat})
         self.reset_build_rec(p)
         if p["isBot"]:
@@ -1326,6 +1549,7 @@ class Game:
             yield from self.resolve_landing(p)
             if p["inJail"] or self.over or not p["alive"]:
                 break
+        self.ach_turn_end(p)
 
     def release_expired_mortgages(self):
         for i, b in enumerate(self.board):
