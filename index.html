@@ -5564,7 +5564,7 @@ async function rollOutOfJail(p){
 const CHANCE_CARDS=[
   {text:'Продлите страховку. Заплатите Банку 1,500k.',btn:'Заплатить 1,500k',fn:async p=>{ await payAmount(p,1500,null,'страховка'); }},
   {text:'Возврат налога! Получите 500k.',btn:'Получить 500k',fn:async p=>{ addMoney(p,500); addLog('получает возврат налога 500k',p); }},
-  {text:'День рождения! Все игроки платят вам по 500k.',btn:'Собрать подарки 🎁',fn:async p=>{ for(const o of players){ if(o!==p&&o.alive) await payAmount(o,500,p,'день рождения'); if(state.over)break; } }},
+  {text:'День рождения! Все игроки платят вам по 500k.',btn:'Собрать подарки 🎁',fn:async p=>{ for(const o of players){ if(o!==p&&o.alive&&!(state.teamMode&&o.team===p.team)) await payAmount(o,500,p,'день рождения'); if(state.over)break; } }},
   {text:'Штраф за превышение скорости. Заплатите 200k.',btn:'Заплатить 200k',fn:async p=>{ await payAmount(p,200,null,'штраф'); }},
   {text:'Вы выиграли в лотерею! Наследство: +1,000k.',btn:'Забрать 1,000k',fn:async p=>{ addMoney(p,1000); addLog('получает наследство 1,000k',p); }},
   {text:'Ремонт: половина стоимости каждого филиала, полная — за отель.',btn:'Оплатить ремонт',fn:async p=>{ let sum=0; ownedBy(p).forEach(i=>{ const b=BOARD[i].buildings; const bc=GROUPS[BOARD[i].group].build; sum+= b>=5?bc:(b>0?Math.round(bc/2)*b:0); }); if(sum>0) await payAmount(p,sum,null,'ремонт'); else addLog('филиалов нет — ремонт бесплатный',p); }},
@@ -5578,7 +5578,7 @@ const CHEST_CARDS=[
   {text:'Оплата врача: заплатите 500k.',btn:'Заплатить 500k',fn:async p=>{ await payAmount(p,500,null,'врач'); }},
   {text:'Налог на роскошь: заплатите 1,000k.',btn:'Заплатить 1,000k',fn:async p=>{ await payAmount(p,1000,null,'налог'); }},
   {text:'Продажа акций принесла +800k.',btn:'Забрать 800k',fn:async p=>{ addMoney(p,800); addLog('продаёт акции +800k',p); }},
-  {text:'Школьный фонд: каждый игрок платит вам по 300k.',btn:'Собрать взносы',fn:async p=>{ for(const o of players){ if(o!==p&&o.alive) await payAmount(o,300,p,'школьный фонд'); if(state.over)break; } }},
+  {text:'Школьный фонд: каждый игрок платит вам по 300k.',btn:'Собрать взносы',fn:async p=>{ for(const o of players){ if(o!==p&&o.alive&&!(state.teamMode&&o.team===p.team)) await payAmount(o,300,p,'школьный фонд'); if(state.over)break; } }},
   {text:'Ошибка банка в вашу пользу: +1,500k.',btn:'Забрать 1,500k',fn:async p=>{ addMoney(p,1500); addLog('банк ошибся в вашу пользу +1,500k',p); }},
   {text:'Карта «Выход из тюрьмы».',btn:'Взять карту 🃏',fn:async p=>{ p.jailCards++; addLog('получает карту «Выход из тюрьмы» 🃏',p); renderPlayers(); }},
   {text:'Юбилей компании: +1,200k от акционеров.',btn:'Получить 1,200k',fn:async p=>{ addMoney(p,1200); addLog('получает юбилейные выплаты 1,200k',p); }}

@@ -161,6 +161,7 @@ class Game:
         self._gen = None
         self._parked_pending = None
         self._trade_ctx = None
+        self._resume_after_trade = False
         self._bot_next = 0
         self.events = []
         self.players = []
@@ -300,7 +301,7 @@ class Game:
         return all(self.owns_tile(p, i) for i in group_tiles(g))
 
     def owned_by(self, p):
-        return [i for i, t in enumerate(self.board) if t.get("type") == "street" and self.owns_tile(p, i)]
+        return [i for i, t in enumerate(BOARD) if t.get("type") == "street" and self.owns_tile(p, i)]
 
     def team_members(self, tm):
         return [p for p in self.players if p["team"] == tm]
@@ -1186,6 +1187,7 @@ class Game:
         if not self.trade_valid(me, other, terms):
             self.add_log("🤝 сделка не состоялась: условия изменились или предложение некорректно")
             return False, "bad_trade"
+        self._resume_after_trade = bool(me["isBot"] and self._gen is not None)
         if other["isBot"]:
             rv = terms["getMoney"] + sum(round(BOARD[i]["price"] * (0.55 if self.board[i]["mortgaged"] else 1)) for i in terms["getProps"])
             gv = terms["giveMoney"] + sum(BOARD[i]["price"] for i in terms["giveProps"])
@@ -1236,6 +1238,27 @@ class Game:
                     self.add_log(f"строит ОТЕЛЬ у компании {t['name']}! 🏨", p)
                     self.emit({"type": "board", "idx": i})
 
+    def bot_propose_trade(self, bot):
+        if self.rng.random() > 0.16:
+            return
+        humans = [p for p in self.players if not p["isBot"] and p["alive"]]
+        if not humans or bot["balance"] < 300:
+            return
+        human = humans[self.rng.randrange(len(humans))]
+        props = [i for i in self.owned_by(human) if not self.board[i]["mortgaged"] and self.board[i]["buildings"] == 0]
+        if not props:
+            return
+        target = next((i for i in props if all(x == i or self.same_owner(self.board[x]["owner"], bot["id"]) for x in group_tiles(BOARD[i]["group"]))), None)
+        if target is None:
+            target = props[self.rng.randrange(len(props))]
+        price = BOARD[target]["price"]
+        offer = min(int(bot["balance"] // 100) * 100 * 0.6, round(price * (0.95 + self.rng.random() * 0.4) / 100) * 100)
+        if offer < round(price * 0.7):
+            return
+        self.add_log("предлагает обмен 🤝", bot)
+        self.propose_trade(bot, human, {"giveMoney": int(offer), "giveProps": [],
+                                        "getMoney": 0, "getProps": [target]})
+
     def run_turn(self, seat):
         if self.over or not self.players[seat]["alive"]:
             return
@@ -1248,6 +1271,8 @@ class Game:
         self.reset_build_rec(p)
         if p["isBot"]:
             self.bot_build(p)
+            if not self.over and not self.pending:
+                self.bot_propose_trade(p)
         doubles = 0
         again = True
         while again and not self.over and p["alive"]:
@@ -1372,6 +1397,14 @@ class Game:
             self._trade_ctx = None
             self.pending = self._parked_pending
             self._parked_pending = None
+            if self._resume_after_trade and self._gen is not None:
+                self._resume_after_trade = False
+                try:
+                    next(self._gen)
+                except StopIteration:
+                    self._gen = None
+                    if not self.over:
+                        self.advance_turn()
             return True
         if value is not None and p["buttons"]:
             allowed = [str(b["value"]) for b in p["buttons"]]
