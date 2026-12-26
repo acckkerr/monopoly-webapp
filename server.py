@@ -60,7 +60,8 @@ CODE_LEN = 6
 
 
 def new_pid():
-    return "".join(random.choice("0123456789abcdef") for _ in range(12))
+    """Криптографически стойкий идентификатор места: единственный ключ доступа к seat."""
+    return secrets.token_hex(6)
 
 
 # ---- ограничение частоты запросов ----
@@ -1352,13 +1353,13 @@ def upgrade_sync_codes():
         if _c.isdigit() and _c:
             _cand = _c
             while len(_cand) < 10:
-                _cand += str(random.randint(0, 9))
+                _cand += str(secrets.randbelow(10))
             while _cand in used:
-                _cand = str(random.randint(0, 9999999999)).zfill(10)
+                _cand = str(secrets.randbelow(10 ** 10)).zfill(10)
         else:
-            _cand = str(random.randint(0, 9999999999)).zfill(10)
+            _cand = str(secrets.randbelow(10 ** 10)).zfill(10)
             while _cand in used:
-                _cand = str(random.randint(0, 9999999999)).zfill(10)
+                _cand = str(secrets.randbelow(10 ** 10)).zfill(10)
         _p["sync_code"] = _cand
         used.add(_cand)
         changed = True
@@ -1759,7 +1760,7 @@ def resolve_avatar(data, seat):
 def make_code():
     _cleanup_rooms()
     while True:
-        code = "".join(random.choice(ALPHABET) for _ in range(CODE_LEN))
+        code = "".join(secrets.choice(ALPHABET) for _ in range(CODE_LEN))
         with rooms_lock:
             if code not in rooms:
                 return code
@@ -2323,7 +2324,7 @@ class Handler(BaseHTTPRequestHandler):
                     save_profiles()
                 if not prof.get("sync_code"):
                     for _try in range(20):
-                        _cand = "%010d" % random.randint(0, 9999999999)
+                        _cand = "%010d" % secrets.randbelow(10 ** 10)
                         if all((_p.get("sync_code") != _cand) for _p in profiles.values()):
                             prof["sync_code"] = _cand
                             break
@@ -2489,7 +2490,7 @@ class Handler(BaseHTTPRequestHandler):
                                  "maple": _wn >= 10, "neon": _dl >= 10, "gaze": _wn >= 25, "jelly": _pd >= 50}
                         return bool(_need.get(_bid))
 
-                    _pick = random.choices([x[0] for x in _pool], weights=[x[1] for x in _pool], k=1)[0]
+                    _pick = secrets.SystemRandom().choices([x[0] for x in _pool], weights=[x[1] for x in _pool], k=1)[0]
                     _dup = _already(_pick)
                     _bal -= _price
                     if _dup:
