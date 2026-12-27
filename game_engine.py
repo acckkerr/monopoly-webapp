@@ -276,6 +276,9 @@ class Game:
             self.log = self.log[-140:]
 
     def emit(self, ev):
+        # Количество строк лога на момент события: клиент показывает их порциями
+        # вместе с анимацией (бросок → лог → шаги → окно покупки → лог).
+        ev["logLen"] = len(self.log)
         self.events.append(ev)
 
     def ach(self, aid, seat):
@@ -1132,14 +1135,16 @@ class Game:
                 return "pay"
         return (yield from self.roll_out_of_jail(p))
 
-    def roll_dice(self, seat):
+    def roll_dice(self, seat, note_doubles=False):
         a = self.rng.randrange(1, 7) if not self.seed else self._seeded_roll()
         b = self.rng.randrange(1, 7) if not self.seed else self._seeded_roll()
         self.dice_seq += 1
         self.last_roll_sum = a + b
+        p = self.players[seat]
         self.last_dice = {"a": a, "b": b, "seq": self.dice_seq,
                           "seat": seat, "ts": int(time.time() * 1000)}
-        self.ach_roll(self.players[seat], a, b)
+        self.add_log(f"выбрасывает {a}:{b}" + (" — дубль!" if note_doubles and a == b else ""), p)
+        self.ach_roll(p, a, b)
         self.emit({"type": "roll", "seat": seat, "a": a, "b": b, "seq": self.dice_seq})
         return a, b
 
@@ -1150,9 +1155,6 @@ class Game:
 
     def roll_out_of_jail(self, p):
         a, b = self.roll_dice(p["id"])
-        self.add_log(f"выбрасывает {a}:{b}", p)
-        if a == b:
-            self.ach("lucky_double", p["id"])
         if a == b:
             p["inJail"] = False
             p["jailAttempts"] = 0
@@ -1675,10 +1677,7 @@ class Game:
                     else:
                         yield from self.wait_human_roll(p)
                     if not self.over and p["alive"]:
-                        a, b = self.roll_dice(seat)
-                        self.add_log(f"выбрасывает {a}:{b}" + (" — дубль!" if a == b else ""), p)
-                        if a == b:
-                            self.ach("lucky_double", seat)
+                        a, b = self.roll_dice(seat, True)
                         self.move_steps(p, a + b)
                         yield from self.resolve_landing(p)
                 break
@@ -1688,10 +1687,7 @@ class Game:
                 yield from self.wait_human_roll(p)
             if self.over or not p["alive"]:
                 break
-            a, b = self.roll_dice(seat)
-            self.add_log(f"выбрасывает {a}:{b}" + (" — дубль!" if a == b else ""), p)
-            if a == b:
-                self.ach("lucky_double", seat)
+            a, b = self.roll_dice(seat, True)
             if a == b:
                 doubles += 1
                 if doubles >= 3:
