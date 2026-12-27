@@ -7,6 +7,7 @@
 открыть Mini App через бота на телефоне.
 """
 import json, sys, time, urllib.error, urllib.request
+sys.stdout.reconfigure(encoding="utf-8")
 
 BASE = (sys.argv[1] if len(sys.argv) > 1 else "https://monopoly-webapp.onrender.com").rstrip("/")
 ok_all = True
@@ -20,7 +21,11 @@ def req(method, path, body=None, headers=None):
     r = urllib.request.Request(BASE + path, data=data, headers=h, method=method)
     try:
         with urllib.request.urlopen(r, timeout=20) as resp:
-            return resp.status, json.loads(resp.read().decode("utf-8")), resp.headers
+            raw = resp.read()
+            try:
+                return resp.status, json.loads(raw.decode("utf-8")), resp.headers
+            except Exception:
+                return resp.status, raw, resp.headers
     except urllib.error.HTTPError as e:
         try:
             return e.code, json.loads(e.read().decode("utf-8")), e.headers
@@ -41,7 +46,9 @@ check("/api/ping", st == 200 and ping.get("ok"), ping)
 check("TELEGRAM_BOT_TOKEN задан (photo_fetch)", ping.get("photo_fetch") is True, ping.get("photo_fetch"))
 
 st, html, hdr = req("GET", "/index.html")
-check("/index.html отдаётся", st == 200 and "serverAuthoritative" in html.decode("utf-8", "ignore") if isinstance(html, bytes) else st == 200, st)
+text = html.decode("utf-8", "ignore") if isinstance(html, bytes) else ""
+check("/index.html отдаётся (авторитетная версия)", st == 200 and "serverAuthoritative" in text and "ensureSession" in text,
+      (st, len(text)))
 origin = BASE
 st, _, ch = req("GET", "/api/ping", headers={"Origin": origin})
 check("CORS разрешает собственный домен", ch.get("Access-Control-Allow-Origin") == origin, ch.get("Access-Control-Allow-Origin"))
@@ -75,7 +82,7 @@ st, gs2, _ = req("GET", "/api/state?code=" + code + "&since=" + str(gs.get("vers
 check("Кубики и события опубликованы", st == 200 and (gs2.get("state", {}).get("lastDice") or gs2.get("events")),
       {"dice": gs2.get("state", {}).get("lastDice"), "events": gs2.get("events")})
 st, rj, _ = req("POST", "/api/rejoin", {"code": code, "pid": hpid})
-check("Rеконнект работает", st == 200 and rj.get("ok") and rj.get("phase") == "playing", rj.get("error"))
+check("Восстановление матча (rejoin)", st == 200 and rj.get("ok") and rj.get("phase") == "playing", rj.get("error"))
 req("POST", "/api/leave", {"code": code, "seat": 0, "pid": hpid})
 
 print("\nРучная проверка в Telegram (обязательно):")

@@ -54,17 +54,19 @@ SUPABASE_ENABLED = bool(SUPABASE_URL and SUPABASE_KEY)
 ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in (os.environ.get("ALLOWED_ORIGINS") or "").split(",") if o.strip()]
 ALLOW_WILDCARD_ORIGINS = (os.environ.get("ALLOW_WILDCARD_ORIGINS", "0").strip().lower() in ("1", "true", "yes"))
 WEBAPP_URL = (os.environ.get("WEBAPP_URL") or "").strip().rstrip("/")
+RENDER_EXTERNAL_URL = (os.environ.get("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
 DEFAULT_TRUSTED_ORIGINS = [
     "https://sienna-comet-afe4.htmlkin.ru",
     "https://monopoly-webapp.onrender.com",
 ]
-if WEBAPP_URL:
-    try:
-        _p = urlparse(WEBAPP_URL)
-        if _p.scheme in ("https", "http") and _p.netloc:
-            DEFAULT_TRUSTED_ORIGINS.append(f"{_p.scheme}://{_p.netloc}")
-    except Exception:
-        pass
+for _u in (WEBAPP_URL, RENDER_EXTERNAL_URL):
+    if _u:
+        try:
+            _p = urlparse(_u)
+            if _p.scheme in ("https", "http") and _p.netloc:
+                DEFAULT_TRUSTED_ORIGINS.append(f"{_p.scheme}://{_p.netloc}")
+        except Exception:
+            pass
 SERVER_AUTHORITATIVE = (os.environ.get("SERVER_AUTHORITATIVE", "1").strip().lower() not in ("0", "false", "no"))
 try:
     game_engine = importlib.import_module("game_engine")
