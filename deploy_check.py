@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Боевая проверка деплоя: python deploy_check.py https://ваш-домен.onrender.com
+
+Использует временный anon-профиль и комнату, которую закрывает в конце.
+Не затрагивает реальные профили; для полной проверки Telegram в конце нужно
+открыть Mini App через бота на телефоне.
+"""
+import json, sys, time, urllib.error, urllib.request
+
+BASE = (sys.argv[1] if len(sys.argv) > 1 else "https://monopoly-webapp.onrender.com").rstrip("/")
+ok_all = True
+
+
+def req(method, path, body=None, headers=None):
+    data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
+    h = {"Content-Type": "application/json", "ngrok-skip-browser-warning": "1"}
+    if headers:
+        h.update(headers)
+    r = urllib.request.Request(BASE + path, data=data, headers=h, method=method)
+    try:
+        with urllib.request.urlopen(r, timeout=20) as resp:
+            return resp.status, json.loads(resp.read().decode("utf-8")), resp.headers
+    except urllib.error.HTTPError as e:
+        try:
+            return e.code, json.loads(e.read().decode("utf-8")), e.headers
+        except Exception:
+            return e.code, {}, e.headers
+    except Exception as e:
+        return 0, {"error": str(e)}, {}
+
+
+def check(name, cond, detail=""):
+    global ok_all
+    ok_all = ok_all and bool(cond)
+    print(("PASS" if cond else "FAIL"), name, (":: " + str(detail)[:180]) if detail else "")
+
+
+st, ping, _ = req("GET", "/api/ping")
+check("/api/ping", st == 200 and ping.get("ok"), ping)
+check("TELEGRAM_BOT_TOKEN задан (photo_fetch)", ping.get("photo_fetch") is True, ping.get("photo_fetch"))
+
+st, html, hdr = req("GET", "/index.html")
+check("/index.html отдаётся", st == 200 and "serverAuthoritative" in html.decode("utf-8", "ignore") if isinstance(html, bytes) else st == 200, st)
+origin = BASE
+st, _, ch = req("GET", "/api/ping", headers={"Origin": origin})
+check("CORS разрешает собственный домен", ch.get("Access-Control-Allow-Origin") == origin, ch.get("Access-Control-Allow-Origin"))
+
+key = "anon:deploycheck%08d" % int(time.time())
+st, sess, _ = req("POST", "/api/auth/session", {"key": key, "device": "deploy-check-device"})
+check("Сессия выдана", st == 200 and sess.get("session") and sess.get("device_token"), st)
+session = sess.get("session", "")
+st, prof, _ = req("POST", "/api/profile", {"key": key, "session": session})
+check("Профиль по сессии", st == 200 and prof.get("ok"), prof.get("error"))
+
+st, room, _ = req("POST", "/api/create", {"name": "DeployHost", "count": 2, "mode": "online", "pkey": key})
+code, hpid = room.get("code"), room.get("pid")
+check("Комната создана (авторитетная)", st == 200 and room.get("authoritative") is True, room.get("authoritative"))
+st, guest, _ = req("POST", "/api/join", {"code": code, "name": "DeployGuest"})
+gpid = guest.get("pid")
+check("Второй игрок вошёл", st == 200 and gpid, guest.get("error"))
+st, hs, _ = req("POST", "/api/hostStart", {"code": code, "seat": 0, "pid": hpid})
+check("Матч стартовал", st == 200 and hs.get("authoritative") is True, hs)
+st, gs, _ = req("GET", "/api/state?code=" + code + "&since=0")
+s0 = gs.get("state") or {}
+pend = s0.get("pending") or {}
+check("Движок ждёт бросок", st == 200 and pend.get("seat") == 0 and "Ваш ход" in pend.get("title", ""), pend.get("title"))
+st, act, _ = req("POST", "/api/intent", {"code": code, "seat": 0, "pid": hpid,
+                                         "intent": {"type": "decision", "decisionId": pend.get("id"), "value": "roll"}})
+check("Серверный бросок принят", st == 200, act)
+st, gs2, _ = req("GET", "/api/state?code=" + code + "&since=" + str(gs.get("version", 0)))
+check("Кубики и события опубликованы", st == 200 and (gs2.get("state", {}).get("lastDice") or gs2.get("events")),
+      {"dice": gs2.get("state", {}).get("lastDice"), "events": gs2.get("events")})
+st, rj, _ = req("POST", "/api/rejoin", {"code": code, "pid": hpid})
+check("Rеконнект работает", st == 200 and rj.get("ok") and rj.get("phase") == "playing", rj.get("error"))
+req("POST", "/api/leave", {"code": code, "seat": 0, "pid": hpid})
+
+print("\nРучная проверка в Telegram (обязательно):")
+print(" 1. Открыть Mini App кнопкой бота → профиль подставился из Telegram")
+print(" 2. В профиле: «Использовать фото из Telegram» → «Сохранить»")
+print(" 3. Создать комнату, зайти вторым игроком, сделать 2–3 хода")
+print(" 4. Manual Deploy на Render посреди матча → перезагрузить игру → партия продолжается")
+print("\nИТОГО:", "OK" if ok_all else "ЕСТЬ ПРОБЛЕМЫ")
+sys.exit(0 if ok_all else 1)
