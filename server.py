@@ -1072,6 +1072,10 @@ rooms = {}
 rooms_lock = threading.Lock()
 ROOMS_FILE = os.path.join(BASE_DIR, "rooms.json")
 rooms_persist = {}
+# Кэш последних успешно прочитанных/записанных снапшотов: кратковременный сбой
+# Supabase при рестарте не должен «терять» живые матчи, которые уже есть в БД.
+rooms_cache = {}
+_room_cache_lock = threading.Lock()
 _room_save_q = queue.Queue()
 
 
@@ -1118,43 +1122,71 @@ def _room_doc_id(code):
 
 def _load_all_room_payloads():
     if SUPABASE_ENABLED:
-        try:
-            # Выбираем только комнаты, не таща весь profiles/avatars/matches
-            rows = _supabase_request("GET", "/rest/v1/mono_kv?select=id,data&id=like.room:*")
-            out = {}
-            for row in rows or []:
-                did = str(row.get("id") or "")
-                if did.startswith("room:") and isinstance(row.get("data"), dict):
-                    out[did[5:]] = row["data"]
-            return out
-        except Exception as e:
-            print("[rooms] supabase load failed:", e, flush=True)
-            return {}
-    return {str(k): v for k, v in _load_json_file(ROOMS_FILE).items() if isinstance(v, dict)}
+        last_err = None
+        for attempt in range(2):
+            try:
+                # Выбираем только комнаты, не таща весь profiles/avatars/matches
+                rows = _supabase_request("GET", "/rest/v1/mono_kv?select=id,data&id=like.room:*")
+                out = {}
+                for row in rows or []:
+                    did = str(row.get("id") or "")
+                    if did.startswith("room:") and isinstance(row.get("data"), dict):
+                        out[did[5:]] = row["data"]
+                with _room_cache_lock:
+                    rooms_cache.clear()
+                    rooms_cache.update(out)
+                # синхронизируем локальную копию с удалённым источником
+                rooms_persist.clear()
+                rooms_persist.update(out)
+                _save_json_file(ROOMS_FILE, rooms_persist)
+                return out
+            except Exception as e:
+                last_err = e
+                if attempt == 0:
+                    time.sleep(0.3)
+        # При рестарте процесс pristine: локальная копия — единственный источник,
+        # если Supabase временно недоступна.
+        local = {str(k): v for k, v in _load_json_file(ROOMS_FILE).items() if isinstance(v, dict)}
+        with _room_cache_lock:
+            local.update(rooms_cache)
+        print(f"[rooms] supabase load failed, using local mirror ({len(local)} room(s)):", last_err, flush=True)
+        return local
+    out = {str(k): v for k, v in _load_json_file(ROOMS_FILE).items() if isinstance(v, dict)}
+    if out:
+        with _room_cache_lock:
+            rooms_cache.clear()
+            rooms_cache.update(out)
+        return out
+    with _room_cache_lock:
+        return dict(rooms_cache)
 
 
 def _save_room_payload(code, payload):
+    with _room_cache_lock:
+        rooms_cache[str(code)] = payload
+    # Локальная копия всегда актуальна: при сбое Supabase/редеплое матч не пропадёт
+    rooms_persist[str(code)] = payload
+    _save_json_file(ROOMS_FILE, rooms_persist)
     if SUPABASE_ENABLED:
         try:
             _save_remote_doc(_room_doc_id(code), payload)
             return True
         except Exception as e:
-            print("[rooms] supabase save failed:", e, flush=True)
+            print("[rooms] supabase save failed, local mirror kept:", e, flush=True)
             return False
-    rooms_persist[str(code)] = payload
-    _save_json_file(ROOMS_FILE, rooms_persist)
     return True
 
 
 def _delete_room_payload(code):
+    with _room_cache_lock:
+        rooms_cache.pop(str(code), None)
+    rooms_persist.pop(str(code), None)
+    _save_json_file(ROOMS_FILE, rooms_persist)
     if SUPABASE_ENABLED:
         try:
             _supabase_request("DELETE", "/rest/v1/mono_kv?id=eq." + quote(_room_doc_id(code), safe=""))
         except Exception:
             pass
-    else:
-        rooms_persist.pop(str(code), None)
-        _save_json_file(ROOMS_FILE, rooms_persist)
 
 
 def _save_room(room, immediate=False):
