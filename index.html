@@ -3924,6 +3924,19 @@ function apiBase(){
 /* Серверная сессия: initData отправляется ОДИН раз на /api/auth/session,
    дальше все запросы идут с коротким access-токеном и обновляются через refresh. */
 let _sessionPromise=null;
+function deviceSecret(){
+  try{
+    let d=localStorage.getItem('mono_device')||'';
+    if(!d){
+      const buf=new Uint8Array(24);
+      if(window.crypto&&crypto.getRandomValues) crypto.getRandomValues(buf);
+      else for(let i=0;i<buf.length;i++) buf[i]=Math.floor(Math.random()*256);
+      d=[...buf].map(b=>b.toString(16).padStart(2,'0')).join('');
+      localStorage.setItem('mono_device',d);
+    }
+    return d;
+  }catch(e){ return ''; }
+}
 async function ensureSession(force){
   try{
     let s=null; try{ s=JSON.parse(localStorage.getItem('mono_session')||'null'); }catch(e){}
@@ -3932,25 +3945,36 @@ async function ensureSession(force){
     _sessionPromise=(async()=>{
       const post=async(p,b)=>{
         const r=await fetch(apiBase()+p,{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify(b)});
-        if(!r.ok) throw new Error('HTTP '+r.status);
+        if(!r.ok){
+          let code='http_'+r.status; try{ const j=await r.json(); if(j&&j.error) code=j.error; }catch(e){}
+          const err=new Error(code); err.code=code; throw err;
+        }
         return r.json();
       };
-      let j=null, k=(s&&s.k)||'';
+      const save=j=>{
+        if(j.device_token){ try{ localStorage.setItem('mono_device',j.device_token); }catch(e){} }
+        const ns={k:j.key||((s&&s.k)||profileKey()),t:j.session,r:j.refresh||(s&&s.r)||'',exp:Date.now()+(Number(j.expires)||7200)*1000};
+        try{ localStorage.setItem('mono_session',JSON.stringify(ns)); }catch(e){}
+        return ns;
+      };
+      let j=null, k=(s&&s.k)||'', dev=deviceSecret();
       if(s&&s.r){
-        try{ j=await post('/api/auth/refresh',{refresh:s.r}); }catch(e){}
+        try{ j=save(await post('/api/auth/refresh',{refresh:s.r,device:dev})); }catch(e){}
       }
       if(!j){
         const init=tgInitData();
-        if(init){ try{ j=await post('/api/auth/session',{initData:init}); }catch(e){} }
+        if(init){ try{ j=save(await post('/api/auth/session',{initData:init})); }catch(e){} }
       }
       if(!j){
         const pk=profileKey();
-        if(/^anon:/.test(pk)){ try{ j=await post('/api/auth/session',{key:pk}); }catch(e){} }
+        if(/^anon:/.test(pk)){ try{ j=save(await post('/api/auth/session',{key:pk,device:dev})); }catch(e){
+          if(e&&e.code==='device_mismatch'){
+            try{ localStorage.removeItem('mono_session'); localStorage.removeItem('mono_linked_key'); localStorage.removeItem('mono_anon_id'); localStorage.removeItem('mono_device'); }catch(_e){}
+            try{ j=save(await post('/api/auth/session',{key:profileKey(),device:deviceSecret()})); }catch(_e2){}
+          }
+        } }
       }
-      if(!j||!j.session) return null;
-      const ns={k:j.key||k||profileKey(),t:j.session,r:j.refresh||(s&&s.r)||'',exp:Date.now()+(Number(j.expires)||7200)*1000};
-      try{ localStorage.setItem('mono_session',JSON.stringify(ns)); }catch(e){}
-      return ns;
+      return j||null;
     })().finally(()=>{ _sessionPromise=null; });
     return _sessionPromise;
   }catch(e){ return null; }

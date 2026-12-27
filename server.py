@@ -92,7 +92,7 @@ RATE_LIMITS = {
     "/api/seatDice": (60, 60),
     "/api/profile": (150, 60),
     "/api/avatar/set": (20, 60),
-    "/api/auth/session": (30, 600),
+    "/api/auth/session": (120, 600),
     "/api/auth/refresh": (120, 600),
     "/api/auth/logout": (30, 600),
     "/api/intent": (240, 60),
@@ -1073,6 +1073,21 @@ rooms_lock = threading.Lock()
 ROOMS_FILE = os.path.join(BASE_DIR, "rooms.json")
 rooms_persist = {}
 _room_save_q = queue.Queue()
+
+
+def _device_hash(tok):
+    return hashlib.sha256(str(tok or "").encode("utf-8")).hexdigest()
+
+
+def _check_device(prof, device_token):
+    """Возвращает (ok, new_device_token). Для старых профилей выполняет мягкую привязку."""
+    stored = prof.get("device") if isinstance(prof, dict) else None
+    if stored:
+        return (bool(device_token) and hmac.compare_digest(stored, _device_hash(device_token))), ""
+    tok = str(device_token or secrets.token_urlsafe(32))[:128]
+    if isinstance(prof, dict):
+        prof["device"] = _device_hash(tok)
+    return True, tok
 
 
 def _room_writer():
@@ -2372,6 +2387,7 @@ class Handler(BaseHTTPRequestHandler):
             init = data.get("initData")
             key = ""
             auth_date = None
+            dev_out = ""
             if init:
                 user, reason = check_tg_init_data(init, max_age=INITDATA_MAX_AGE)
                 if not user:
@@ -2385,21 +2401,50 @@ class Handler(BaseHTTPRequestHandler):
                 key = sanitize_profile_key(data.get("key") or "")
                 if not key.startswith("anon:"):
                     return self.send_json({"error": "initdata_missing"}, 401)
+                dev_in = str(data.get("device") or "")[:128]
                 with profiles_lock:
                     prof = profiles.get(key)
                     if prof is None:
                         prof = {"name": "", "coins": 100}
                         profiles[key] = prof
-                        save_profiles()
+                    ok_dev, new_dev = _check_device(prof, dev_in)
+                    if not ok_dev:
+                        return self.send_json({"error": "device_mismatch"}, 401)
+                    save_profiles()
+                if new_dev:
+                    dev_out = new_dev
+                else:
+                    dev_out = ""
             access, refresh = issue_session(key, auth_date)
-            return self.send_json({"ok": True, "key": key, "session": access,
-                                   "refresh": refresh, "expires": SESSION_TTL})
+            out = {"ok": True, "key": key, "session": access,
+                   "refresh": refresh, "expires": SESSION_TTL}
+            if dev_out:
+                out["device_token"] = dev_out
+            return self.send_json(out)
 
         if path == "/api/auth/refresh":
             access, refresh = refresh_session(data.get("refresh"))
             if not access:
                 return self.send_json({"error": "session_expired"}, 401)
-            return self.send_json({"ok": True, "session": access, "refresh": refresh, "expires": SESSION_TTL})
+            with _sessions_lock:
+                s = _sessions.get(access)
+                key = s["key"] if s else ""
+            dev_out = ""
+            if key.startswith("anon:"):
+                dev_in = str(data.get("device") or "")[:128]
+                with profiles_lock:
+                    prof = profiles.get(key)
+                    ok_dev, new_dev = _check_device(prof, dev_in)
+                    if not ok_dev:
+                        revoke_session(access)
+                        return self.send_json({"error": "device_mismatch"}, 401)
+                    if new_dev:
+                        save_profiles()
+                        dev_out = new_dev
+            out = {"ok": True, "session": access, "refresh": refresh, "expires": SESSION_TTL}
+            if dev_out:
+                out["device_token"] = dev_out
+            return self.send_json(out)
 
         if path == "/api/auth/logout":
             revoke_session(data.get("session"))
