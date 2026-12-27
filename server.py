@@ -1388,6 +1388,7 @@ def room_ticker():
                         continue
                     if room.engine is not None:
                         room.engine.tick()
+                        room.engine.start_turn_if_needed()
                         if room.engine_signature() != room.engine_sig:
                             room.publish_engine()
                         elif getattr(room, "save_dirty", False) and now - room.last_saved > 2.0:
@@ -3240,6 +3241,7 @@ class Handler(BaseHTTPRequestHandler):
                     ok, err = room.engine.apply_action(seat, it)
                     if not ok:
                         return self.send_json({"error": err or "bad_action"}, 409)
+                    room.engine.start_turn_if_needed()
                     idx = room.add_intent(seat, it)
                     if idx is None:
                         return self.send_json({"ok": True, "dup": True})

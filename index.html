@@ -4152,10 +4152,26 @@ function animFrame(cb){
   requestAnimationFrame(run);
   setTimeout(run,120);
 }
+/* Перед броском кубиков фишки стоят на клетках «from» первого события хода,
+   а не на конечной позиции из снапшота. */
+function placeTokensAtStart(events){
+  const seen={};
+  for(const ev of (events||[])){
+    if(ev.type!=='move'||seen[ev.seat]) continue;
+    seen[ev.seat]=1;
+    const p=players[ev.seat], el=p&&p._tokenEl;
+    if(!el) continue;
+    const a=tileCenterPx(ev.from,0);
+    el.style.transition='none';
+    el.style.transform='translate('+a.x.toFixed(1)+'px,'+a.y.toFixed(1)+'px) translate(-50%,-50%)';
+  }
+}
 /* Анимация перемещения фишек по серверным событиям (сама экономика уже применена). */
 async function animateServerMoves(events){
   const moves=(events||[]).filter(e=>e.type==='move');
-  if(!moves.length||NET._moveAnimBusy) return;
+  if(!moves.length) return;
+  placeTokensAtStart(events);
+  if(NET._moveAnimBusy) return;
   NET._moveAnimBusy=true;
   try{
     for(const ev of moves){
@@ -4177,6 +4193,17 @@ async function animateServerMoves(events){
     }
   } finally { NET._moveAnimBusy=false; renderTokens(false); }
 }
+/* Последовательная очередь анимаций: сначала бросок кубиков, затем шаги фишек,
+   и только после этого карточка покупки/решения (не «рано»). */
+function queueServerAnimation(events, st, version){
+  NET._animChain=(NET._animChain||Promise.resolve()).then(async()=>{
+    const roll=(events||[]).find(e=>e.type==='roll');
+    const moves=(events||[]).filter(e=>e.type==='move');
+    if(roll) await playGuestDice({a:roll.a,b:roll.b,seq:roll.seq,seat:roll.seat});
+    if(moves.length) await animateServerMoves(events);
+    if(NET.version===version){ renderGuestDecision(st.pending||null); handleServerOver(st); }
+  }).catch(()=>{ renderGuestDecision(st.pending||null); handleServerOver(st); });
+}
 async function pollLoop(){
   let since=NET.version||0;
   while(NET.mode==='host'||NET.mode==='guest'){
@@ -4184,13 +4211,12 @@ async function pollLoop(){
       const res=await apiGet('/api/state?code='+encodeURIComponent(NET.code)+'&since='+since);
       if(res&&res.version!==since){
         const st=res.state;
-        if(NET.mode==='guest') applySnapshot(st);
+        if(NET.mode==='guest') applySnapshot(st,res.events||[],res.version);
         else{
           if(st.phase==='waiting') applyWaiting(st);
           else if(st.phase==='playing'&&!NET.engineStarted) startOnlineHostGame(st.seats,st.count,st.mode,st.serverAuthoritative);
-          if(NET.mode==='guest') applySnapshot(st);
+          if(NET.mode==='guest') applySnapshot(st,res.events||[],res.version);
         }
-        if(res.events&&res.events.length&&NET.authoritative) animateServerMoves(res.events).catch(()=>{});
         since=res.version; NET.version=res.version;
       }
     }catch(e){ await sleep(1500); }
@@ -4292,7 +4318,19 @@ function renderGuestDecision(pend){
   renderChoiceCard();
   renderPlayers();
 }
-function applySnapshot(st){
+function handleServerOver(st){
+  if(st.over&&!NET._overShown){
+    NET._overShown=true;
+    const _myP=players[NET.seat];
+    const _won=st.teamMode?!!(_myP&&st.winnerTeam!=null&&_myP.team===st.winnerTeam):!!(_myP&&st.winnerName&&_myP.name===st.winnerName);
+    recordProfileWin(st.startedAt,_won);
+    recordProfileFinish(_won);
+    if(st.teamMode&&st.teamResult) showTeamResults(st.teamResult);
+    else if(st.classicResult) showClassicResults(st.classicResult);
+    else showInfo('🏆 Игра окончена','Победитель — <b>'+escapeHtml(st.winnerName||'')+'</b>!','Новая игра').then(()=>location.reload());
+  }
+}
+function applySnapshot(st, events, version){
   if(!st) return;
   NET.authoritative=!!st.serverAuthoritative;
   if(st.phase==='closed'){ onHostLeft(st); return; }
@@ -4324,8 +4362,18 @@ function applySnapshot(st){
   const snapKey=JSON.stringify([st.players,st.board,st.current,st.round,st.pot,st.pending?st.pending.id:0,st.pending?st.pending.seat:-1]);
   if(snapKey!==NET._snapKey){ NET._snapKey=snapKey; renderAllTiles(); renderPlayers(); }
   renderTokens(true);
-  if(st.lastDice&&st.lastDice.seq!==NET.lastDiceSeq){ NET.lastDiceSeq=st.lastDice.seq; if(!st.lastDice.ts||Date.now()-st.lastDice.ts<15000) playGuestDice(st.lastDice); }
-  renderGuestDecision(st.pending||null);
+  const _ev=events||[];
+  const _anim=NET.authoritative&&(_ev.some(e=>e.type==='roll')||_ev.some(e=>e.type==='move'));
+  if(st.lastDice&&st.lastDice.seq!==NET.lastDiceSeq){ NET.lastDiceSeq=st.lastDice.seq; }
+  if(_anim){
+    // Снапшот уже применён, но визуально показываем бросок → ход → только потом решение
+    if(_ev.some(e=>e.type==='move')) placeTokensAtStart(_ev);
+    renderGuestDecision(null);
+    queueServerAnimation(_ev, st, version||NET.version);
+  } else {
+    if(st.lastDice&&NET.lastDiceSeq===st.lastDice.seq&&(!st.lastDice.ts||Date.now()-st.lastDice.ts<15000)) playGuestDice(st.lastDice);
+    renderGuestDecision(st.pending||null);
+  }
   if(Array.isArray(st.achEvents)){
     if(!NET._achSeen) NET._achSeen={};
     for(const _ae of st.achEvents){
@@ -4342,16 +4390,7 @@ function applySnapshot(st){
     NET._surrenderSeenSeq=st.surrenderMsg.seq;
     showInfo('🏳️ Вы сдались','Игра для вас закончена. Партия продолжается без вас.','Понятно');
   }
-  if(st.over&&!NET._overShown){
-    NET._overShown=true;
-    const _myP=players[NET.seat];
-    const _won=st.teamMode?!!(_myP&&st.winnerTeam!=null&&_myP.team===st.winnerTeam):!!(_myP&&st.winnerName&&_myP.name===st.winnerName);
-    recordProfileWin(st.startedAt,_won);
-    recordProfileFinish(_won);
-    if(st.teamMode&&st.teamResult) showTeamResults(st.teamResult);
-    else if(st.classicResult) showClassicResults(st.classicResult);
-    else showInfo('🏆 Игра окончена','Победитель — <b>'+escapeHtml(st.winnerName||'')+'</b>!','Новая игра').then(()=>location.reload());
-  }
+  if(!_anim) handleServerOver(st);
 }
 function startOnlineHostGame(seats,totalCount,roomMode,authoritative){
   if(NET.engineStarted) return;

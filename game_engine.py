@@ -1726,7 +1726,7 @@ class Game:
                 o = self.players[b["owner"]]
                 self.add_log(f"⏳ {esc(o['name'])}: поле «{esc(BOARD[i]['name'])}» заложено — осталось раундов на выкуп: {left}")
 
-    def advance_turn(self):
+    def _advance_turn_inner(self):
         if self.over:
             return
         prev = self.round
@@ -1762,19 +1762,40 @@ class Game:
         self.emit({"type": "turn", "seat": n})
 
     # ---------- внешний API ----------
-    def start_turn_if_needed(self):
-        if self.over or self._gen is not None:
+    def advance_turn(self):
+        """Завершает ход и сразу запускает следующий, чтобы клиент не ждал таймера 60 с."""
+        if getattr(self, "_advancing", False):
             return
-        if not self.players[self.current]["alive"]:
-            self.advance_turn()
-            return
-        self._gen = self.run_turn(self.current)
+        self._advancing = True
         try:
-            next(self._gen)
-        except StopIteration:
-            self._gen = None
-            if not self.over:
-                self.advance_turn()
+            self._advance_turn_inner()
+        finally:
+            self._advancing = False
+        self.start_turn_if_needed()
+
+    def start_turn_if_needed(self):
+        if getattr(self, "_starting", False):
+            return
+        self._starting = True
+        try:
+            for _ in range(20):
+                if self.over or self._gen is not None:
+                    return
+                if not self.players[self.current]["alive"]:
+                    self._advance_turn_inner()
+                    continue
+                self._gen = self.run_turn(self.current)
+                try:
+                    next(self._gen)
+                    return
+                except StopIteration:
+                    self._gen = None
+                    self._restored_gen = False
+                    if self.over:
+                        return
+                    self._advance_turn_inner()
+        finally:
+            self._starting = False
 
     def resolve(self, seat, decision_id, value):
         p = self.pending
