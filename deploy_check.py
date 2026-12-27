@@ -61,6 +61,9 @@ gpid = guest.get("pid")
 check("Второй игрок вошёл", st == 200 and gpid, guest.get("error"))
 st, hs, _ = req("POST", "/api/hostStart", {"code": code, "seat": 0, "pid": hpid})
 check("Матч стартовал", st == 200 and hs.get("authoritative") is True, hs)
+if not code:
+    print("\nИТОГО: ЕСТЬ ПРОБЛЕМЫ (комната не создана)")
+    sys.exit(1)
 st, gs, _ = req("GET", "/api/state?code=" + code + "&since=0")
 s0 = gs.get("state") or {}
 pend = s0.get("pending") or {}
