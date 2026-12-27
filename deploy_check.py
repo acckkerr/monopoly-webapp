@@ -83,6 +83,27 @@ check("Кубики и события опубликованы", st == 200 and (
       {"dice": gs2.get("state", {}).get("lastDice"), "events": gs2.get("events")})
 st, rj, _ = req("POST", "/api/rejoin", {"code": code, "pid": hpid})
 check("Восстановление матча (rejoin)", st == 200 and rj.get("ok") and rj.get("phase") == "playing", rj.get("error"))
+
+# Проверка мгновенной передачи хода второму игроку (без ожидания таймера 60 с)
+t0 = time.time()
+for _ in range(15):
+    st, gs3, _ = req("GET", "/api/state?code=" + code + "&since=0")
+    s3 = gs3.get("state") or {}
+    p3 = s3.get("pending") or {}
+    if s3.get("current") == 1 and p3.get("seat") == 1:
+        break
+    if p3.get("seat") == 0 and p3.get("id"):
+        val = "roll" if any(b.get("value") == "roll" for b in p3.get("buttons", [])) else True
+        for b in p3.get("buttons", []):
+            if b.get("value") in ("buy", "skip", "paid", "surrender", "card", "pay", "pass", "no", "yes"):
+                val = b["value"]
+                break
+        req("POST", "/api/intent", {"code": code, "seat": 0, "pid": hpid,
+                                    "intent": {"type": "decision", "decisionId": p3["id"], "value": val}})
+    time.sleep(0.25)
+elapsed = time.time() - t0
+check("Второй игрок получает ход сразу (<10с)", s3.get("current") == 1 and (s3.get("pending") or {}).get("seat") == 1 and elapsed < 10,
+      round(elapsed, 2))
 req("POST", "/api/leave", {"code": code, "seat": 0, "pid": hpid})
 
 print("\nРучная проверка в Telegram (обязательно):")
