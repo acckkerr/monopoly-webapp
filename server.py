@@ -791,7 +791,9 @@ def record_client_match(key, data):
     started_raw = _num(data.get("started"))
     started = int(started_raw / 1000) if started_raw > 10 ** 12 else int(started_raw)
     duration = max(0, min(86400, _num(data.get("duration"))))
-    if started <= 0 or duration < 30 or started > int(time.time()) + 60 or duration > (int(time.time()) - started) + 120:
+    now = int(time.time())
+    if (started <= 0 or duration < 30 or started > now + 60 or started < now - 86400
+            or duration > (now - started) + 120):
         return {"error": "bad_match"}, 400
     mode = str(data.get("mode") or "bots")
     if mode not in LOCAL_MODES:
@@ -802,12 +804,24 @@ def record_client_match(key, data):
         if prof is None:
             return {"error": "not_found"}, 404
         name = str(prof.get("name") or data.get("name") or "Игрок")[:24]
+    raw_acc = data.get("acc") if isinstance(data.get("acc"), dict) else {}
+    acc = {}
+    for _ak in ("props", "houses", "hotels", "trades", "ptrades", "jail", "jcards",
+                "rentIn", "rentOut", "taxes", "rewards", "spent", "bestPrice"):
+        acc[_ak] = max(0, min(100000, _num(raw_acc.get(_ak))))
+    for _dk in ("visited", "propRent"):
+        dv = raw_acc.get(_dk)
+        if isinstance(dv, dict):
+            acc[_dk] = {str(k)[:40]: max(0, min(100000, _num(v))) for k, v in list(dv.items())[:40]}
+    acc["bestProp"] = str(raw_acc.get("bestProp") or "")[:40]
     entry = {"pkey": key, "seat": 0, "name": name, "team": None,
              "won": bool(data.get("won")), "draw": bool(data.get("draw")),
-             "balance": _num(data.get("balance")), "turns": _num(data.get("turns")),
-             "earned": _num(data.get("earned")),
-             "acc": data.get("acc") if isinstance(data.get("acc"), dict) else {},
-             "props": _num(data.get("props")), "houses": 0, "hotels": 0, "mate": ""}
+             "balance": max(0, min(5000000, _num(data.get("balance")))),
+             "turns": max(0, min(duration // 2 + 10, _num(data.get("turns")))),
+             "earned": max(0, min(5000000, _num(data.get("earned")))),
+             "acc": acc,
+             "props": max(0, min(len(STREET_GROUP), _num(data.get("props")))),
+             "houses": 0, "hotels": 0, "mate": ""}
     match = {"id": mid, "code": "local", "mode": mode, "started": started, "ended": started + duration,
              "duration": duration, "winnerTeam": None, "winner": str(data.get("winner") or "")[:24],
              "players": [entry], "verified": False}
@@ -2576,6 +2590,10 @@ class Handler(BaseHTTPRequestHandler):
                 if _auth_err:
                     return self.send_json({"error": _auth_err}, 401)
             if action == "match_report":
+                if not check_session_token(data.get("session"), key):
+                    return self.send_json({"error": "session_required"}, 401)
+                if rate_limited_pid(data.get("session"), 30, 86400):
+                    return self.send_json({"error": "rate_limited"}, 429)
                 _res, _status = record_client_match(key, data)
                 return self.send_json(_res, _status)
             with profiles_lock:
