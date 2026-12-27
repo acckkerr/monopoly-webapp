@@ -49,7 +49,22 @@ PORT = int(os.environ.get("PORT", "8090"))
 SUPABASE_URL = (os.environ.get("SUPABASE_URL") or "").strip().rstrip("/")
 SUPABASE_KEY = (os.environ.get("SUPABASE_SERVICE_ROLE_KEY") or os.environ.get("SUPABASE_KEY") or os.environ.get("SUPABASE_ANON_KEY") or "").strip()
 SUPABASE_ENABLED = bool(SUPABASE_URL and SUPABASE_KEY)
+# Точный allowlist origin вместо подстановочных доменов: злоумышленник не может
+# зарегистрировать *.ngrok-free.app / *.onrender.com и стучаться к API от его имени.
 ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in (os.environ.get("ALLOWED_ORIGINS") or "").split(",") if o.strip()]
+ALLOW_WILDCARD_ORIGINS = (os.environ.get("ALLOW_WILDCARD_ORIGINS", "0").strip().lower() in ("1", "true", "yes"))
+WEBAPP_URL = (os.environ.get("WEBAPP_URL") or "").strip().rstrip("/")
+DEFAULT_TRUSTED_ORIGINS = [
+    "https://sienna-comet-afe4.htmlkin.ru",
+    "https://monopoly-webapp.onrender.com",
+]
+if WEBAPP_URL:
+    try:
+        _p = urlparse(WEBAPP_URL)
+        if _p.scheme in ("https", "http") and _p.netloc:
+            DEFAULT_TRUSTED_ORIGINS.append(f"{_p.scheme}://{_p.netloc}")
+    except Exception:
+        pass
 SERVER_AUTHORITATIVE = (os.environ.get("SERVER_AUTHORITATIVE", "1").strip().lower() not in ("0", "false", "no"))
 try:
     game_engine = importlib.import_module("game_engine")
@@ -1999,20 +2014,26 @@ class Handler(BaseHTTPRequestHandler):
     CORS_EXTRA_HOSTS = ("localhost", "127.0.0.1", "::1")
 
     def _cors_origin(self):
-        origin = (self.headers.get("Origin") or "").strip()
+        origin = (self.headers.get("Origin") or "").strip().rstrip("/")
         if not origin:
             return ""
-        if origin.rstrip("/") in ALLOWED_ORIGINS:
+        exact = set(ALLOWED_ORIGINS) | set(DEFAULT_TRUSTED_ORIGINS)
+        if origin in exact:
             return origin
         try:
-            host = (urlparse(origin).hostname or "").lower()
+            p = urlparse(origin)
+            host = (p.hostname or "").lower()
+            port = p.port
         except Exception:
-            host = ""
+            return ""
         if not host:
             return ""
-        if (host in self.CORS_EXTRA_HOSTS or host.endswith(".ngrok-free.app") or host.endswith(".ngrok.io")
-                or host.endswith("htmlkin.ru") or host.endswith("onrender.com")):
+        # Локальная разработка: http://localhost:* и 127.0.0.1:*
+        if host in self.CORS_EXTRA_HOSTS and p.scheme in ("http", "https"):
             return origin
+        if ALLOW_WILDCARD_ORIGINS and p.scheme == "https":
+            if host.endswith((".ngrok-free.app", ".ngrok.io", ".htmlkin.ru", ".onrender.com")):
+                return origin
         return ""
 
     def _cors_header(self):
@@ -3226,6 +3247,9 @@ def main():
     threading.Thread(target=room_ticker, daemon=True).start()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     print(f"[server] Monopoly online server: http://localhost:{PORT}/  (ngrok http {PORT} — для Telegram)", flush=True)
+    print(f"[cors] exact allowlist: {sorted(set(ALLOWED_ORIGINS) | set(DEFAULT_TRUSTED_ORIGINS))}; "
+          f"wildcards={'ON' if ALLOW_WILDCARD_ORIGINS else 'OFF'} "
+          f"(задайте ALLOWED_ORIGINS=https://ваш-домен для прода)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
