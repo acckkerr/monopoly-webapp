@@ -31,6 +31,7 @@ import hashlib
 import hmac
 import json
 import os
+import queue
 import re
 import random
 import secrets
@@ -1015,6 +1016,7 @@ class Room:
                 record_room_match(self, self.state)
             except Exception as _e:
                 print("[stats] record failed:", _e, flush=True)
+        _save_room(self, immediate=g.over)
         self.cond.notify_all()
 
     def add_intent(self, seat, intent):
@@ -1039,6 +1041,160 @@ class Room:
 
 rooms = {}
 rooms_lock = threading.Lock()
+ROOMS_FILE = os.path.join(BASE_DIR, "rooms.json")
+rooms_persist = {}
+_room_save_q = queue.Queue()
+
+
+def _room_writer():
+    """Асинхронная запись комнат: сеть Supabase не тормозит игровые запросы."""
+    while True:
+        item = _room_save_q.get()
+        try:
+            if item[0] == "save":
+                _save_room_payload(item[1], item[2])
+            elif item[0] == "delete":
+                _delete_room_payload(item[1])
+        except Exception as _e:
+            print("[rooms] write failed:", _e, flush=True)
+        _room_save_q.task_done()
+
+
+def _enqueue_save(code, payload):
+    _room_save_q.put(("save", code, payload))
+
+
+def _enqueue_delete(code):
+    _room_save_q.put(("delete", code))
+
+
+def _room_doc_id(code):
+    return "room:" + str(code)
+
+
+def _load_all_room_payloads():
+    if SUPABASE_ENABLED:
+        try:
+            rows = _supabase_request("GET", "/rest/v1/mono_kv?select=id,data")
+            out = {}
+            for row in rows or []:
+                did = str(row.get("id") or "")
+                if did.startswith("room:") and isinstance(row.get("data"), dict):
+                    out[did[5:]] = row["data"]
+            return out
+        except Exception as e:
+            print("[rooms] supabase load failed:", e, flush=True)
+            return {}
+    return {str(k): v for k, v in _load_json_file(ROOMS_FILE).items() if isinstance(v, dict)}
+
+
+def _save_room_payload(code, payload):
+    if SUPABASE_ENABLED:
+        try:
+            _save_remote_doc(_room_doc_id(code), payload)
+            return True
+        except Exception as e:
+            print("[rooms] supabase save failed:", e, flush=True)
+            return False
+    rooms_persist[str(code)] = payload
+    _save_json_file(ROOMS_FILE, rooms_persist)
+    return True
+
+
+def _delete_room_payload(code):
+    if SUPABASE_ENABLED:
+        try:
+            _supabase_request("DELETE", "/rest/v1/mono_kv?id=eq." + quote(_room_doc_id(code), safe=""))
+        except Exception:
+            pass
+    else:
+        rooms_persist.pop(str(code), None)
+        _save_json_file(ROOMS_FILE, rooms_persist)
+
+
+def _save_room(room, immediate=False):
+    """Троттлит запись снапшота комнаты: не чаще раза в 2 с, кроме ключевых событий."""
+    now = time.time()
+    if not immediate and getattr(room, "last_saved", 0) and now - room.last_saved < 2.0:
+        room.save_dirty = True
+        return
+    room.last_saved = now
+    room.save_dirty = False
+    payload = {
+        "code": room.code, "count": room.count, "mode": room.mode, "public": room.public,
+        "title": room.title, "phase": room.phase, "created": room.created,
+        "seats": list(room.seats), "version": room.version,
+        "authoritative": room.authoritative, "saved": now,
+        "state": room.engine.to_dict() if room.engine is not None else room.state,
+    }
+    _enqueue_save(room.code, payload)
+
+
+def restore_room(payload):
+    """Восстанавливает Room (вместе с движком) из сохранённого снапшота."""
+    if not game_engine or not payload.get("authoritative") or not isinstance(payload.get("state"), dict):
+        return None
+    code = str(payload["code"])
+    room = Room.__new__(Room)
+    room.code = code
+    room.mode = payload.get("mode", "online")
+    room.count = _num(payload.get("count", 4))
+    room.title = payload.get("title") or "Лобби"
+    room.public = bool(payload.get("public", True))
+    room.phase = payload.get("phase", "playing")
+    room.seats = list(payload.get("seats") or [])
+    room.created = _num(payload.get("created")) or time.time()
+    room.version = _num(payload.get("version", 1)) or 1
+    room.intents = []
+    room.seen_intents = set()
+    room.seen_order = collections.deque()
+    room.turn_seat = None
+    room.pending_seat = None
+    room.cond = threading.Condition()
+    room.recorded_match = None
+    room.authoritative = True
+    room.game = {"players": {}, "board": {}, "turn_state": "await_roll",
+                 "pending": None, "dice": None, "dice_seq": 0, "server_seq": 0,
+                 "turn_deadline": 0, "last_current": None, "last_timeout_tick": 0}
+    room.engine = game_engine.Game.from_dict(payload["state"], ach_points=ACH_POINTS)
+    room.events_by_version = {}
+    room.engine_sig = room.engine_signature()
+    room.state = room.engine.snapshot()
+    room.last_saved = time.time()
+    room.save_dirty = False
+    sync_game_from_state(room, room.state)
+    return room
+
+
+def load_rooms():
+    """Загружает живые комнаты из Supabase/файла при старте сервера."""
+    now = time.time()
+    restored = 0
+    try:
+        for code, payload in _load_all_room_payloads().items():
+            if payload.get("phase") == "closed" or now - _num(payload.get("saved")) > 6 * 3600:
+                _delete_room_payload(code)
+                continue
+            room = restore_room(payload)
+            if room:
+                rooms[code] = room
+                restored += 1
+        if restored:
+            print(f"[rooms] restored {restored} active room(s)", flush=True)
+    except Exception as e:
+        print("[rooms] load failed:", e, flush=True)
+
+
+def load_room_by_code(code):
+    code = (code or "").upper()
+    payload = _load_all_room_payloads().get(code)
+    if not payload or payload.get("phase") == "closed" or time.time() - _num(payload.get("saved")) > 6 * 3600:
+        return None
+    room = restore_room(payload)
+    if room:
+        with rooms_lock:
+            rooms[code] = room
+    return room
 
 
 def sync_game_from_state(room, state):
@@ -1146,6 +1302,8 @@ def room_ticker():
                         room.engine.tick()
                         if room.engine_signature() != room.engine_sig:
                             room.publish_engine()
+                        elif getattr(room, "save_dirty", False) and now - room.last_saved > 2.0:
+                            _save_room(room)
                         continue
                     g = room.game
                     dl = g.get("turn_deadline") or 0
@@ -1904,8 +2062,12 @@ class Handler(BaseHTTPRequestHandler):
         return data if isinstance(data, dict) else {}
 
     def get_room(self, code):
+        code = (code or "").upper()
         with rooms_lock:
-            return rooms.get((code or "").upper())
+            room = rooms.get(code)
+        if room is None:
+            room = load_room_by_code(code)
+        return room
 
     def do_GET(self):
         parsed = urlparse(self.path)
@@ -2239,6 +2401,7 @@ class Handler(BaseHTTPRequestHandler):
                         pkey=data.get("pkey") or (("tg:" + sanitize_tg_id(data.get("tg_id"))) if sanitize_tg_id(data.get("tg_id")) else ""))
             with rooms_lock:
                 rooms[code] = room
+            _save_room(room, immediate=True)
             return self.send_json({"code": code, "seat": 0, "pid": room.seats[0]["pid"], "seats": room.seats,
                                    "count": room.count, "title": room.title, "mode": room.mode,
                                    "public": room.public, "authoritative": room.authoritative})
@@ -2263,6 +2426,7 @@ class Handler(BaseHTTPRequestHandler):
                 room.state = room.waiting_snapshot()
                 room.version += 1
                 room.cond.notify_all()
+            _save_room(room, immediate=True)
             return self.send_json({"code": code, "seat": seat, "pid": pid, "seats": room.seats, "count": room.count,
                                    "title": room.title, "mode": room.mode, "public": room.public})
 
@@ -2320,6 +2484,10 @@ class Handler(BaseHTTPRequestHandler):
                         room.state = room.waiting_snapshot()
                         room.version += 1
                         room.cond.notify_all()
+            if room.phase == "closed":
+                _enqueue_delete(room.code)
+            else:
+                _save_room(room, immediate=True)
             return self.send_json(resp, status)
 
         if path == "/api/avatar/set":
@@ -2824,6 +2992,7 @@ class Handler(BaseHTTPRequestHandler):
                     room.engine = game_engine.Game(room.seats, mode=room.mode, ach_points=ACH_POINTS, total_count=room.count)
                     room.engine.start_turn_if_needed()
                     room.publish_engine()
+                    _save_room(room, immediate=True)
                 else:
                     room.state = room.waiting_snapshot()
                     room.version += 1
@@ -3049,7 +3218,11 @@ if (os.environ.get("STATS_RECOMPUTE") or "").strip() in ("1", "true", "yes"):
         print("[stats] recompute failed:", _e, flush=True)
 
 
+load_rooms()
+
+
 def main():
+    threading.Thread(target=_room_writer, daemon=True).start()
     threading.Thread(target=room_ticker, daemon=True).start()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     print(f"[server] Monopoly online server: http://localhost:{PORT}/  (ngrok http {PORT} — для Telegram)", flush=True)

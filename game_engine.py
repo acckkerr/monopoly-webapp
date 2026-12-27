@@ -614,6 +614,151 @@ class Game:
                 b.setdefault("disabled", False)
         return p
 
+    def to_dict(self):
+        """Сериализуемое состояние для персиста комнаты (без генераторов)."""
+        pending = None
+        if self.pending:
+            p = dict(self.pending)
+            p["leftSec"] = max(0, math.ceil(p["deadline"] - time.time()))
+            p.pop("deadline", None)
+            pending = p
+        trackers = {}
+        for sid, tr in self.ach_trackers.items():
+            d = dict(tr.__dict__)
+            d["unlocked"] = sorted(tr.unlocked)
+            d["visited"] = sorted(tr.visited)
+            trackers[str(sid)] = d
+        return {
+            "mode": self.mode, "total_count": self.total_count,
+            "started_at": self.started_at, "pot": self.pot, "round": self.round,
+            "current": self.current, "turn_order": self.turn_order,
+            "team_earned": list(self.team_earned), "over": self.over,
+            "winner_name": self.winner_name, "winner_team": self.winner_team,
+            "team_result": self.team_result, "classic_result": self.classic_result,
+            "built_this_turn": self.built_this_turn, "built_street_idx": self.built_street_idx,
+            "built_group": self.built_group, "build_rec": self.build_rec,
+            "last_roll_sum": self.last_roll_sum, "last_dice": self.last_dice,
+            "dice_seq": self.dice_seq, "decision_seq": self.decision_seq,
+            "surrender_seq": self.surrender_seq, "surrender_msg": self.surrender_msg,
+            "log": list(self.log), "ach_events": list(self.ach_events),
+            "pending": pending, "turn_state": self.turn_state, "turn_seq": self.turn_seq,
+            "turnLeft": max(0, math.ceil(self.turn_deadline - time.time())) if self.turn_deadline else None,
+            "players": [dict(p) for p in self.players],
+            "board": [dict(b) for b in self.board],
+            "seats": [dict(s) for s in self.seats],
+            "ach_trackers": trackers,
+        }
+
+    @classmethod
+    def from_dict(cls, data, ach_points=None):
+        """Восстанавливает игру из персиста; неразрушимо для уже завершённых ходов."""
+        g = cls.__new__(cls)
+        g.rng = secrets.SystemRandom()
+        g.seed = None
+        g.ach_points = ach_points or {}
+        g.mode = data.get("mode", "online")
+        g.team_mode = (g.mode == "team")
+        g.total_count = _num(data.get("total_count")) or len(data.get("players") or [])
+        g.created = time.time()
+        g.started_at = data.get("started_at") or int(time.time() * 1000)
+        g.pot = _num(data.get("pot", 1000))
+        g.round = _num(data.get("round", 1)) or 1
+        g.current = _num(data.get("current"))
+        g.turn_order = data.get("turn_order")
+        te = data.get("team_earned") or [0, 0]
+        g.team_earned = [int(te[0] or 0), int(te[1] or 0)]
+        g.over = bool(data.get("over"))
+        g.winner_name = data.get("winner_name")
+        g.winner_team = data.get("winner_team")
+        g.team_result = data.get("team_result")
+        g.classic_result = data.get("classic_result")
+        g.built_this_turn = bool(data.get("built_this_turn"))
+        g.built_street_idx = data.get("built_street_idx", -1)
+        g.built_group = data.get("built_group")
+        g.build_rec = data.get("build_rec") or {}
+        g.last_roll_sum = _num(data.get("last_roll_sum"))
+        g.last_dice = data.get("last_dice")
+        g.dice_seq = _num(data.get("dice_seq"))
+        g.decision_seq = _num(data.get("decision_seq"))
+        g.surrender_seq = _num(data.get("surrender_seq"))
+        g.surrender_msg = data.get("surrender_msg")
+        g.log = list(data.get("log") or [])
+        g.ach_events = list(data.get("ach_events") or [])
+        g.turn_state = data.get("turn_state") or ("finished" if g.over else "await_roll")
+        g.turn_seq = _num(data.get("turn_seq"))
+        tl = data.get("turnLeft")
+        g.turn_deadline = time.time() + max(0, _num(tl)) if tl is not None else time.time() + 60
+        g.players = [dict(p) for p in (data.get("players") or [])]
+        g.board = [dict(b) for b in (data.get("board") or [])]
+        g.seats = [dict(s) for s in (data.get("seats") or [])]
+        g.events = []
+        g._parked_pending = None
+        g._trade_ctx = None
+        g._resume_after_trade = False
+        g._bot_next = 0
+        if g.team_mode:
+            for i, p in enumerate(g.players):
+                if i % 2 == 1 and i - 1 < len(g.players):
+                    g.players[i] = Player(p, g.players[i - 1])
+        pend = data.get("pending")
+        if isinstance(pend, dict):
+            left = _num(pend.get("leftSec"))
+            pend = dict(pend)
+            pend["deadline"] = time.time() + max(3, left)
+            g.pending = pend
+        else:
+            g.pending = None
+        g.ach_trackers = {}
+        for sid, td in (data.get("ach_trackers") or {}).items():
+            t = AchTracker()
+            for k, v in td.items():
+                if k == "unlocked":
+                    t.unlocked = set(v or [])
+                elif k == "visited":
+                    t.visited = set(int(x) for x in (v or []))
+                else:
+                    setattr(t, k, v)
+            g.ach_trackers[int(sid)] = t
+        g._restore_generator()
+        return g
+
+    def _restore_generator(self):
+        """После редеплоя генератор хода нельзя сериализовать: создаём обёртку
+        вокруг отложенного решения, чтобы клиенты могли доответить и матч продолжился."""
+        if self.over:
+            self._gen = None
+            return
+        pend = self.pending
+
+        def _resumed():
+            if pend:
+                v = yield pend
+                tag = pend.get("tag")
+                seat = pend.get("seat")
+                pl = self.players[seat] if 0 <= seat < len(self.players) else None
+                if tag == "pay" and v == "surrender" and pl:
+                    self.bankrupt(pl, None)
+                elif tag == "buy" and v == "buy" and pl and self.board[pl["pos"]]["owner"] is None:
+                    price = BOARD[pl["pos"]]["price"]
+                    if pl["balance"] >= price:
+                        pl["balance"] -= price
+                        self.board[pl["pos"]]["owner"] = pl["id"]
+                        self.add_log(f"покупает {BOARD[pl['pos']]['name']} за {fmt(price)}", pl)
+                elif tag is None and pl and BOARD[pl["pos"]]["type"] in ("tax", "luxury") and "Заплатите" in pend.get("title", ""):
+                    t = BOARD[pl["pos"]]
+                    self.drive(self.pay_amount(pl, t["amount"], None, t["name"].lower()))
+            return
+
+        self._gen = _resumed()
+        try:
+            if pend:
+                next(self._gen)
+            else:
+                self._gen.close()
+                self._gen = None
+        except StopIteration:
+            self._gen = None
+
     def pop_events(self):
         ev = list(self.events)
         self.events = []

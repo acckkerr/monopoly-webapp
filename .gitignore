@@ -6,6 +6,8 @@ token.txt
 # Локальное хранилище профиля/аватаров (на Render используется Supabase)
 profiles.json
 avatars.json
+matches.json
+rooms.json
 avatars_cache/
 
 __pycache__/
