@@ -1692,7 +1692,10 @@ def check_tg_init_data(init_data, max_age=2 * 24 * 3600):
     if not hmac.compare_digest(calc, received):
         return None, "hash"
     try:
-        if max_age and int(pairs.get("auth_date") or 0) < time.time() - max_age:
+        auth_date = int(pairs.get("auth_date") or 0)
+        if auth_date > time.time() + 300:
+            return None, "future"
+        if max_age and auth_date < time.time() - max_age:
             return None, "expired"
         user = json.loads(pairs.get("user") or "{}")
         if not isinstance(user, dict) or not user.get("id"):
@@ -2358,7 +2361,7 @@ class Handler(BaseHTTPRequestHandler):
             if init:
                 user, reason = check_tg_init_data(init, max_age=INITDATA_MAX_AGE)
                 if not user:
-                    return self.send_json({"error": "initdata_expired" if reason == "expired" else "initdata_invalid"}, 401)
+                    return self.send_json({"error": {"expired": "initdata_expired", "future": "initdata_future"}.get(reason, "initdata_invalid")}, 401)
                 key = "tg:" + str(user["id"])
                 try:
                     auth_date = int(dict(parse_qsl(init, keep_blank_values=True)).get("auth_date") or 0)

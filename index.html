@@ -4119,6 +4119,15 @@ function showWaiting(isHost){
   const wc=$('waitCode'); if(wc) wc.textContent=NET.code||'------';
   const wb=$('waitStart'); if(wb){ wb.style.display=isHost?'block':'none'; wb.disabled=true; }
 }
+/* В свёрнутой вкладке requestAnimationFrame может не срабатывать — не даём
+   анимации зависнуть и заблокировать разрешение хода. */
+function animFrame(cb){
+  let done=false;
+  const run=()=>{ if(done) return; done=true; cb(performance.now()); };
+  if(typeof document!=='undefined'&&document.hidden){ setTimeout(run,16); return; }
+  requestAnimationFrame(run);
+  setTimeout(run,120);
+}
 /* Анимация перемещения фишек по серверным событиям (сама экономика уже применена). */
 async function animateServerMoves(events){
   const moves=(events||[]).filter(e=>e.type==='move');
@@ -4137,9 +4146,9 @@ async function animateServerMoves(events){
           const hop=Math.sin(e*Math.PI)*8;
           el.style.transition='none';
           el.style.transform='translate('+(a.x+(b.x-a.x)*e).toFixed(1)+'px,'+(a.y+(b.y-a.y)*e-hop).toFixed(1)+'px) translate(-50%,-50%)';
-          if(t<1) requestAnimationFrame(frame); else res();
+          if(t<1) animFrame(frame); else res();
         }
-        requestAnimationFrame(frame);
+        animFrame(frame);
       });
     }
   } finally { NET._moveAnimBusy=false; renderTokens(false); }
@@ -4298,7 +4307,11 @@ function applySnapshot(st){
     for(const _ae of st.achEvents){
       if(!_ae||_ae.seat!==NET.seat||!_ae.id||NET._achSeen[_ae.id]) continue;
       NET._achSeen[_ae.id]=1;
-      try{ AchStore.grantOwn([_ae.id], _ae.ts||Date.now()); }catch(e){}
+      try{
+        const _known=AchStore.getOwnMap()||{};
+        if(_known[_ae.id]) continue;
+        AchStore.grantOwn([_ae.id], _ae.ts||Date.now());
+      }catch(e){}
     }
   }
   if(st.surrenderMsg&&st.surrenderMsg.seat===NET.seat&&st.surrenderMsg.seq!==NET._surrenderSeenSeq){
@@ -4428,7 +4441,7 @@ async function resumeRoom(rs){
   try{
     const r=await apiPost('/api/rejoin',{code:rs.code,pid:rs.pid});
     if(!r||!r.ok||r.phase!=='playing'){ clearRoomResume(); try{ checkFirstRun(); }catch(e){} return false; }
-    NET.mode='guest'; NET.code=r.code; NET.seat=r.seat; NET.pid=r.pid; NET.version=0; NET._achSeen={};
+    NET.mode='guest'; NET.code=r.code; NET.seat=r.seat; NET.pid=r.pid; NET.version=0;
     NET.roomMode=r.mode||'online'; NET.roomCount=r.count||0; NET.roomTitle=r.title||'';
     NET.authoritative=!!r.authoritative;
     const lb=$('lobby'); if(lb) lb.style.display='none';
@@ -4472,7 +4485,7 @@ async function resumeHost(rs){
     NET.mode='host'; NET.code=r.code; NET.seat=0; NET.pid=r.pid; NET.version=0; NET.engineStarted=true;
     NET.intentSince = Number(r.intents_count||0);
     NET.roomMode=r.mode||rs.roomMode||'online'; NET.roomCount=r.count||rs.roomCount||4; NET.roomTitle=r.title||rs.roomTitle||'';
-    NET.seats=r.seats||[]; NET.hostLog=rs.hostLog||[]; NET._achSeen={}; NET._inWaiting=false;
+    NET.seats=r.seats||[]; NET.hostLog=rs.hostLog||[]; NET._inWaiting=false;
     NET.lastDiceSeq=(st.lastDice&&st.lastDice.seq)?st.lastDice.seq:0;
     NET.surrenderSeq=NET.surrenderSeq||0;
     NET._overShown=!!st.over; NET.winnerName=st.winnerName||null;
@@ -5286,9 +5299,9 @@ async function moveSteps(p,steps){
             const x=a.x+(b.x-a.x)*e, y=a.y+(b.y-a.y)*e-Math.sin(e*Math.PI)*hopAmt;
             el.style.transition='none';
             el.style.transform='translate('+x+'px,'+y+'px) translate(-50%,-50%)';
-            if(t<1) requestAnimationFrame(frame); else res();
+            if(t<1) animFrame(frame); else res();
           }
-          requestAnimationFrame(frame);
+          animFrame(frame);
         });
         el.style.transition='';
       } else {
