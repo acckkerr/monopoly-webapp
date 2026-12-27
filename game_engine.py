@@ -1601,7 +1601,7 @@ class Game:
     # ---------- цикл хода ----------
     def wait_human_roll(self, p):
         yield from self.ask(p["id"], "Ваш ход!", f'{esc(p["name"])}, ваш ход! Мы болеем за вас! 🎉',
-            [{"label": "🎲 Бросить кубики", "value": "roll"}], timeout_ms=55000)
+            [{"label": "🎲 Бросить кубики", "value": "roll"}], timeout_ms=60000)
 
     def bot_build(self, p):
         for g, cfg in GROUPS.items():
@@ -1867,13 +1867,37 @@ class Game:
         self.surrender_seq += 1
         self.surrender_msg = {"seat": seat, "seq": self.surrender_seq}
         # если сейчас висит решение этого игрока — отменяем его перед банкротством
-        if self.pending and self.pending["seat"] == seat and self._gen is not None:
+        if self.pending and self.pending["seat"] == seat:
             tag = self.pending.get("tag")
             tv = "surrender" if tag == "pay" else ("no" if tag == "trade" else ("pass" if tag == "auction" else ("skip" if tag == "buy" else False)))
-            self.resolve(seat, self.pending["id"], tv)
+            if self._gen is not None and not self.resolve(seat, self.pending["id"], tv):
+                self.pending = None
+                self._gen = None
+            elif self._gen is None:
+                self.pending = None
         self.bankrupt(p, None)
         if not self.over and self.current == seat:
             self._gen = None
+            self.advance_turn()
+
+    def retire_timeout(self, seat):
+        """Таймаут в 2 на 2: выбывает только не успевший игрок, команда продолжает."""
+        if self.over or not self.players[seat]["alive"]:
+            return
+        p = self.players[seat]
+        self.add_log(f"⏱ Время хода истекло — {esc(p['name'])} выбывает из матча, команда продолжает", p)
+        if self.pending and self.pending["seat"] == seat:
+            self.pending = None
+        self._gen = None
+        self._restored_gen = False
+        p["alive"] = False
+        p["inJail"] = False
+        self.surrender_seq += 1
+        self.surrender_msg = {"seat": seat, "seq": self.surrender_seq}
+        mates = [m for m in self.team_members(p["team"]) if m["alive"]] if self.team_mode else []
+        if self.team_mode and not mates:
+            self.win_game_team(1 - p["team"])
+        else:
             self.advance_turn()
 
     def apply_action(self, seat, action):
@@ -1934,7 +1958,12 @@ class Game:
             elif tag == "trade":
                 tv = "no"
             elif "roll" in vals:
-                tv = "roll"
+                # Не успевший сходить игрок проигрывает по таймеру (не авто-бросок)
+                if self.team_mode:
+                    self.retire_timeout(pend["seat"])
+                else:
+                    self.surrender(pend["seat"])
+                return
             elif "pass" in vals:
                 tv = "pass"
             elif False in vals:
@@ -1944,14 +1973,14 @@ class Game:
             self.resolve(pend["seat"], pend["id"], tv)
             return
         if self.turn_state == "await_roll" and self.turn_deadline and now > self.turn_deadline:
-            # мягкий авто-бросок вместо банкротства; не трогаем чужое решение
+            # Время хода истекло — автоматическое поражение; не трогаем чужое решение
             self.turn_deadline = now + 60
             if self.pending and self.pending["seat"] != self.current:
                 return
-            if self.pending and self.pending["seat"] == self.current:
-                self.resolve(self.current, self.pending["id"], "roll")
+            if self.team_mode:
+                self.retire_timeout(self.current)
             else:
-                self.start_turn_if_needed()
+                self.surrender(self.current)
             return
         if not self._gen and not self.pending and now - self._bot_next >= 0.6:
             if self.players[self.current]["isBot"]:

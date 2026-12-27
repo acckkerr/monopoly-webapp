@@ -4201,8 +4201,9 @@ function queueServerAnimation(events, st, version){
     const moves=(events||[]).filter(e=>e.type==='move');
     if(roll) await playGuestDice({a:roll.a,b:roll.b,seq:roll.seq,seat:roll.seat});
     if(moves.length) await animateServerMoves(events);
+    flushServerLog();
     if(NET.version===version){ renderGuestDecision(st.pending||null); handleServerOver(st); }
-  }).catch(()=>{ renderGuestDecision(st.pending||null); handleServerOver(st); });
+  }).catch(()=>{ flushServerLog(); renderGuestDecision(st.pending||null); handleServerOver(st); });
 }
 async function pollLoop(){
   let since=NET.version||0;
@@ -4276,15 +4277,7 @@ async function handleHostIntent(it){
   } else if(z.type==='surrender'){
     await doSurrender(p,true);
   } else if(z.type==='timeout_tick'&&NET.mode==='host'){
-    /* Мягкий таймаут хода от сервера: авто-бросок вместо банкротства. */
-    const top=choiceStack[choiceStack.length-1];
-    if(top&&top.buttons.some(b=>b.value==='roll')){
-      choiceStack.pop(); renderChoiceCard(); renderPlayers();
-      try{ if(top.res) top.res('roll'); }catch(e){}
-    } else if(decisionResolve&&NET.pendingDecision&&NET.pendingDecision.buttons.some(b=>b.value==='roll')){
-      const r=decisionResolve; if(r) r('roll');
-    }
-    scheduleBroadcast(true);
+    /* Таймаут обрабатывает timeoutSurrender: игрок, не успевший сходить, проигрывает. */
   }
 }
 let guestDecisionId=null;
@@ -4321,6 +4314,7 @@ function renderGuestDecision(pend){
 function handleServerOver(st){
   if(st.over&&!NET._overShown){
     NET._overShown=true;
+    clearRoomResume(); clearHostResume();
     const _myP=players[NET.seat];
     const _won=st.teamMode?!!(_myP&&st.winnerTeam!=null&&_myP.team===st.winnerTeam):!!(_myP&&st.winnerName&&_myP.name===st.winnerName);
     recordProfileWin(st.startedAt,_won);
@@ -4355,23 +4349,28 @@ function applySnapshot(st, events, version){
   state.turnDeadlineSeat=(st.turnSeat!=null?st.turnSeat:null);
   { const _me=players[NET.seat]; if(_me){ if(NET._ownAlivePrev===true&&!_me.alive) recordProfileBankrupt(st.startedAt); NET._ownAlivePrev=_me.alive; } }
   NET.turnLeftAt=(st.turnLeft!=null)?{val:st.turnLeft,at:Date.now(),frozen:!!st.turnPaused}:null;
+  const _ev=events||[];
+  const _anim=NET.authoritative&&(_ev.some(e=>e.type==='roll')||_ev.some(e=>e.type==='move'));
   if(st.log){
     const logHtml=st.log.join('');
-    if(logHtml!==NET._guestLogKey){ NET._guestLogKey=logHtml; const lg=$('log'); lg.innerHTML=logHtml; lg.scrollTop=lg.scrollHeight; }
+    if(_anim){
+      // Не высыпаем весь лог хода мгновенно — показываем после анимации броска и фишек
+      // (но сообщения чата, пришедшие отдельным событием без анимации, показываются сразу)
+      NET._pendingLogHtml=logHtml;
+    } else if(logHtml!==NET._guestLogKey){
+      NET._guestLogKey=logHtml; const lg=$('log'); lg.innerHTML=logHtml; lg.scrollTop=lg.scrollHeight;
+    }
   }
   const snapKey=JSON.stringify([st.players,st.board,st.current,st.round,st.pot,st.pending?st.pending.id:0,st.pending?st.pending.seat:-1]);
   if(snapKey!==NET._snapKey){ NET._snapKey=snapKey; renderAllTiles(); renderPlayers(); }
   renderTokens(true);
-  const _ev=events||[];
-  const _anim=NET.authoritative&&(_ev.some(e=>e.type==='roll')||_ev.some(e=>e.type==='move'));
   if(st.lastDice&&st.lastDice.seq!==NET.lastDiceSeq){ NET.lastDiceSeq=st.lastDice.seq; }
   if(_anim){
-    // Снапшот уже применён, но визуально показываем бросок → ход → только потом решение
+    // Снапшот уже применён, но визуально показываем бросок → ход → лог → только потом решение
     if(_ev.some(e=>e.type==='move')) placeTokensAtStart(_ev);
     renderGuestDecision(null);
     queueServerAnimation(_ev, st, version||NET.version);
   } else {
-    if(st.lastDice&&NET.lastDiceSeq===st.lastDice.seq&&(!st.lastDice.ts||Date.now()-st.lastDice.ts<15000)) playGuestDice(st.lastDice);
     renderGuestDecision(st.pending||null);
   }
   if(Array.isArray(st.achEvents)){
@@ -4391,6 +4390,17 @@ function applySnapshot(st, events, version){
     showInfo('🏳️ Вы сдались','Игра для вас закончена. Партия продолжается без вас.','Понятно');
   }
   if(!_anim) handleServerOver(st);
+}
+function flushServerLog(){
+  if(NET._pendingLogHtml!=null){
+    const lg=$('log');
+    if(lg&&NET._pendingLogHtml!==NET._guestLogKey){
+      NET._guestLogKey=NET._pendingLogHtml;
+      lg.innerHTML=NET._pendingLogHtml;
+      lg.scrollTop=lg.scrollHeight;
+    }
+    NET._pendingLogHtml=null;
+  }
 }
 function startOnlineHostGame(seats,totalCount,roomMode,authoritative){
   if(NET.engineStarted) return;
@@ -6294,7 +6304,7 @@ async function waitHumanRoll(p){
   }
   const v=await showChoice('Ваш ход!',p.name+', ваш ход! Мы болеем за вас! 🎉',[
     {label:'🎲 Бросить кубики',value:'roll'}
-  ],{seat:p.id,timeoutMs:55000,timeoutValue:'roll'});
+  ],{seat:p.id,timeoutMs:60000});
   if(v!=='roll'&&(!p.alive||state.over)) return;
 }
 /* Меню «Завершить ход» нет: ход заканчивается автоматически после разрешения клетки.
@@ -6492,9 +6502,7 @@ function tickTurnTimer(){
     const p=players[state.turnDeadlineSeat!=null?state.turnDeadlineSeat:state.current];
     if(p&&p.alive&&!p.isBot&&state.turnDeadline){
       state.turnDeadline=null;
-      if(NET.mode==='host'&&(NET.roomMode==='online'||NET.roomMode==='team')){
-        /* Серверный тикер пришлёт timeout_tick → авто-бросок, без банкротства. */
-      } else timeoutSurrender(p);
+      timeoutSurrender(p);
     }
   }
 }

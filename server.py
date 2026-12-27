@@ -1051,6 +1051,8 @@ class Room:
                 record_room_match(self, self.state)
             except Exception as _e:
                 print("[stats] record failed:", _e, flush=True)
+            self.phase = "closed"
+            _enqueue_delete(self.code)
         _save_room(self, immediate=g.over)
         self.cond.notify_all()
 
