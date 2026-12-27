@@ -55,10 +55,14 @@ ALLOWED_ORIGINS = [o.strip().rstrip("/") for o in (os.environ.get("ALLOWED_ORIGI
 ALLOW_WILDCARD_ORIGINS = (os.environ.get("ALLOW_WILDCARD_ORIGINS", "0").strip().lower() in ("1", "true", "yes"))
 WEBAPP_URL = (os.environ.get("WEBAPP_URL") or "").strip().rstrip("/")
 RENDER_EXTERNAL_URL = (os.environ.get("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
+RENDER_EXTERNAL_HOSTNAME = (os.environ.get("RENDER_EXTERNAL_HOSTNAME") or "").strip().rstrip("/")
 DEFAULT_TRUSTED_ORIGINS = [
     "https://sienna-comet-afe4.htmlkin.ru",
     "https://monopoly-webapp.onrender.com",
+    "https://monopoly-webapp-7mm6.onrender.com",
 ]
+if RENDER_EXTERNAL_HOSTNAME:
+    DEFAULT_TRUSTED_ORIGINS.append("https://" + RENDER_EXTERNAL_HOSTNAME)
 for _u in (WEBAPP_URL, RENDER_EXTERNAL_URL):
     if _u:
         try:
