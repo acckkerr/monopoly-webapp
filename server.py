@@ -1119,7 +1119,8 @@ def _room_doc_id(code):
 def _load_all_room_payloads():
     if SUPABASE_ENABLED:
         try:
-            rows = _supabase_request("GET", "/rest/v1/mono_kv?select=id,data")
+            # Выбираем только комнаты, не таща весь profiles/avatars/matches
+            rows = _supabase_request("GET", "/rest/v1/mono_kv?select=id,data&id=like.room:*")
             out = {}
             for row in rows or []:
                 did = str(row.get("id") or "")
@@ -1207,6 +1208,11 @@ def restore_room(payload):
     room.last_saved = time.time()
     room.save_dirty = False
     sync_game_from_state(room, room.state)
+    if room.engine.over:
+        try:
+            record_room_match(room, room.state)
+        except Exception as _e:
+            print("[stats] restore record failed:", _e, flush=True)
     return room
 
 

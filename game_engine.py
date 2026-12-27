@@ -204,6 +204,7 @@ class Game:
         self._parked_pending = None
         self._trade_ctx = None
         self._resume_after_trade = False
+        self._restored_gen = False
         self._bot_next = 0
         self.events = []
         self.players = []
@@ -552,7 +553,7 @@ class Game:
             self.team_earned[p["team"]] += amount
         self.check_state_achievements(p)
 
-    def ask(self, seat, title, text, buttons, tag=None, amount=None, timeout_ms=25000):
+    def ask(self, seat, title, text, buttons, tag=None, amount=None, timeout_ms=25000, meta=None):
         """Генератор: создаёт pending и возвращает выбранное значение."""
         self.decision_seq += 1
         did = self.decision_seq
@@ -560,6 +561,8 @@ class Game:
                         "tag": tag, "amount": amount,
                         "buttons": [dict(b) for b in buttons],
                         "deadline": time.time() + max(1, timeout_ms) / 1000.0}
+        if isinstance(meta, dict):
+            self.pending.update(meta)
         self.turn_state = "await_decision"
         self.emit({"type": "choice", "id": did, "seat": seat, "title": title})
         value = yield self.pending
@@ -647,6 +650,7 @@ class Game:
             "board": [dict(b) for b in self.board],
             "seats": [dict(s) for s in self.seats],
             "ach_trackers": trackers,
+            "trade_ctx": self._trade_ctx,
         }
 
     @classmethod
@@ -695,6 +699,8 @@ class Game:
         g._parked_pending = None
         g._trade_ctx = None
         g._resume_after_trade = False
+        g._restored_gen = False
+        g._trade_ctx = data.get("trade_ctx")
         g._bot_next = 0
         if g.team_mode:
             for i, p in enumerate(g.players):
@@ -736,8 +742,12 @@ class Game:
                 tag = pend.get("tag")
                 seat = pend.get("seat")
                 pl = self.players[seat] if 0 <= seat < len(self.players) else None
-                if tag == "pay" and v == "surrender" and pl:
-                    self.bankrupt(pl, None)
+                if tag == "pay" and pl:
+                    if v == "surrender":
+                        self.bankrupt(pl, None)
+                    elif v == "paid" and pend.get("amount"):
+                        cr = self.players[pend["creditor"]] if pend.get("creditor") is not None and 0 <= pend["creditor"] < len(self.players) else None
+                        self.drive(self.pay_amount(pl, pend["amount"], cr, pend.get("reason") or ""))
                 elif tag == "buy" and v == "buy" and pl and self.board[pl["pos"]]["owner"] is None:
                     price = BOARD[pl["pos"]]["price"]
                     if pl["balance"] >= price:
@@ -750,6 +760,7 @@ class Game:
             return
 
         self._gen = _resumed()
+        self._restored_gen = True
         try:
             if pend:
                 next(self._gen)
@@ -821,7 +832,8 @@ class Game:
                 f'{esc(payer["name"])}, нужно заплатить <b>{fmt(amount)}</b> — {esc(to_name)}'
                 + (f' ({esc(reason)})' if reason else '')
                 + f'.<br>Баланс: <b>{money(payer["balance"])}</b>.',
-                btns, tag="pay", amount=amount, timeout_ms=25000)
+                btns, tag="pay", amount=amount, timeout_ms=25000,
+                meta={"creditor": creditor["id"] if creditor else None, "reason": reason})
             if v == "paid":
                 return "paid"
             if v == "surrender":
@@ -1746,6 +1758,7 @@ class Game:
         self.turn_deadline = time.time() + 60
         self.turn_state = "await_roll"
         self._gen = None
+        self._restored_gen = False
         self.emit({"type": "turn", "seat": n})
 
     # ---------- внешний API ----------
@@ -1778,6 +1791,14 @@ class Game:
             self._trade_ctx = None
             self.pending = self._parked_pending
             self._parked_pending = None
+            # Если генератор был восстановлен из персиста и висел на этом решенийе,
+            # закрываем его, чтобы ход не завис после редеплоя.
+            if self._restored_gen and self._gen is not None and not self._resume_after_trade:
+                self._restored_gen = False
+                try:
+                    next(self._gen)
+                except StopIteration:
+                    self._gen = None
             if self._resume_after_trade and self._gen is not None:
                 self._resume_after_trade = False
                 try:
