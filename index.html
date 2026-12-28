@@ -4206,15 +4206,16 @@ async function pollLoop(){
     try{
       const res=await apiGet('/api/state?code='+encodeURIComponent(NET.code)+'&since='+since);
       if(res&&res.version!==since){
+        const initial=(since===0); // первое подключение / перезагрузка: не переигрываем старую анимацию
         since=res.version; NET.version=res.version;
         const st=res.state, ev=res.events||[], ver=res.version;
         // Строго последовательное применение версий: следующая не забегает вперёд анимации предыдущей
         NET._renderChain=(NET._renderChain||Promise.resolve()).then(async()=>{
-          if(NET.mode==='guest') await applySnapshot(st,ev,ver);
+          if(NET.mode==='guest') await applySnapshot(st,initial?[]:ev,ver);
           else{
             if(st.phase==='waiting') applyWaiting(st);
             else if(st.phase==='playing'&&!NET.engineStarted) startOnlineHostGame(st.seats,st.count,st.mode,st.serverAuthoritative);
-            if(NET.mode==='guest') await applySnapshot(st,ev,ver);
+            if(NET.mode==='guest') await applySnapshot(st,initial?[]:ev,ver);
           }
         }).catch(e=>{ try{ console.warn('[snapshot]',e); }catch(_){} });
       }
@@ -4502,6 +4503,7 @@ async function resumeRoom(rs){
     NET.roomMode=r.mode||'online'; NET.roomCount=r.count||0; NET.roomTitle=r.title||'';
     NET.authoritative=!!r.authoritative;
     NET._guestLogKey=''; NET._logLines=[]; NET._renderChain=Promise.resolve();
+    try{ const _v=$('introVideo'); if(_v)_v.remove(); const _l=$('loader'); if(_l)_l.remove(); }catch(e){}
     const lb=$('lobby'); if(lb) lb.style.display='none';
     pollLoop(); pingLoop();
     return true;

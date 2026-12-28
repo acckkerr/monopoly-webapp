@@ -1229,7 +1229,9 @@ def restore_room(payload):
     room.phase = payload.get("phase", "playing")
     room.seats = list(payload.get("seats") or [])
     room.created = _num(payload.get("created")) or time.time()
-    room.version = _num(payload.get("version", 1)) or 1
+    # Увеличиваем версию при восстановлении: клиенты, державшие long-poll на старой
+    # версии до редеплоя, сразу получат свежий снапшот, а не будут висеть 25 с.
+    room.version = (_num(payload.get("version", 1)) or 1) + 1
     room.intents = []
     room.seen_intents = set()
     room.seen_order = collections.deque()
