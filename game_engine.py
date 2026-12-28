@@ -528,11 +528,21 @@ class Game:
             rec["groups"] = list(dict.fromkeys(BOARD[i]["group"] for i in rec["built"]))
         return rec
 
+    def group_even_after(self, idx, new_buildings):
+        """Классическое правило равномерной застройки: разница ≤ 1 во всей группе."""
+        g = BOARD[idx]["group"]
+        vals = [new_buildings if i == idx else self.board[i]["buildings"]
+                for i in group_tiles(g) if not self.board[i]["mortgaged"]]
+        return (max(vals) - min(vals)) <= 1 if vals else True
+
     def build_allowed(self, p, idx):
         rec = self.build_rec_of(p)
-        if idx in rec["built"] or BOARD[idx]["group"] in rec["groups"]:
+        g = BOARD[idx]["group"]
+        if idx in rec["built"] or g in rec["groups"]:
             return False
-        return not self.group_mortgage_blocked(BOARD[idx]["group"])
+        if self.group_mortgage_blocked(g):
+            return False
+        return self.group_even_after(idx, self.board[idx]["buildings"] + 1)
 
     def note_built(self, p, idx, g):
         rec = self.build_rec_of(p)
@@ -1465,14 +1475,16 @@ class Game:
         g = GROUPS[t["group"]]
         tr = self.tracker_of(p) if not p["isBot"] else None
         if act == "sellb":
-            if b["buildings"] >= 5:
-                b["buildings"] = 4; p["balance"] += g["build"]
-                self.add_log(f"продаёт отель у {t['name']} +{fmt(g['build'])} (остаётся 4 филиала)", p)
-            elif b["buildings"] > 0:
-                b["buildings"] -= 1; p["balance"] += g["build"]
-                self.add_log(f"продаёт филиал компании {t['name']} +{fmt(g['build'])}", p)
-            else:
+            if b["buildings"] <= 0:
                 return False
+            nb = 4 if b["buildings"] >= 5 else b["buildings"] - 1
+            if not self.group_even_after(idx, nb):
+                return False
+            was_hotel = b["buildings"] >= 5
+            b["buildings"] = nb
+            p["balance"] += g["build"]
+            self.add_log((f"продаёт отель у {t['name']} +{fmt(g['build'])} (остаётся 4 филиала)" if was_hotel else
+                          f"продаёт филиал компании {t['name']} +{fmt(g['build'])}"), p)
         elif act == "build":
             if (not self.build_allowed(p, idx) or p["balance"] < g["build"]
                     or b["buildings"] >= 4 or g.get("noBuild") or not self.owns_all_group(p, t["group"])):

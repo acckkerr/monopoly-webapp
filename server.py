@@ -1506,7 +1506,7 @@ load_avatars()
 # --- профили игроков: имя, привязанное к Telegram ID (или устройству), и статистика игр ---
 PROFILES_FILE = os.path.join(BASE_DIR, "profiles.json")
 profiles = {}
-profiles_lock = threading.Lock()
+profiles_lock = threading.RLock()
 
 
 def load_profiles():
@@ -1811,12 +1811,22 @@ def _session_secret():
     return (_bot_token() or SUPABASE_KEY or "monopoly-local")
 
 
+def _token_version(key):
+    """Версия токенов профиля хранится в Supabase, поэтому отзыв переживает редеплой."""
+    try:
+        prof = profiles.get(str(key or ""))
+        return int(prof.get("token_version") or 0) if isinstance(prof, dict) else 0
+    except Exception:
+        return 0
+
+
 def make_refresh_token(key, auth_date=None):
-    """Подписанный refresh: переживает редеплой, т.к. не зависит от памяти процесса."""
+    """Подписанный refresh с версией профиля: переживает редеплой и отзывается logout."""
     now = time.time()
     ad = int(auth_date or now)
     exp = int(now) + REFRESH_TTL
-    msg = f"refresh|{key}|{ad}|{exp}"
+    ver = _token_version(key)
+    msg = f"refresh|{key}|{ad}|{exp}|{ver}"
     sig = hmac.new(_session_secret().encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).hexdigest()
     return base64.urlsafe_b64encode(f"{msg}|{sig}".encode("utf-8")).decode("ascii")
 
@@ -1825,15 +1835,19 @@ def parse_refresh_token(token):
     try:
         plain, sig = base64.urlsafe_b64decode(str(token or "").encode("utf-8")).decode("utf-8").rsplit("|", 1)
         parts = plain.split("|")
-        if len(parts) != 4 or parts[0] != "refresh":
+        # 4 части = токены старого формата (версия 0), 5 = с token_version
+        if len(parts) not in (4, 5) or parts[0] != "refresh":
             return None
         key, ad, exp = parts[1], int(parts[2]), int(parts[3])
+        ver = int(parts[4]) if len(parts) == 5 else 0
         if exp < time.time() or not sanitize_profile_key(key):
             return None
         calc = hmac.new(_session_secret().encode("utf-8"), plain.encode("utf-8"), hashlib.sha256).hexdigest()
         if not hmac.compare_digest(calc, sig):
             return None
-        return key, ad
+        if ver != _token_version(key):
+            return None
+        return key, ad, ver
     except Exception:
         return None
 
@@ -1868,7 +1882,7 @@ def refresh_session(refresh_token):
     parsed = parse_refresh_token(tok)
     if not parsed:
         return None, None
-    key, ad = parsed
+    key, ad, _ver = parsed
     with _sessions_lock:
         if tok in _revoked_refresh:
             return None, None
@@ -1882,12 +1896,34 @@ def refresh_session(refresh_token):
     return access, tok
 
 
-def revoke_session(token):
+def _bump_token_version(key):
+    """Инвалидирует все ранее выданные refresh-токены профиля (сохраняется в БД)."""
+    key = str(key or "")
+    if not key or not sanitize_profile_key(key):
+        return
+    with profiles_lock:
+        prof = profiles.get(key)
+        if prof is None:
+            prof = {}
+            profiles[key] = prof
+        prof["token_version"] = int(prof.get("token_version") or 0) + 1
+        save_profiles()
+
+
+def revoke_session(token, refresh_token=None):
     with _sessions_lock:
         s = _sessions.pop(str(token or ""), None)
+        key = s.get("key") if s else ""
         if s and s.get("refresh"):
             _refresh.pop(s["refresh"], None)
             _revoked_refresh.add(s["refresh"])
+    # profiles_lock берём только после отпускания _sessions_lock (иначе возможен deadlock)
+    if key:
+        _bump_token_version(key)
+        return
+    parsed = parse_refresh_token(refresh_token)
+    if parsed:
+        _bump_token_version(parsed[0])
 
 
 def _check_profile_auth(data, key):
@@ -2527,24 +2563,27 @@ class Handler(BaseHTTPRequestHandler):
                 s = _sessions.get(access)
                 key = s["key"] if s else ""
             dev_out = ""
+            mismatch = False
             if key.startswith("anon:"):
                 dev_in = str(data.get("device") or "")[:128]
                 with profiles_lock:
                     prof = profiles.get(key)
                     ok_dev, new_dev = _check_device(prof, dev_in)
                     if not ok_dev:
-                        revoke_session(access)
-                        return self.send_json({"error": "device_mismatch"}, 401)
-                    if new_dev:
+                        mismatch = True
+                    elif new_dev:
                         save_profiles()
                         dev_out = new_dev
+                if mismatch:
+                    revoke_session(access)
+                    return self.send_json({"error": "device_mismatch"}, 401)
             out = {"ok": True, "session": access, "refresh": refresh, "expires": SESSION_TTL}
             if dev_out:
                 out["device_token"] = dev_out
             return self.send_json(out)
 
         if path == "/api/auth/logout":
-            revoke_session(data.get("session"))
+            revoke_session(data.get("session"), data.get("refresh"))
             return self.send_json({"ok": True})
 
         if path == "/api/seatDice":

@@ -5859,12 +5859,17 @@ function buildRecOf(p){
   return rec;
 }
 function groupMortgageBlocked(group){ return groupTiles(group).some(i=>BOARD[i].mortgaged); }
+function groupBuildEvenAfter(idx,newVal){
+  const vals=groupTiles(BOARD[idx].group).filter(i=>i===idx||!BOARD[i].mortgaged).map(i=>i===idx?newVal:BOARD[i].buildings);
+  return vals.length?Math.max(...vals)-Math.min(...vals)<=1:true;
+}
 function buildAllowedFor(p,idx){
   const rec=buildRecOf(p); const t=BOARD[idx]; if(!t) return false;
   if(rec.built.includes(idx)) return false;
   if(rec.groups.includes(t.group)) return false;
   if(groupMortgageBlocked(t.group)) return false;
-  return true;
+  // Равномерная застройка: разница домов в группе не больше 1 (отель = 5)
+  return groupBuildEvenAfter(idx,t.buildings+1);
 }
 function noteBuilt(p,idx,group){
   const rec=buildRecOf(p); if(!rec.built.includes(idx)) rec.built.push(idx);
@@ -5900,9 +5905,11 @@ function applyAssetAction(p,act,i){
   const t=BOARD[i]; if(!t||!ownsTile(p,t)||!p.alive) return false;
   const g=GROUPS[t.group];
   if(act==='sellb'){
-    if(t.buildings>=5){ p.balance+=g.build; t.buildings=4; addLog('продаёт отель у '+t.name+' +'+fmt(g.build)+' (остаётся 4 филиала)',p); }
-    else if(t.buildings>0){ t.buildings--; const rf=g.build; p.balance+=rf; addLog('продаёт филиал компании '+t.name+' +'+fmt(rf),p); }
-    else return false;
+    if(t.buildings<=0) return false;
+    const wasHotel=t.buildings>=5, nb=wasHotel?4:t.buildings-1;
+    if(!groupBuildEvenAfter(i,nb)) return false;
+    t.buildings=nb; p.balance+=g.build;
+    addLog(wasHotel?('продаёт отель у '+t.name+' +'+fmt(g.build)+' (остаётся 4 филиала)'):('продаёт филиал компании '+t.name+' +'+fmt(g.build)),p);
   }
   else if(act==='build'){ if(!buildAllowedFor(p,i)||p.balance<g.build||t.buildings>=4) return false; p.balance-=g.build; t.buildings++; noteBuilt(p,i,t.group); accOf(p).houses++; accOf(p).spent+=g.build; addLog('строит филиал компании '+t.name+' 🏠',p); }
   else if(act==='hotel'){ if(!buildAllowedFor(p,i)||p.balance<g.build||t.buildings!==4) return false; p.balance-=g.build; t.buildings=5; noteBuilt(p,i,t.group); accOf(p).hotels++; accOf(p).spent+=g.build; addLog('строит ОТЕЛЬ у '+t.name+' 🏨',p); }
@@ -8019,7 +8026,7 @@ if(_tid0){
 $('helpBtn').addEventListener('click',async()=>{
   await showInfo('❓ Правила',
     'Бросайте кубики и ходите по кругу из 40 полей. Проход через СТАРТ: +'+fmt(PASS_START)+' (но если партия идёт дольше 20 минут, выплата за круг не начисляется).<br>'+
-    'Перед каждым броском (включая броски по дублю) в каждой цветовой группе можно купить не больше одного филиала или отеля: построили — стройка заблокировалась до броска, после броска и перемещения фишки она разблокируется снова. Если хоть одно поле группы заложено, строить в этой группе нельзя вообще.<br>'+
+    'Перед каждым броском (включая броски по дублю) в каждой цветовой группе можно купить не больше одного филиала или отеля: построили — стройка заблокировалась до броска, после броска и перемещения фишки она разблокируется снова. Строить и продавать филиалы нужно равномерно: разница между полями одной группы не больше 1 (отель считается за 5). Если хоть одно поле группы заложено, строить в этой группе нельзя вообще.<br>'+
     'Покупайте бренды, собирайте цветовые группы — аренда ×2, а затем стройте филиалы 🏠 и отели 🏨.<br>'+
     'Авто 🚗 и игры 🎮 — спецполя: филиалов на них нет, аренда растёт с числом таких полей у владельца.<br>'+
     'Шанс ❓ и Казна 💰 — случайные карты. Налоги копятся в джекпот 🎰.<br>'+
