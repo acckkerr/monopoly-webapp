@@ -2264,7 +2264,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"error": "not_found"}, 404)
 
         if path == "/api/ping":
-            return self.send_json({"ok": True, "photo_fetch": bool(_bot_token())})
+            return self.send_json({"ok": True, "photo_fetch": bool(_bot_token()),
+                                   "storage": "supabase" if SUPABASE_ENABLED else "local"})
 
         if path == "/api/lobbies":
             with rooms_lock:
