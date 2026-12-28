@@ -225,10 +225,15 @@ class Game:
                 p["pkey"] = s.get("pkey") or ""
                 p["banner"] = s.get("banner") or "none"
                 p["dice"] = s.get("dice") or "dice-01-classic"
-                p["avatar"] = (s.get("avatar") or {}).get("emoji") or PLAYER_AVATARS[i % 5]
                 av = s.get("avatar") or {}
-                if av.get("kind") == "photo" and av.get("tg_id"):
-                    p["avatarUrl"] = "/api/avatar/" + str(av["tg_id"])
+                p["avatar"] = av.get("emoji") or PLAYER_AVATARS[i % 5]
+                if av.get("kind") == "photo":
+                    if av.get("tg_id"):
+                        p["avatarUrl"] = "/api/avatar/" + str(av["tg_id"])
+                    elif av.get("url"):
+                        p["avatarUrl"] = av["url"]
+                    elif av.get("fallback"):
+                        p["avatarUrl"] = av["fallback"]
                 p["_avatarDesc"] = av
             else:
                 p = self._make_player(i, names[bot_idx % len(names)], True)
@@ -986,6 +991,7 @@ class Game:
                         else:
                             mh += self.board[i]["buildings"]
                 plist.append({"seat": m["id"], "name": m["name"], "avatar": m["avatar"],
+                              "avatarUrl": m.get("avatarUrl") or "",
                               "alive": bool(m["alive"]), "props": mp, "houses": mh, "hotels": mho,
                               "turns": m["turns"], "earned": round(m["earned"])})
             teams.append({"team": tm, "cash": cash, "props": props, "houses": houses, "hotels": hotels,
@@ -1008,7 +1014,8 @@ class Game:
                 g = GROUPS[t["group"]]
                 asset_val += (round(t["price"] / 2) if b["mortgaged"] else t["price"]) + g["build"] * b["buildings"]
             cash = max(0, round(p["balance"]))
-            return {"seat": p["id"], "name": p["name"], "avatar": p["avatar"], "alive": bool(p["alive"]),
+            return {"seat": p["id"], "name": p["name"], "avatar": p["avatar"],
+                    "avatarUrl": p.get("avatarUrl") or "", "alive": bool(p["alive"]),
                     "cash": cash, "props": props, "houses": houses, "hotels": hotels,
                     "capital": cash + asset_val, "turns": p["turns"], "earned": round(p["earned"])}
         allp = [info(p) for p in self.players]

@@ -2047,6 +2047,15 @@ def resolve_avatar(data, seat):
         d = binding_to_desc(avatars[tg], tg)
         if d:
             return d
+    elif tg:
+        # Если Telegram-фото ещё не было загружено, подтягиваем его один раз при создании комнаты
+        try:
+            ensure_tg_photo(tg)
+            d = binding_to_desc(avatars.get(tg), tg)
+            if d:
+                return d
+        except Exception:
+            pass
     if emoji:
         return {"kind": "emoji", "emoji": emoji}
     if photo:
