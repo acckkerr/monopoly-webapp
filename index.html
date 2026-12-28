@@ -4318,6 +4318,7 @@ function handleServerOver(st){
     const _won=st.teamMode?!!(_myP&&st.winnerTeam!=null&&_myP.team===st.winnerTeam):!!(_myP&&st.winnerName&&_myP.name===st.winnerName);
     recordProfileWin(st.startedAt,_won);
     recordProfileFinish(_won);
+    try{ fetchMyProfile(); }catch(e){}
     if(st.teamMode&&st.teamResult) showTeamResults(st.teamResult);
     else if(st.classicResult) showClassicResults(st.classicResult);
     else showInfo('🏆 Игра окончена','Победитель — <b>'+escapeHtml(st.winnerName||'')+'</b>!','Новая игра').then(()=>location.reload());

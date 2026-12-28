@@ -1804,10 +1804,44 @@ def _cleanup_sessions(now):
             store.pop(k, None)
 
 
+_revoked_refresh = set()
+
+
+def _session_secret():
+    return (_bot_token() or SUPABASE_KEY or "monopoly-local")
+
+
+def make_refresh_token(key, auth_date=None):
+    """Подписанный refresh: переживает редеплой, т.к. не зависит от памяти процесса."""
+    now = time.time()
+    ad = int(auth_date or now)
+    exp = int(now) + REFRESH_TTL
+    msg = f"refresh|{key}|{ad}|{exp}"
+    sig = hmac.new(_session_secret().encode("utf-8"), msg.encode("utf-8"), hashlib.sha256).hexdigest()
+    return base64.urlsafe_b64encode(f"{msg}|{sig}".encode("utf-8")).decode("ascii")
+
+
+def parse_refresh_token(token):
+    try:
+        plain, sig = base64.urlsafe_b64decode(str(token or "").encode("utf-8")).decode("utf-8").rsplit("|", 1)
+        parts = plain.split("|")
+        if len(parts) != 4 or parts[0] != "refresh":
+            return None
+        key, ad, exp = parts[1], int(parts[2]), int(parts[3])
+        if exp < time.time() or not sanitize_profile_key(key):
+            return None
+        calc = hmac.new(_session_secret().encode("utf-8"), plain.encode("utf-8"), hashlib.sha256).hexdigest()
+        if not hmac.compare_digest(calc, sig):
+            return None
+        return key, ad
+    except Exception:
+        return None
+
+
 def issue_session(key, auth_date=None):
     now = time.time()
     ad = int(auth_date or now)
-    refresh = secrets.token_urlsafe(32)
+    refresh = make_refresh_token(key, ad)
     access = secrets.token_urlsafe(32)
     with _sessions_lock:
         _cleanup_sessions(now)
@@ -1831,18 +1865,21 @@ def check_session_token(token, key):
 def refresh_session(refresh_token):
     now = time.time()
     tok = str(refresh_token or "")
+    parsed = parse_refresh_token(tok)
+    if not parsed:
+        return None, None
+    key, ad = parsed
     with _sessions_lock:
+        if tok in _revoked_refresh:
+            return None, None
         _cleanup_sessions(now)
         r = _refresh.get(tok)
-        if not r or r["exp"] < now:
-            return None, None
-        if r.get("access") in _sessions:
+        if r and r.get("access") in _sessions:
             _sessions.pop(r["access"], None)
         access = secrets.token_urlsafe(32)
-        r["access"] = access
-        _sessions[access] = {"key": r["key"], "refresh": tok,
-                             "auth_date": r["auth_date"], "exp": now + SESSION_TTL}
-        return access, tok
+        _refresh[tok] = {"key": key, "auth_date": ad, "exp": now + REFRESH_TTL, "access": access}
+        _sessions[access] = {"key": key, "refresh": tok, "auth_date": ad, "exp": now + SESSION_TTL}
+    return access, tok
 
 
 def revoke_session(token):
@@ -1850,6 +1887,7 @@ def revoke_session(token):
         s = _sessions.pop(str(token or ""), None)
         if s and s.get("refresh"):
             _refresh.pop(s["refresh"], None)
+            _revoked_refresh.add(s["refresh"])
 
 
 def _check_profile_auth(data, key):
