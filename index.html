@@ -2624,18 +2624,10 @@
   .tr-team-head{ display:flex; align-items:center; gap:7px; font-size:13px; color:#f4ecd8; position:relative; }
   .tr-dot{ width:9px; height:9px; border-radius:50%; background:var(--tc); box-shadow:0 0 10px var(--tc); }
   .tr-tag{ margin-left:auto; font-size:8.5px; font-weight:900; letter-spacing:.6px; padding:3px 7px; border-radius:99px; background:rgba(255,255,255,.06); border:1px solid var(--tc); color:var(--tc); }
-  .tr-metrics{ position:relative; display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:10px 0; }
-  .tr-metric{ background:rgba(0,0,0,.25); border:1px solid rgba(255,255,255,.06); border-radius:10px; padding:6px 4px; text-align:center; }
-  .tr-metric b{ display:block; font-size:13px; color:#ffe7b0; }
-  .tr-metric span{ display:block; font-size:8.5px; color:#8fa79b; margin-top:1px; line-height:1.2; }
   .tr-players{ position:relative; display:flex; flex-direction:column; gap:5px; }
   .tr-player{ display:flex; align-items:center; gap:7px; background:rgba(0,0,0,.22); border:1px solid rgba(255,255,255,.05); border-radius:10px; padding:5px 7px; }
-  .tr-pava{ font-size:15px; display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; flex:0 0 22px; }
-  .tr-pava img{ width:22px; height:22px; border-radius:50%; object-fit:cover; border:1px solid rgba(255,255,255,.22); }
   .tr-pinfo{ flex:1; min-width:0; display:flex; flex-direction:column; }
   .tr-pinfo b{ font-size:11px; color:#eef6f0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .tr-pinfo span{ font-size:8.5px; color:#8fa79b; }
-  .tr-pout{ font-size:8.5px; color:#ff9aa5; font-weight:800; }
   .tr-again{ display:block; width:100%; margin-top:14px; border:none; border-radius:14px; padding:14px; font-family:inherit; font-size:15px; font-weight:900; letter-spacing:.5px; color:#241503; background:linear-gradient(135deg,#ffe9b3,#f4ca77 45%,#cf9743); box-shadow:0 14px 30px rgba(207,151,67,.25), inset 0 1px 0 rgba(255,255,255,.65); cursor:pointer; }
   .tr-again:hover{ filter:brightness(1.06); }
   .tr-single{ grid-template-columns:1fr; }
@@ -5538,11 +5530,6 @@ function computeTeamResult(winTeam){
   });
   return {winner:winTeam, teams:teams};
 }
-function trAvatarHtml(pl){
-  const u=pl&&pl.avatarUrl;
-  if(u) return '<img src="'+escapeHtml(u)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">';
-  return escapeHtml((pl&&pl.avatar)||'🦊');
-}
 function teamResultHtml(tr){
   const win=tr.teams.find(t=>t.team===tr.winner)||tr.teams[0];
   const lose=tr.teams.find(t=>t.team!==tr.winner)||tr.teams[1];
@@ -5550,18 +5537,8 @@ function teamResultHtml(tr){
     const c=TEAM_COLORS[t.team];
     return '<div class="tr-team'+(isWin?' win':' lose')+'" style="--tc:'+c+'">'
       +'<div class="tr-team-head"><span class="tr-dot"></span><b>'+TEAM_NAMES[t.team]+'</b><span class="tr-tag">'+(isWin?'ПОБЕДА':'ПОРАЖЕНИЕ')+'</span></div>'
-      +'<div class="tr-metrics">'
-      +'<div class="tr-metric"><b>'+fmtEarn(t.capital)+'</b><span>Общий капитал</span></div>'
-      +'<div class="tr-metric"><b>'+fmtEarn(t.cash)+'</b><span>Общая казна</span></div>'
-      +'<div class="tr-metric"><b>'+t.props+'</b><span>Недвижимость</span></div>'
-      +'<div class="tr-metric"><b>'+t.houses+'</b><span>Дома</span></div>'
-      +'<div class="tr-metric"><b>'+t.hotels+'</b><span>Отели</span></div>'
-      +'<div class="tr-metric"><b>'+fmtEarn(t.earned)+'</b><span>Заработано</span></div>'
-      +'</div>'
       +'<div class="tr-players">'+t.players.map(pl=>'<div class="tr-player">'
-        +'<span class="tr-pava">'+trAvatarHtml(pl)+'</span>'
-        +'<span class="tr-pinfo"><b>'+escapeHtml(pl.name)+'</b><span>ходов: '+pl.turns+' · полей: '+pl.props+' · 🏠 '+pl.houses+' · 🏨 '+pl.hotels+' · аренда: '+fmtEarn(pl.earned)+'</span></span>'
-        +(pl.alive?'':'<span class="tr-pout">выбыл</span>')
+        +'<span class="tr-pinfo"><b>'+escapeHtml(pl.name)+'</b></span>'
         +'</div>').join('')+'</div>'
       +'</div>';
   };
@@ -5595,18 +5572,15 @@ function computeClassicResult(winner){
 }
 function classicResultHtml(tr){
   const w=tr.winner;
-  const metric=(v,l)=>'<div class="tr-metric"><b>'+v+'</b><span>'+l+'</span></div>';
   const head=w
     ? ('<div class="tr-head" style="--tc:#f6cd7d"><div class="tr-cup">🏆</div><div class="tr-kicker">ИГРА ЗАВЕРШЕНА</div><h2>'+escapeHtml(w.name)+'</h2><div class="tr-sub">Победитель партии</div></div>')
     : ('<div class="tr-head" style="--tc:#f6cd7d"><div class="tr-cup">🤝</div><div class="tr-kicker">ИГРА ЗАВЕРШЕНА</div><h2>Ничья</h2><div class="tr-sub">Победителя нет</div></div>');
   const winCard=w?('<div class="tr-teams tr-single"><div class="tr-team win" style="--tc:#f6cd7d">'
     +'<div class="tr-team-head"><span class="tr-dot"></span><b>'+escapeHtml(w.name)+'</b><span class="tr-tag">ПОБЕДА</span></div>'
-    +'<div class="tr-metrics">'+metric(fmtEarn(w.capital),'Общий капитал')+metric(fmtEarn(w.cash),'Наличные')+metric(w.props,'Недвижимость')+metric(w.houses,'Дома')+metric(w.hotels,'Отели')+metric(fmtEarn(w.earned),'Заработано')+'</div>'
-    +'<div class="tr-players"><div class="tr-player"><span class="tr-pava">'+trAvatarHtml(w)+'</span><span class="tr-pinfo"><b>'+escapeHtml(w.name)+'</b><span>ходов: '+w.turns+' · полей: '+w.props+' · 🏠 '+w.houses+' · 🏨 '+w.hotels+' · аренда: '+fmtEarn(w.earned)+'</span></span></div></div>'
     +'</div></div>'):'';
   const others=tr.players.filter(p=>!w||p.seat!==w.seat);
   const rest=others.length?('<div class="tr-rest"><div class="tr-rest-title">Остальные игроки</div>'
-    +others.map(p=>'<div class="tr-rest-row"><span class="tr-pava">'+trAvatarHtml(p)+'</span><span class="tr-pinfo"><b>'+escapeHtml(p.name)+'</b><span>полей: '+p.props+' · 🏠 '+p.houses+' · 🏨 '+p.hotels+' · аренда: '+fmtEarn(p.earned)+' · капитал: '+fmtEarn(p.capital)+'</span></span>'+(p.alive?'':'<span class="tr-pout">выбыл</span>')+'</div>').join('')+'</div>'):'';
+    +others.map(p=>'<div class="tr-rest-row"><span class="tr-pinfo"><b>'+escapeHtml(p.name)+'</b></span></div>').join('')+'</div>'):'';
   return head+winCard+rest+'<button class="tr-again" type="button" onclick="location.reload()">Новая игра</button>';
 }
 function showClassicResults(tr){ if(tr) showResultsHtml(classicResultHtml(tr),'classic'); }
