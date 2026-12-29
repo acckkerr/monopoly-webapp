@@ -3036,7 +3036,8 @@ class Handler(BaseHTTPRequestHandler):
             # Ежедневные задания и список реплеев добавляем во все успешные ответы профиля
             _orig_send_json = self.send_json
             def _profile_send(obj, status=200):
-                if path == "/api/profile" and isinstance(obj, dict) and not obj.get("error"):
+                self.send_json = _orig_send_json  # не оставлять обёртку для следующих запросов keep-alive
+                if isinstance(obj, dict) and not obj.get("error"):
                     try:
                         with profiles_lock:
                             _p = profiles.get(key)
