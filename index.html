@@ -3437,6 +3437,7 @@
   <div class="pot" id="potBox" title="Джекпот">🎰 1,000k</div>
   <div class="pot match-timer" id="matchTimerBox" title="Время партии (выплаты за круг отключатся после 20 минут)">🏁 0:00</div>
   <div class="sp"></div>
+  <button class="tbtn" id="replaysTopBtn" title="Реплеи партий" aria-label="Реплеи партий" style="font-weight:800;font-size:13px;padding:0 10px">📼 Реплеи</button>
   <button class="tbtn" id="achTopBtn" title="Достижения"><span class="uico-slot" data-ico="trophy"></span></button>
   <button class="tbtn" id="helpBtn" title="Правила"><span class="uico-slot" data-ico="help"></span></button>
 </div>
@@ -7056,6 +7057,10 @@ function openAchievementsEntry(){
   }catch(e){}
 }
 document.getElementById('achTopBtn').addEventListener('click',openAchievementsEntry);
+$('replaysTopBtn').addEventListener('click',()=>{
+  try{ if(state&&state.started&&NET.mode!=='guest'){ timerSetPaused(1); window._achPaused=true; } }catch(e){}
+  openProfile(); switchProfTab('replays');
+});
 $('profClose').addEventListener('click',()=>{ haptic('light'); closeProfile(); });
 $('profBackBtn').addEventListener('click',()=>{ haptic('medium'); closeProfile(); });
 $('profSave').addEventListener('click',async()=>{

@@ -22,6 +22,7 @@ WEBAPP_URL (переменная окружения) — публичный HTTP
 import json
 import os
 import sys
+import hashlib
 import threading
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -63,9 +64,19 @@ def send_message(chat_id, text, reply_markup=None):
         print(f"[bot] не смог отправить сообщение: {e}", flush=True)
 
 
+def webapp_url():
+    """Версионируем URL по хэшу index.html, чтобы Telegram WebView не показывал кэш старой сборки."""
+    try:
+        with open(os.path.join(BASE_DIR, "index.html"), "rb") as f:
+            ver = hashlib.sha1(f.read()).hexdigest()[:8]
+    except Exception:
+        ver = "1"
+    return WEBAPP_URL + ("&" if "?" in WEBAPP_URL else "?") + "v=" + ver
+
+
 def webapp_keyboard():
     return {
-        "keyboard": [[{"text": "🎲 Играть в Монополию", "web_app": {"url": WEBAPP_URL}}]],
+        "keyboard": [[{"text": "🎲 Играть в Монополию", "web_app": {"url": webapp_url()}}]],
         "resize_keyboard": True,
     }
 
