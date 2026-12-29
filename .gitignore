@@ -8,6 +8,7 @@ profiles.json
 avatars.json
 matches.json
 rooms.json
+replays.json
 avatars_cache/
 
 __pycache__/
