@@ -2877,17 +2877,18 @@
   .replay-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
   .replay-info{flex:1;min-width:0;font-size:13.5px;color:#e9f5f1}
   .replay-info small{display:block;color:#8ea79c;font-size:11.5px;margin-top:4px}
-  .replay-layout{display:grid;grid-template-columns:minmax(260px,1fr) minmax(220px,1fr);gap:14px;align-items:start}
-  .replay-mini{display:grid;grid-template-columns:repeat(11,1fr);gap:2px;aspect-ratio:1;background:rgba(0,0,0,.25);padding:6px;border-radius:12px}
-  .replay-cell{position:relative;border-radius:3px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);font-size:8px;color:#e7f4f0;display:flex;align-items:center;justify-content:center;overflow:hidden}
-  .replay-cell b{position:absolute;bottom:0;right:1px;font-size:8px;color:#fff;text-shadow:0 1px 2px #000}
-  .replay-tok{position:absolute;top:1px;left:1px;width:7px;height:7px;border-radius:50%;border:1px solid #000;box-shadow:0 0 3px #000}
-  .replay-players{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
-  .replay-p{display:flex;justify-content:space-between;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:12.5px}
-  .replay-log{max-height:300px;overflow:auto;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.25);font-size:12px;line-height:1.55;color:#cfe6df}
-  .replay-log div+div{border-top:1px solid rgba(255,255,255,.06);margin-top:4px;padding-top:4px}
-  .replay-controls{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
-  @media (max-width:640px){ .replay-layout{grid-template-columns:1fr} .replay-log{max-height:180px} }
+  #replayBar{position:fixed;top:0;left:0;right:0;z-index:170;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    padding:8px 14px;background:linear-gradient(180deg,rgba(8,18,20,.97),rgba(8,18,20,.9));
+    border-bottom:2px solid rgba(45,212,191,.55);box-shadow:0 8px 28px rgba(0,0,0,.5);color:#e9f5f1}
+  .replay-title{font-weight:900;font-size:14px;color:#5eead4;white-space:nowrap}
+  .replay-controls{display:flex;align-items:center;gap:8px;flex:1;flex-wrap:wrap}
+  .replay-controls input[type=range]{flex:1;min-width:90px;accent-color:#2dd4bf}
+  .replay-step,.replay-dice{font-size:12.5px;color:#9fd8cb;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .replay-dice{font-size:16px;min-width:34px;text-align:center}
+  body.replaying .topbar{margin-top:56px}
+  .tile.replay-flash{animation:replayFlash 1.4s ease-out}
+  @keyframes replayFlash{0%{filter:brightness(2.1) drop-shadow(0 0 12px #5eead4)}100%{filter:none}}
+  @media (max-width:640px){ #replayBar{gap:6px;padding:6px 8px} .replay-title{font-size:12px} .replay-controls .tbtn{padding:6px 8px;font-size:12px} }
 
 </style>
 </head>
@@ -3262,24 +3263,16 @@
 
     <button class="prof-close" id="profClose" type="button">Закрыть</button>
 
-<div class="modal-ov" id="replayModal" style="z-index:165">
-  <div class="modal-box glass" style="max-width:960px;width:96vw;max-height:92vh;overflow:auto;padding:16px">
-    <h2 id="replayTitle" style="margin:0 0 12px">Реплей партии</h2>
-    <div class="replay-layout">
-      <div class="replay-mini" id="replayMini"></div>
-      <div class="replay-side">
-        <div id="replayPlayers" class="replay-players"></div>
-        <div id="replayLog" class="replay-log"></div>
-      </div>
-    </div>
-    <div class="replay-controls">
-      <button type="button" class="tbtn" id="replayPrev">◀</button>
-      <button type="button" class="tbtn" id="replayPlay">▶</button>
-      <button type="button" class="tbtn" id="replayNext">▶|</button>
-      <input type="range" id="replayRange" min="0" max="0" value="0" style="flex:1;accent-color:#2dd4bf">
-      <span id="replayStep" class="prof-ava-note" style="white-space:nowrap">0 / 0</span>
-      <button type="button" class="ghost-link" id="replayClose">Закрыть</button>
-    </div>
+<div id="replayBar" style="display:none">
+  <div class="replay-title" id="replayTitle">Реплей партии</div>
+  <div class="replay-controls">
+    <button type="button" class="tbtn" id="replayPrev" title="Предыдущий шаг">◀</button>
+    <button type="button" class="tbtn" id="replayPlay" title="Воспроизвести / пауза">▶</button>
+    <button type="button" class="tbtn" id="replayNext" title="Следующий шаг">▶|</button>
+    <input type="range" id="replayRange" min="0" max="0" value="0" aria-label="Шаг реплея">
+    <span id="replayStep" class="replay-step">0 / 0</span>
+    <span id="replayDice" class="replay-dice"></span>
+    <button type="button" class="tbtn" id="replayClose">Выйти из реплея</button>
   </div>
 </div>
   </div>
@@ -4007,7 +4000,7 @@ function playSfx(kind){
     _sfxCtx=_sfxCtx||new AC();
     if(_sfxCtx.state==='suspended') _sfxCtx.resume();
     const t0=_sfxCtx.currentTime+0.01;
-    const notes={roll:[330,440],step:[520],buy:[523,784],money:[659,880],jail:[220,180],over:[523,659,784]}[kind]||[440];
+    const notes={turn:[587,784,988],buy:[523,784],money:[659,880],jail:[220,180],over:[523,659,784]}[kind]||[440];
     notes.forEach((f,i)=>{
       const o=_sfxCtx.createOscillator(), g=_sfxCtx.createGain();
       o.type=kind==='jail'?'sawtooth':'sine'; o.frequency.value=f;
@@ -5032,7 +5025,7 @@ function renderTile(i){
   if(stripEl&&t.type==='street'){
     if(t.owner===null) stripEl.textContent=stripFmt(t.price);
     else if(t.mortgaged){ stripEl.innerHTML=LOCK_ICON; }
-    else if(t.group==='games') stripEl.textContent='×'+(groupTiles('games').filter(x=>sameOwner(BOARD[x].owner,t.owner)).length>=2?250:100);
+    else if(t.group==='games') stripEl.textContent='×'+(groupTiles('games').filter(x=>sameOwner(BOARD[x].owner,t.owner)).length>=2?180:70);
     else stripEl.textContent=stripFmt(diceRent(i));
   }
   if(t.owner!==null){ const _ow=ownerOfTile(t); el.style.setProperty('--owner',_ow?(state.teamMode?TEAM_COLORS[_ow.team]:_ow.color):'#999'); } else el.style.removeProperty('--owner');
@@ -5104,11 +5097,11 @@ function renderPlayers(){
       }
       d.prepend(_holder);
     }
-    d.addEventListener('click',()=>openAssets(p));
+    if(NET.mode!=='replay') d.addEventListener('click',()=>openAssets(p));
     box.appendChild(d);
   });
   $('potBox').textContent='🎰 '+fmt(state.pot);
-  try{ const _me=NET.mode==='guest'?players[NET.seat]:players[0]; if(_me) trackOwnEarnings(_me.balance,state.startedAt); }catch(e){}
+  try{ if(NET.mode!=='replay'){ const _me=NET.mode==='guest'?players[NET.seat]:players[0]; if(_me) trackOwnEarnings(_me.balance,state.startedAt); } }catch(e){}
   scheduleBroadcast();
 }
 function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -5129,6 +5122,7 @@ const choiceStack=[];
 let parkedChoiceIdx=-1;
 function renderChoiceCard(){
   const card=$('choiceCard');
+  const wasShown=card.classList.contains('show');
   const cfg=choiceStack[choiceStack.length-1];
   if(!cfg||choiceStack.length-1<=parkedChoiceIdx){ card.classList.remove('show'); state.choicePending=!!cfg; return; }
   state.choicePending=true;
@@ -5155,6 +5149,7 @@ function renderChoiceCard(){
     if(cfg.buttons.length<=2) wrap.appendChild(btn); else btns.appendChild(btn);
   });
   if(cfg.buttons.length<=2) btns.appendChild(wrap);
+  if(!wasShown) playSfx('turn');
   card.classList.add('show');
 }
 let decisionSeq=0, decisionResolve=null;
@@ -5414,7 +5409,6 @@ async function rollDiceAnim(preset){
   w1.style.setProperty('--tilt',(-12+Math.random()*24).toFixed(1)+'deg');
   w2.style.setProperty('--tilt',(-12+Math.random()*24).toFixed(1)+'deg');
   haptic('medium');
-  playSfx('roll');
   void ov.offsetWidth;
   requestAnimationFrame(()=>{
     [c1,c2].forEach(c=>{ c.style.transition=''; });
@@ -5458,7 +5452,6 @@ async function moveSteps(p,steps){
       const gFrom=Math.max(0,players.filter(x=>x.alive&&x.pos===fromPos).indexOf(p));
       const a=tileCenterPx(fromPos,gFrom);
       p.pos=toPos;
-      playSfx('step');
       try{ accOf(p).visited[p.pos]=1; }catch(e){}
       const gTo=Math.max(0,players.filter(x=>x.alive&&x.pos===toPos).indexOf(p));
       const b=tileCenterPx(toPos,gTo);
@@ -7742,6 +7735,7 @@ function switchProfTab(name){
   $('profPaneAchievements').style.display=name==='achievements'?'block':'none';
   $('profPaneQuests').style.display=name==='quests'?'block':'none';
   $('profPaneReplays').style.display=name==='replays'?'block':'none';
+  const _saveBtn=$('profSave'); if(_saveBtn) _saveBtn.style.display=name==='profile'?'':'none';
   if(name==='inventory') renderProfInventory(currentProfCat);
   if(name==='stats'){ updProfStats(); loadStats(); }
   if(name==='cases') renderCases();
@@ -7789,49 +7783,103 @@ function renderReplays(){
   box.querySelectorAll('.replay-row button').forEach(b=>b.addEventListener('click',()=>openReplay(b.dataset.rid)));
 }
 
-let RP={doc:null,idx:0,timer:null};
-function renderReplayFrame(){
-  if(!RP.doc) return;
-  const frames=RP.doc.frames||[], f=frames[RP.idx]||{}, st=f.s||{};
-  const players=st.players||[], board=st.board||[];
-  const mini=$('replayMini');
-  const groups={pink:'#c93668',orange:'#fb8c00',games:'#8d6e63',lightblue:'#29b6f6',red:'#e53935',blue:'#1e88e5',green:'#43a047',yellow:'#fdd835',purple:'#8e24aa',premium:'#546e7a'};
-  let html='';
-  for(let i=0;i<40;i++){
-    const t=board[i]||null;
-    const grp=t&&t.group;
-    const bg=grp?(groups[grp]||'#334'):(i===0?'#1b7a5a':'#26333a');
-    let toks='';
-    players.forEach((p,j)=>{
-      if(p.pos===i&&p.alive!==false) toks+='<span class="replay-tok" style="background:'+escHtml(p.color||'#fff')+';left:'+(2+(j%3)*8)+'px"></span>';
+let RP={doc:null,idx:0,timer:null,saved:null};
+function _rpApplyFrame(st,animate){
+  const pl=(st&&st.players||[]).map(p=>{
+    const q=Object.assign({},p);
+    if(q.avatar&&typeof q.avatar==='object') q.avatar=q.avatar.emoji||'🦊';
+    return q;
+  });
+  const bd=(st&&st.board||[]).map(b=>Object.assign({},b));
+  players.splice(0,players.length,...pl);
+  BOARD.splice(0,BOARD.length,...bd);
+  Object.keys(state).forEach(k=>delete state[k]);
+  Object.assign(state,st||{});
+  delete state.seats;
+  renderAllTiles();
+  renderTokens(!!animate);
+  renderPlayers();
+  const lg=$('log');
+  if(lg){
+    const lines=(st&&st.log||[]).map(x=>{
+      const s=String(x||'');
+      return s.indexOf('<div')===0?s:('<div class="lm">'+(s.indexOf('<')>=0?s:escapeHtml(s))+'</div>');
     });
-    const bld=t&&t.buildings?('🏨'):'';
-    html+='<div class="replay-cell" style="background:'+bg+'" title="'+escHtml(t&&t.name||'')+'">'+escHtml((t&&t.name||'').slice(0,8))+(t&&t.mortgaged?'🔒':bld)+'<b>'+toks+'</b></div>';
+    lg.innerHTML=lines.join(''); lg.scrollTop=lg.scrollHeight;
   }
-  if(mini) mini.innerHTML=html;
-  const pl=$('replayPlayers');
-  if(pl) pl.innerHTML=players.map(p=>'<div class="replay-p"><span style="color:'+escHtml(p.color||'#fff')+'">'+escHtml(p.name)+'</span><b>'+fmt(p.balance)+' · '+escHtml(p.pos)+'</b></div>').join('');
-  const lg=$('replayLog');
-  const all=st.log||[];
-  if(lg) lg.innerHTML=all.slice(-30).map(x=>'<div>'+escHtml(String(x).replace(/<[^>]*>/g,''))+'</div>').join('');
+  $('choiceCard').style.display='none';
+  if($('chatForm')) $('chatForm').style.display='none';
+}
+function renderReplayFrame(animate){
+  if(!RP.doc) return;
+  const frames=RP.doc.frames||[]; if(!frames.length) return;
+  const f=frames[RP.idx]||{}, st=f.s||{};
+  const prev=RP.idx>0?((frames[RP.idx-1]||{}).s||{}):null;
+  _rpApplyFrame(st,animate!==false);
+  if(prev&&animate!==false){
+    // Подсвечиваем покупки, стройку, залог и обмены на изменившихся полях
+    (st.board||[]).forEach((t,i)=>{
+      const o=(prev.board||[])[i];
+      if(!o||o.owner!==t.owner||o.buildings!==t.buildings||o.mortgaged!==t.mortgaged){
+        const el=tileEl(i); if(el){ el.classList.remove('replay-flash'); void el.offsetWidth; el.classList.add('replay-flash'); }
+      }
+    });
+    const prevBal={}; (prev.players||[]).forEach(p=>prevBal[p.id]=p.balance);
+    document.querySelectorAll('#players .pcard').forEach((el,j)=>{
+      const p=(st.players||[])[j];
+      if(p&&prevBal[p.id]!==p.balance){ el.classList.remove('replay-flash'); void el.offsetWidth; el.classList.add('replay-flash'); }
+    });
+  }
   const r=$('replayRange'); if(r) r.value=RP.idx;
   const sp=$('replayStep'); if(sp) sp.textContent=(RP.idx+1)+' / '+frames.length;
+  const d=$('replayDice');
+  if(d){ const dc=st.lastDice; d.textContent=dc?('🎲 '+(dc.a||dc[0])+':'+(dc.b||dc[1])):''; }
 }
 function stopReplay(){ if(RP.timer){ clearInterval(RP.timer); RP.timer=null; } const b=$('replayPlay'); if(b) b.textContent='▶'; }
+function startReplay(doc){
+  if(!doc||!(doc.frames||[]).length) return;
+  stopReplay();
+  if(RP.saved) endReplay();
+  RP.saved={players:JSON.parse(JSON.stringify(players)),board:JSON.parse(JSON.stringify(BOARD)),
+    state:JSON.parse(JSON.stringify(state)),mode:NET.mode,
+    logHtml:$('log')?$('log').innerHTML:'',choice:$('choiceCard')?$('choiceCard').style.display:'',
+    chat:$('chatForm')?$('chatForm').style.display:'',
+    profShow:$('profilePage')?$('profilePage').classList.contains('show'):false};
+  try{ $('profilePage').classList.remove('show'); $('profilePage').style.display='none'; }catch(e){}
+  try{ $('lobby').style.display='none'; }catch(e){}
+  NET.mode='replay'; document.body.classList.add('replaying');
+  RP.doc=doc; RP.idx=0;
+  const title=$('replayTitle'); if(title) title.textContent='Реплей · '+doc.code+' · '+((doc.players||[]).map(p=>p.name).join(' vs '));
+  const rg=$('replayRange'); if(rg){ rg.max=Math.max(0,(doc.frames||[]).length-1); rg.value=0; }
+  $('replayBar').style.display='flex';
+  renderReplayFrame(false);
+}
+function endReplay(){
+  stopReplay();
+  const s=RP.saved; if(!s) return;
+  NET.mode=s.mode; document.body.classList.remove('replaying');
+  Object.keys(state).forEach(k=>delete state[k]); Object.assign(state,s.state);
+  BOARD.splice(0,BOARD.length,...s.board);
+  players.splice(0,players.length,...s.players);
+  players.forEach(p=>{ p._tokenEl=null; });
+  const layer=$('tokensLayer'); if(layer) layer.innerHTML='';
+  if($('log')) $('log').innerHTML=s.logHtml;
+  if($('choiceCard')) $('choiceCard').style.display=s.choice;
+  if($('chatForm')) $('chatForm').style.display=s.chat;
+  $('replayBar').style.display='none';
+  renderAllTiles(); renderTokens(false); renderPlayers();
+  if(s.profShow&&$('profilePage')){ $('profilePage').classList.add('show'); $('profilePage').style.display=''; }
+  RP.saved=null; RP.doc=null;
+}
 async function openReplay(id){
   try{
     const s=await ensureSession();
     const r=await apiPost('/api/replay',{id:id,key:profileKey(),session:(s&&s.t)||''});
     if(!r||!r.ok) return;
-    RP.doc=r.replay; RP.idx=0; stopReplay();
-    const title=$('replayTitle'); if(title) title.textContent='Реплей · '+r.replay.code+' · '+((r.replay.players||[]).map(p=>p.name).join(' vs '));
-    const rg=$('replayRange'); if(rg){ rg.max=Math.max(0,(r.replay.frames||[]).length-1); rg.value=0; }
-    $('replayModal').classList.add('show');
-    renderReplayFrame();
+    startReplay(r.replay);
   }catch(e){ try{ console.warn('[replay]',e); }catch(_){} }
 }
-$('replayClose').addEventListener('click',()=>{ stopReplay(); $('replayModal').classList.remove('show'); });
-$('replayModal').addEventListener('click',e=>{ if(e.target.id==='replayModal'){ stopReplay(); $('replayModal').classList.remove('show'); } });
+$('replayClose').addEventListener('click',endReplay);
 $('replayPrev').addEventListener('click',()=>{ stopReplay(); RP.idx=Math.max(0,RP.idx-1); renderReplayFrame(); });
 $('replayNext').addEventListener('click',()=>{ stopReplay(); RP.idx=Math.min(((RP.doc&&RP.doc.frames)||[]).length-1,RP.idx+1); renderReplayFrame(); });
 $('replayRange').addEventListener('input',e=>{ stopReplay(); RP.idx=Number(e.target.value)||0; renderReplayFrame(); });
@@ -7840,7 +7888,7 @@ $('replayPlay').addEventListener('click',()=>{
   const max=((RP.doc&&RP.doc.frames)||[]).length-1;
   if(RP.idx>=max) RP.idx=0;
   $('replayPlay').textContent='⏸';
-  RP.timer=setInterval(()=>{ if(RP.idx>=max){ stopReplay(); return; } RP.idx++; renderReplayFrame(); },650);
+  RP.timer=setInterval(()=>{ if(RP.idx>=max){ stopReplay(); return; } RP.idx++; renderReplayFrame(); },900);
 });
 
 async function copyProfId(){
