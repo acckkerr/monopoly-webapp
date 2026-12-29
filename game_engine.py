@@ -493,7 +493,7 @@ class Game:
                 return [0, 250, 500, 1000, 2000][min(4, n)]
             if g == "games":
                 ds = dice_sum or self.last_roll_sum or 0
-                return ds * (250 if n >= 2 else 100)
+                return ds * (180 if n >= 2 else 70)
             return round(base * (2 ** max(0, n - 1)))
         cr = CUSTOM_RENT.get(idx)
         if cr:

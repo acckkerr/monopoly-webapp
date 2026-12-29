@@ -2869,6 +2869,8 @@
 
 <video id="introVideo" autoplay muted playsinline preload="auto" style="position:fixed;inset:0;width:100%;height:100%;object-fit:contain;z-index:400;background:#000"><source media="(max-width:820px)" src="zagruskatelephone.mp4" type="video/mp4"><source src="zagruska.mp4" type="video/mp4"></video>
 
+<div id="netWarn" role="status" aria-live="polite" style="position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:900;display:none;padding:8px 14px;border-radius:10px;background:#7f1d1d;color:#fff;font:600 13px/1.3 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.45);pointer-events:none;max-width:90vw;text-align:center">Нет связи с сервером — пробуем переподключиться…</div>
+
 <div id="loader">
   <div class="load-dice"><img class="logo-pic" src="logo.png" alt="" draggable="false" style="width:100%;height:100%;object-fit:contain;display:block"></div>
   <h1>Монополия</h1>
@@ -3004,6 +3006,7 @@
       <button type="button" data-th="dark">🌙 Тёмная</button>
       <button type="button" data-th="light">☀️ Светлая <span class="test-tag">тест</span></button>
     </div>
+    <label class="menu-label" style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" id="setSfx" style="width:18px;height:18px;accent-color:#2dd4bf">Звуки ходов и событий</label>
     <label class="menu-label" for="setApi">Адрес сервера</label>
     <input class="menu-input" type="text" id="setApi" placeholder="Оставьте пустым, если игра загружена с сервера" style="padding-right:14px">
     <button class="find-btn" id="setSave" type="button" style="text-transform:none;letter-spacing:.3px">Сохранить</button>
@@ -3914,7 +3917,40 @@ function applyTheme(t){ const th=(t==='light')?'light':'dark'; document.body.cla
 try{ applyTheme(localStorage.getItem('mono_theme')||'dark'); }catch(e){}
 
 /* ================= Онлайн (комнаты через server.py, long polling) ================= */
-const NET={mode:'local',code:null,seat:0,pid:null,pingMs:null,version:0,api:'',seats:[],hostLog:[],pendingDecision:null,lastDice:null,lastDiceSeq:0,diceSeq:0,engineStarted:false,authoritative:false,winnerName:null,_overShown:false,_inWaiting:false,_leftSent:false,_hostLeftHandled:false,achEvents:[],_achSeen:{}};
+const NET={mode:'local',code:null,seat:0,pid:null,pingMs:null,version:0,api:'',seats:[],hostLog:[],pendingDecision:null,lastDice:null,lastDiceSeq:0,diceSeq:0,engineStarted:false,authoritative:false,winnerName:null,_overShown:false,_inWaiting:false,_leftSent:false,_hostLeftHandled:false,achEvents:[],_achSeen:{},_netErrors:0,_lastNetOk:Date.now(),_netDown:false};
+
+/* Индикатор потери связи: показываем только при реальном обрыве онлайн-сессии. */
+function setNetWarn(on){
+  const el=$('netWarn'); if(!el) return;
+  const show=!!on&&(NET.mode==='host'||NET.mode==='guest');
+  if(show!==NET._netDown){ NET._netDown=show; el.style.display=show?'block':'none'; }
+}
+function netOk(){ NET._netErrors=0; NET._lastNetOk=Date.now(); setNetWarn(false); }
+function netFail(){ NET._netErrors++; if(NET._netErrors>=2||Date.now()-NET._lastNetOk>6000) setNetWarn(true); }
+
+/* Короткие синтезированные звуки WebAudio (без внешних файлов, отключаются в настройках). */
+let _sfxCtx=null, _sfxEnabled=true;
+try{ _sfxEnabled=localStorage.getItem('mono_sfx')!=='0'; }catch(e){}
+function playSfx(kind){
+  if(!_sfxEnabled||document.visibilityState==='hidden') return;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    _sfxCtx=_sfxCtx||new AC();
+    if(_sfxCtx.state==='suspended') _sfxCtx.resume();
+    const t0=_sfxCtx.currentTime+0.01;
+    const notes={roll:[330,440],step:[520],buy:[523,784],money:[659,880],jail:[220,180],over:[523,659,784]}[kind]||[440];
+    notes.forEach((f,i)=>{
+      const o=_sfxCtx.createOscillator(), g=_sfxCtx.createGain();
+      o.type=kind==='jail'?'sawtooth':'sine'; o.frequency.value=f;
+      const st=t0+i*0.055;
+      g.gain.setValueAtTime(0.0001,st);
+      g.gain.exponentialRampToValueAtTime(0.04,st+0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001,st+0.16);
+      o.connect(g); g.connect(_sfxCtx.destination);
+      o.start(st); o.stop(st+0.18);
+    });
+  }catch(e){}
+}
 function apiBase(){
   let v=NET.api||'';
   if(!v){ try{ v=localStorage.getItem('mono_api')||''; }catch(e){} }
@@ -3989,7 +4025,8 @@ async function apiPost(path,body){
     }
   }
   const doReq=async()=>fetch(apiBase()+path,{method:'POST',headers:{'Content-Type':'application/json','ngrok-skip-browser-warning':'1'},body:JSON.stringify(body)});
-  let r=await doReq();
+  let r;
+  try{ r=await doReq(); }catch(e){ netFail(); throw e; }
   if(r.status===401&&!path.startsWith('/api/auth/')){
     try{ const j=await r.json(); if(j&&(j.error==='session_expired'||j.error==='session_required'||j.error==='initdata_replay_blocked')){
       const s=await ensureSession(true);
@@ -4001,9 +4038,14 @@ async function apiPost(path,body){
     try{ const j=await r.json(); if(j&&j.error) code=j.error; }catch(e){}
     const err=new Error(code); err.status=r.status; err.code=code; throw err;
   }
-  return r.json();
+  const out=await r.json(); netOk(); return out;
 }
-async function apiGet(path){ const r=await fetch(apiBase()+path,{headers:{'ngrok-skip-browser-warning':'1'}}); if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }
+async function apiGet(path){
+  let r;
+  try{ r=await fetch(apiBase()+path,{headers:{'ngrok-skip-browser-warning':'1'}}); }catch(e){ netFail(); throw e; }
+  if(!r.ok){ netFail(); throw new Error('HTTP '+r.status); }
+  const out=await r.json(); netOk(); return out;
+}
 async function sendIntent(intent){
   if(NET.mode!=='guest'||!NET.code) return;
   if(!intent.intentId) intent.intentId='i'+String(NET.seat||0)+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8);
@@ -4108,7 +4150,7 @@ function onHostLeft(st){
   if(NET._hostLeftHandled) return;
   NET._hostLeftHandled=true;
   clearRoomResume();
-  NET.mode='local'; NET._inWaiting=false;
+  NET.mode='local'; NET._inWaiting=false; setNetWarn(false);
   const nm=(st&&st.leftName)?st.leftName:'Создатель лобби';
   const t=$('hostLeftText'); if(t) t.textContent=nm+' вышел из лобби. Комната закрыта — вы автоматически покидаете лобби.';
   const ov=$('hostLeftOverlay'); if(ov) ov.style.display='flex';
@@ -4313,6 +4355,7 @@ function renderGuestDecision(pend){
 function handleServerOver(st){
   if(st.over&&!NET._overShown){
     NET._overShown=true;
+    playSfx('over');
     clearRoomResume(); clearHostResume();
     const _myP=players[NET.seat];
     const _won=st.teamMode?!!(_myP&&st.winnerTeam!=null&&_myP.team===st.winnerTeam):!!(_myP&&st.winnerName&&_myP.name===st.winnerName);
@@ -4764,14 +4807,14 @@ const TILE_IMGS={
 function groupTiles(g){ const out=[]; BOARD.forEach((t,i)=>{ if(t.group===g) out.push(i); }); return out; }
 function ownsAllGroup(p,g){ return groupTiles(g).every(i=>ownsTile(p,BOARD[i])); }
 function round50(n){ return Math.round(n/50)*50; }
-const CUSTOM_RENT={1:{base:20,br:[100,300,900,1600],hotel:2500},3:{base:40,br:[200,600,1800,3200],hotel:4500}};
+const CUSTOM_RENT={1:{base:60,br:[350,750,1200,1800],hotel:2750},3:{base:120,br:[525,1125,1800,2700],hotel:4100}};
 function diceRent(i,diceSum){
   const t=BOARD[i]; if(t.type!=='street'||t.mortgaged||t.owner===null) return 0;
   const base=Math.round(t.price*0.08); const owner=players[t.owner];
   if(GROUPS[t.group].noBuild){
     const n=groupTiles(t.group).filter(x=>sameOwner(BOARD[x].owner,t.owner)).length;
     if(t.group==='red') return [0,250,500,1000,2000][Math.min(4,n)]||0;
-    if(t.group==='games'){ const ds=diceSum||state.lastRollSum||0; return ds*(n>=2?250:100); }
+    if(t.group==='games'){ const ds=diceSum||state.lastRollSum||0; return ds*(n>=2?180:70); }
     return base*Math.pow(2,Math.max(0,n-1));
   }
   const _cr=CUSTOM_RENT[i];
@@ -5302,6 +5345,7 @@ async function rollDiceAnim(preset){
   w1.style.setProperty('--tilt',(-12+Math.random()*24).toFixed(1)+'deg');
   w2.style.setProperty('--tilt',(-12+Math.random()*24).toFixed(1)+'deg');
   haptic('medium');
+  playSfx('roll');
   void ov.offsetWidth;
   requestAnimationFrame(()=>{
     [c1,c2].forEach(c=>{ c.style.transition=''; });
@@ -5345,6 +5389,7 @@ async function moveSteps(p,steps){
       const gFrom=Math.max(0,players.filter(x=>x.alive&&x.pos===fromPos).indexOf(p));
       const a=tileCenterPx(fromPos,gFrom);
       p.pos=toPos;
+      playSfx('step');
       try{ accOf(p).visited[p.pos]=1; }catch(e){}
       const gTo=Math.max(0,players.filter(x=>x.alive&&x.pos===toPos).indexOf(p));
       const b=tileCenterPx(toPos,gTo);
@@ -5382,7 +5427,7 @@ async function moveTo(p,index){
 }
 
 /* ================= Деньги, долги, банкротство ================= */
-function addMoney(p,amount){ p.balance+=amount; if(amount>0) teamEarn(p,amount); renderPlayers(); achFire('onMoneyGain', p); }
+function addMoney(p,amount){ p.balance+=amount; if(amount>0){ teamEarn(p,amount); playSfx('money'); } renderPlayers(); achFire('onMoneyGain', p); }
 async function liquidate(p,need){
   // сначала продаём филиалы/отели
   let guard=0;
@@ -5641,6 +5686,7 @@ async function sendToJail(p){
   achFire('onJail', p);
   renderTokens(); renderPlayers();
   addLog('👮 попадает в тюрьму!',p);
+  playSfx('jail');
   if(!p.isBot) await showInfo('👮 В тюрьму!','Отправляйтесь прямо в тюрьму, не получая зарплату за круг. Выйти можно по дублю, за 500k или картой «Выход из тюрьмы».','Понятно',{seat:p.id});
 }
 /* returns: 'jailed'(ход окончен) | 'moved'(вышел и походил) */
@@ -5916,6 +5962,7 @@ function applyAssetAction(p,act,i){
   else if(act==='mort'){ if(t.mortgaged||t.buildings>0) return false; t.mortgaged=true; t.mortRound=state.round; const v=Math.round(t.price/2); p.balance+=v; addLog('закладывает '+t.name+' за '+fmt(v),p); }
   else if(act==='unmort'){ const v=unmortCost(t); if(p.balance<v||!t.mortgaged) return false; p.balance-=v; t.mortgaged=false; t.mortRound=null; addLog('выкупает '+t.name+' за '+fmt(v),p); }
   else return false;
+  playSfx(act==='sellb'||act==='mort'?'money':'buy');
   achFire('onAssetAction', p, act, i);
   refreshPayModalButtons();
   return true;
@@ -6011,7 +6058,7 @@ function onTileClick(i){
         for(let k=1;k<=n;k++) rows+='<tr><td>'+k+' поле</td><td>'+fmt(rr[k-1])+'</td></tr>';
         html+='<div class="psub">Рента зависит от количества автомобилей, которыми вы владеете.</div>';
       } else if(t.group==='games'){
-        rows='<tr><td>1 поле</td><td>сумма кубиков ×100</td></tr>'+(n>=2?'<tr><td>2 поля</td><td>сумма кубиков ×250</td></tr>':'');
+        rows='<tr><td>1 поле</td><td>сумма кубиков ×70</td></tr>'+(n>=2?'<tr><td>2 поля</td><td>сумма кубиков ×180</td></tr>':'');
         html+='<div class="psub">Рента зависит от суммы чисел на кубиках и количества разработчиков игр, которыми вы владеете.</div>';
       } else {
         for(let k=1;k<=n;k++) rows+='<tr><td>У владельца '+k+' из '+n+' полей группы</td><td>'+fmt(base*Math.pow(2,k-1))+'</td></tr>';
@@ -6618,9 +6665,23 @@ $('crClose').addEventListener('click',()=>$('createModal').classList.remove('sho
 $('createModal').addEventListener('click',e=>{ if(e.target.id==='createModal') $('createModal').classList.remove('show'); });
 $('crCreate').addEventListener('click',async()=>{ $('createModal').classList.remove('show'); haptic('medium'); await onlineCreate({title:($('crTitle').value||'').trim(),mode:crModeVal,count:crCountVal,public:crVisVal!=='private'}); });
 /* --- настройки --- */
-$('gearBtn').addEventListener('click',()=>{ haptic('medium'); try{ document.querySelectorAll('#setTheme button').forEach(b=>b.classList.toggle('sel',b.dataset.th===(localStorage.getItem('mono_theme')||'dark'))); $('setApi').value=localStorage.getItem('mono_api')||''; }catch(e){} $('settingsModal').classList.add('show'); });
+$('gearBtn').addEventListener('click',()=>{ haptic('medium'); try{ document.querySelectorAll('#setTheme button').forEach(b=>b.classList.toggle('sel',b.dataset.th===(localStorage.getItem('mono_theme')||'dark'))); $('setApi').value=localStorage.getItem('mono_api')||''; $('setSfx').checked=_sfxEnabled; }catch(e){} $('settingsModal').classList.add('show'); });
+try{ $('setSfx').addEventListener('change',()=>{ _sfxEnabled=$('setSfx').checked; localStorage.setItem('mono_sfx',_sfxEnabled?'1':'0'); }); }catch(e){}
 $('setClose').addEventListener('click',()=>$('settingsModal').classList.remove('show'));
 $('settingsModal').addEventListener('click',e=>{ if(e.target.id==='settingsModal') $('settingsModal').classList.remove('show'); });
+/* Focus-trap + Escape для модальных окон: клавиатурная доступность. */
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'&&e.key!=='Tab') return;
+  const modals=[...document.querySelectorAll('.modal-ov.show')];
+  if(!modals.length) return;
+  const top=modals[modals.length-1];
+  if(e.key==='Escape'){ top.classList.remove('show'); e.preventDefault(); return; }
+  const f=[...top.querySelectorAll('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(x=>x.offsetParent!==null);
+  if(!f.length) return;
+  const first=f[0], last=f[f.length-1];
+  if(e.shiftKey&&document.activeElement===first){ last.focus(); e.preventDefault(); }
+  else if(!e.shiftKey&&document.activeElement===last){ first.focus(); e.preventDefault(); }
+});
 function fmtDurSec(sec){
   sec=Math.max(0,Math.round(+sec||0));
   const h=Math.floor(sec/3600), m=Math.floor((sec%3600)/60), s=sec%60;
@@ -7664,7 +7725,7 @@ function applyProfNameEdit(){
 }
 $('profNameOkBtn').addEventListener('click',applyProfNameEdit);
 $('profName').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); applyProfNameEdit(); } });
-$('profGearBtn').addEventListener('click',()=>{ haptic('medium'); try{ document.querySelectorAll('#setTheme button').forEach(b=>b.classList.toggle('sel',b.dataset.th===(localStorage.getItem('mono_theme')||'dark'))); $('setApi').value=localStorage.getItem('mono_api')||''; }catch(e){} $('settingsModal').classList.add('show'); });
+$('profGearBtn').addEventListener('click',()=>{ haptic('medium'); try{ document.querySelectorAll('#setTheme button').forEach(b=>b.classList.toggle('sel',b.dataset.th===(localStorage.getItem('mono_theme')||'dark'))); $('setApi').value=localStorage.getItem('mono_api')||''; $('setSfx').checked=_sfxEnabled; }catch(e){} $('settingsModal').classList.add('show'); });
 $('profName').addEventListener('input',e=>{ const v=e.target.value; $('profNameText').textContent=v.trim()||'Игрок'; if(profDraft) profDraft.name=v; });
 $('profCopyId').addEventListener('click',()=>copyProfId());
 $('itemClose').addEventListener('click',()=>$('itemModal').classList.remove('show'));
