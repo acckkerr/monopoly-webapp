@@ -438,6 +438,16 @@ STATS_FILE = os.path.join(BASE_DIR, "matches.json")
 matches = {}
 matches_lock = threading.Lock()
 
+REPLAYS_FILE = os.path.join(BASE_DIR, "replays.json")
+replays = {}
+replays_lock = threading.Lock()
+
+DAILY_QUESTS = [
+    {"id": "play1", "title": "Сыграть 1 партию", "target": 1, "reward": 50},
+    {"id": "buy3", "title": "Купить 3 поля за партию", "target": 3, "reward": 60},
+    {"id": "win1", "title": "Одержать 1 победу", "target": 1, "reward": 100},
+]
+
 STATS_ACH = [
     ("first_win", "Первая победа", "Выиграть первый матч", 1),
     ("winner10", "Победитель", "Одержать 10 побед", 10),
@@ -584,10 +594,127 @@ def load_matches():
     matches = _load_json_file(STATS_FILE)
 
 
+def _quest_state(prof):
+    """Ежедневные задания: прогресс сбрасывается при смене суток (UTC)."""
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    qs = prof.get("daily_quests") if isinstance(prof.get("daily_quests"), dict) else {}
+    if qs.get("date") != today:
+        qs = {"date": today, "progress": {}, "claimed": []}
+        prof["daily_quests"] = qs
+    prog = qs.get("progress") if isinstance(qs.get("progress"), dict) else {}
+    claimed = qs.get("claimed") if isinstance(qs.get("claimed"), list) else []
+    return {"date": today, "quests": [
+        {"id": q["id"], "title": q["title"], "target": q["target"], "reward": q["reward"],
+         "progress": min(q["target"], int(_num(prog.get(q["id"])))),
+         "claimed": q["id"] in claimed}
+        for q in DAILY_QUESTS]}
+
+
+def _advance_daily_quests(prof, won=False, props=0):
+    _quest_state(prof)
+    prog = prof["daily_quests"].setdefault("progress", {})
+    prog["play1"] = min(1, int(_num(prog.get("play1"))) + 1)
+    prog["buy3"] = min(3, int(_num(prog.get("buy3"))) + max(0, int(_num(props))))
+    if won:
+        prog["win1"] = min(1, int(_num(prog.get("win1"))) + 1)
+
+
+def _replay_doc_id(mid):
+    return "replay:" + str(mid)
+
+
+def load_replays():
+    global replays
+    local = _load_json_file(REPLAYS_FILE)
+    if SUPABASE_ENABLED:
+        try:
+            rows = _supabase_request("GET", "/rest/v1/mono_kv?select=id,data&id=like.replay:*")
+            remote = {}
+            for row in rows or []:
+                did = str(row.get("id") or "")
+                if did.startswith("replay:") and isinstance(row.get("data"), dict):
+                    remote[did[7:]] = row["data"]
+            with replays_lock:
+                replays.clear(); replays.update(local); replays.update(remote)
+            return
+        except Exception as e:
+            print("[storage] Supabase load replays failed, fallback to file:", e, flush=True)
+    with replays_lock:
+        replays.clear(); replays.update(local)
+
+
+def save_replay_doc(mid, doc):
+    with replays_lock:
+        replays[str(mid)] = doc
+        if len(replays) > 200:
+            for k in sorted(replays, key=lambda x: _num(replays[x].get("ended") or 0))[: len(replays) - 200]:
+                replays.pop(k, None)
+        to_save = dict(replays)
+    _save_json_file(REPLAYS_FILE, to_save)
+    if SUPABASE_ENABLED:
+        try:
+            _save_remote_doc(_replay_doc_id(mid), doc)
+        except Exception as e:
+            print("[storage] replay save failed:", e, flush=True)
+
+
+def save_replay_for_room(room, state):
+    """Сохраняет компактный реплей завершённого онлайн-матча (кадры состояний + лог)."""
+    frames = list(getattr(room, "replay", []) or [])
+    if not frames:
+        return None
+    started_raw = _num(state.get("startedAt")) or _num(room.created)
+    started = int(started_raw / 1000) if started_raw > 10 ** 12 else int(started_raw)
+    mid = "%s:%s" % (room.code, started)
+    with replays_lock:
+        if mid in replays:
+            return mid
+    parts = [{"pkey": sanitize_profile_key(s.get("pkey")), "seat": _num(s.get("seat")),
+              "name": str(s.get("name") or "")[:24]} for s in room.seats]
+    parts = [p for p in parts if p["pkey"]]
+    if len(frames) > 300:
+        step = len(frames) / 300.0
+        frames = [frames[int(i * step)] for i in range(300)]
+    clean = []
+    for f in frames:
+        st = dict(f.get("s") or {})
+        st.pop("seats", None)  # pkey не публикуем в реплее
+        clean.append({"v": f.get("v"), "t": f.get("t"), "s": st})
+    doc = {"id": mid, "code": room.code, "mode": str(room.mode or "online"),
+           "started": started, "ended": int(time.time()), "players": parts,
+           "frames": clean, "log": list((state.get("log") or []))[-400:]}
+    save_replay_doc(mid, doc)
+    with profiles_lock:
+        for p in parts:
+            prof = profiles.get(p["pkey"])
+            if not isinstance(prof, dict):
+                continue
+            rl = [x for x in (prof.get("replays") or []) if x != mid]
+            rl.append(mid)
+            prof["replays"] = rl[-10:]
+        save_profiles()
+    return mid
+
+
+def cleanup_old_replays(now):
+    with replays_lock:
+        old = [k for k, d in list(replays.items())
+               if now - _num(d.get("ended") or 0) > 7 * 86400]
+    for k in old:
+        with replays_lock:
+            replays.pop(k, None)
+        _save_json_file(REPLAYS_FILE, replays)
+        if SUPABASE_ENABLED:
+            try:
+                _supabase_request("DELETE", "/rest/v1/mono_kv?id=eq." + quote(_replay_doc_id(k), safe=""))
+            except Exception:
+                pass
+
+
 def save_matches():
     if SUPABASE_ENABLED:
         try:
-            _save_remote_doc("matches", matches)
+            _save_remote_doc("matches", matches, merge=True)
             return
         except Exception as e:
             print("[storage] Supabase save matches failed, fallback to file:", e, flush=True)
@@ -781,6 +908,7 @@ def record_room_match(room, state):
                 prof["name"] = e["name"]
             apply_match_to_profile(prof, match, e)
             _legacy_from_match(prof, match, e)
+            _advance_daily_quests(prof, bool(e["won"]), int(_num(e.get("props"))))
             prof["coins"] = _num(prof.get("coins")) + 25 + (75 if e["won"] else 0)
         save_profiles()
     with matches_lock:
@@ -841,6 +969,7 @@ def record_client_match(key, data):
             if prof is not None:
                 apply_match_to_profile(prof, match, entry)
                 _legacy_from_match(prof, match, entry)
+                _advance_daily_quests(prof, bool(entry["won"]), int(_num(entry.get("props"))))
                 # награда за локальную партию ограничена дневным лимитом (матч не проверен сервером)
                 _day = time.strftime("%Y-%m-%d")
                 if prof.get("local_reward_day") != _day:
@@ -1002,6 +1131,7 @@ class Room:
         self.cond = threading.Condition()
         self.created = time.time()
         self.recorded_match = None
+        self.replay = []
         self.engine = None
         self.events_by_version = {}
         self.engine_sig = None
@@ -1046,11 +1176,16 @@ class Room:
         pend = g.pending or g._parked_pending
         self.pending_seat = pend["seat"] if pend else None
         self.engine_sig = self.engine_signature()
+        self.replay.append({"v": self.version, "t": int(time.time()), "s": self.state})
         if g.over:
             try:
                 record_room_match(self, self.state)
             except Exception as _e:
                 print("[stats] record failed:", _e, flush=True)
+            try:
+                save_replay_for_room(self, self.state)
+            except Exception as _e:
+                print("[replay] save failed:", _e, flush=True)
             self.phase = "closed"
             _enqueue_delete(self.code)
         _save_room(self, immediate=g.over)
@@ -1177,6 +1312,15 @@ def _save_room_payload(code, payload):
     _save_json_file(ROOMS_FILE, rooms_persist)
     if SUPABASE_ENABLED:
         try:
+            row = _remote_doc_row(_room_doc_id(code))
+            # Не откатываем комнату на более старую версию, если другой инстанс уже записал новую
+            if row and isinstance(row[1], dict) and _num(row[1].get("version") or 0) > _num(payload.get("version") or 0):
+                newer = row[1]
+                with _room_cache_lock:
+                    rooms_cache[str(code)] = newer
+                rooms_persist[str(code)] = newer
+                _save_json_file(ROOMS_FILE, rooms_persist)
+                return True
             _save_remote_doc(_room_doc_id(code), payload)
             return True
         except Exception as e:
@@ -1379,11 +1523,51 @@ def judge_asset(room, seat, act, idx):
     return None
 
 
+_last_periodic_cleanup = 0
+
+
+def periodic_cleanup(now):
+    """Фоновая очистка сессий, комнат и rate-limit'ов (раз в 60 с)."""
+    global _last_periodic_cleanup
+    if now - _last_periodic_cleanup < 60:
+        return
+    _last_periodic_cleanup = now
+    try:
+        _cleanup_sessions(now)
+    except Exception:
+        pass
+    try:
+        _cleanup_rooms()
+        cleanup_old_replays(now)
+    except Exception:
+        pass
+    try:
+        with _rate_lock:
+            for store in (_rate_hits, _pid_hits):
+                for k in [k for k, q in store.items()
+                          if not q or (isinstance(q, collections.deque) and now - q[-1] > 600)]:
+                    store.pop(k, None)
+    except Exception:
+        pass
+    try:
+        stale = [c for c, p in list(rooms_persist.items())
+                 if now - _num(p.get("saved") or p.get("created") or 0) > 6 * 3600]
+        if stale:
+            for c in stale:
+                rooms_persist.pop(c, None)
+                with _room_cache_lock:
+                    rooms_cache.pop(c, None)
+            _save_json_file(ROOMS_FILE, rooms_persist)
+    except Exception:
+        pass
+
+
 def room_ticker():
     """Серверные таймеры хода: авто-бросок при истечении времени вместо банкротства."""
     while True:
         try:
             now = time.time()
+            periodic_cleanup(now)
             with rooms_lock:
                 active = list(rooms.values())
             for room in active:
@@ -1439,16 +1623,66 @@ def _supabase_request(method, path, body=None, extra_headers=None):
         raise RuntimeError(f"HTTP {e.code} {body}") from e
 
 
-def _load_remote_doc(doc_id):
+def _remote_doc_row(doc_id):
+    """Возвращает (rev, payload, wrapped); старые документы без обёртки считаются rev=0."""
     rows = _supabase_request("GET", "/rest/v1/mono_kv?select=data&id=eq." + quote(doc_id, safe=""))
-    if isinstance(rows, list) and rows and isinstance(rows[0].get("data"), dict):
-        return rows[0]["data"]
-    return {}
+    if not isinstance(rows, list) or not rows or not isinstance(rows[0].get("data"), dict):
+        return None
+    raw = rows[0]["data"]
+    if "_rev" in raw and "payload" in raw and isinstance(raw.get("payload"), dict):
+        try:
+            rev = int(raw.get("_rev") or 0)
+        except Exception:
+            rev = 0
+        return rev, raw["payload"], True
+    return 0, raw, False
 
 
-def _save_remote_doc(doc_id, data):
-    _supabase_request("POST", "/rest/v1/mono_kv?on_conflict=id", [{"id": doc_id, "data": data}],
-                      {"Prefer": "resolution=merge-duplicates,return=minimal"})
+def _load_remote_doc(doc_id):
+    row = _remote_doc_row(doc_id)
+    return row[1] if row else {}
+
+
+def _save_remote_doc(doc_id, data, merge=False):
+    """CAS-запись в mono_kv через условие data->>_rev=eq.<rev>.
+
+    При конфликте (другой инстанс успел записать документ) перечитываем и
+    объединяем по ключам, чтобы не потерять профили/avatars/матчи.
+    """
+    for attempt in range(4):
+        row = _remote_doc_row(doc_id)
+        rev = row[0] if row else 0
+        remote = row[1] if row else {}
+        is_wrapped = row[2] if row else False
+        merged = ({**remote, **data}
+                  if merge and isinstance(remote, dict) and isinstance(data, dict) else data)
+        wrapped = {"_rev": rev + 1, "payload": merged}
+        cond = "data->>_rev=is.null" if (row and not is_wrapped) else "data->>_rev=eq." + str(rev)
+        try:
+            if row is not None:
+                res = _supabase_request(
+                    "PATCH",
+                    "/rest/v1/mono_kv?id=eq." + quote(doc_id, safe="") + "&" + cond,
+                    {"data": wrapped}, {"Prefer": "return=representation"})
+            else:
+                res = _supabase_request(
+                    "POST", "/rest/v1/mono_kv?on_conflict=id", [{"id": doc_id, "data": wrapped}],
+                    {"Prefer": "resolution=nothing,return=representation"})
+            if isinstance(res, list) and res:
+                if merge and isinstance(data, dict):
+                    data.clear(); data.update(merged)
+                return True
+        except Exception as e:
+            if attempt == 0:
+                print("[storage] CAS unavailable, fallback to upsert:", e, flush=True)
+                _supabase_request("POST", "/rest/v1/mono_kv?on_conflict=id",
+                                  [{"id": doc_id, "data": wrapped}],
+                                  {"Prefer": "resolution=merge-duplicates,return=minimal"})
+                if merge and isinstance(data, dict):
+                    data.clear(); data.update(merged)
+                return True
+            raise
+    return False
 
 
 def _load_json_file(path):
@@ -1494,7 +1728,7 @@ def load_avatars():
 def save_avatars():
     if SUPABASE_ENABLED:
         try:
-            _save_remote_doc("avatars", avatars)
+            _save_remote_doc("avatars", avatars, merge=True)
             return
         except Exception as e:
             print(f"[storage] Supabase save avatars failed, fallback to file: {e}", flush=True)
@@ -1525,7 +1759,7 @@ def load_profiles():
 def save_profiles():
     if SUPABASE_ENABLED:
         try:
-            _save_remote_doc("profiles", profiles)
+            _save_remote_doc("profiles", profiles, merge=True)
             return
         except Exception as e:
             print(f"[storage] Supabase save profiles failed, fallback to file: {e}", flush=True)
@@ -2149,18 +2383,27 @@ def make_code():
 
 
 def _cleanup_rooms(max_age=6 * 3600, max_rooms=120):
-    """Убирает заброшенные комнаты, чтобы память сервера не росла бесконечно."""
+    """Убирает заброшенные комнаты, чтобы память сервера и Supabase не росли бесконечно."""
     now = time.time()
+    removed = []
     with rooms_lock:
         for code, room in list(rooms.items()):
             try:
-                if now - room.created > max_age:
-                    rooms.pop(code, None)
+                stale = now - room.created > max_age
             except Exception:
+                stale = True
+            if stale:
                 rooms.pop(code, None)
+                removed.append(code)
         if len(rooms) > max_rooms:
             for code, room in sorted(rooms.items(), key=lambda kv: kv[1].created)[: len(rooms) - max_rooms]:
                 rooms.pop(code, None)
+                removed.append(code)
+    for code in removed:
+        try:
+            _enqueue_delete(code)
+        except Exception:
+            pass
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -2757,10 +3000,57 @@ class Handler(BaseHTTPRequestHandler):
             stored = binding_to_desc(avatars.get(tg_id), tg_id) or {"kind": "emoji", "emoji": ALLOWED_EMOJIS[0]}
             return self.send_json({"ok": True, "avatar": stored})
 
+        if path == "/api/replay":
+            key = sanitize_profile_key(data.get("key"))
+            if not key or not check_session_token(data.get("session"), key):
+                return self.send_json({"error": "session_required"}, 401)
+            mid = str(data.get("id") or "")[:100]
+            with replays_lock:
+                doc = replays.get(mid)
+            if not isinstance(doc, dict) and SUPABASE_ENABLED:
+                try:
+                    doc = _load_remote_doc(_replay_doc_id(mid))
+                except Exception:
+                    doc = None
+            if not isinstance(doc, dict):
+                return self.send_json({"error": "not_found"}, 404)
+            pkeys = [str(p.get("pkey") or "") for p in (doc.get("players") or []) if isinstance(p, dict)]
+            if key not in pkeys:
+                return self.send_json({"error": "forbidden"}, 403)
+            safe = dict(doc)
+            safe["players"] = [{"seat": p.get("seat"), "name": p.get("name")}
+                               for p in (doc.get("players") or []) if isinstance(p, dict)]
+            safe["frames"] = []
+            for f in (doc.get("frames") or []):
+                if not isinstance(f, dict):
+                    continue
+                st = dict(f.get("s") or {})
+                st.pop("seats", None)  # pkey не уходит клиенту даже из старых кадров
+                safe["frames"].append({**f, "s": st})
+            return self.send_json({"ok": True, "replay": safe})
+
         if path == "/api/profile":
             key = sanitize_profile_key(data.get("key"))
             if not key:
                 return self.send_json({"error": "bad_key"}, 400)
+            # Ежедневные задания и список реплеев добавляем во все успешные ответы профиля
+            _orig_send_json = self.send_json
+            def _profile_send(obj, status=200):
+                if isinstance(obj, dict) and not obj.get("error"):
+                    try:
+                        with profiles_lock:
+                            _p = profiles.get(key)
+                            if isinstance(_p, dict):
+                                _q = _quest_state(_p)
+                                _r = list(_p.get("replays") or [])[-10:]
+                        if isinstance(_p, dict):
+                            obj = dict(obj)
+                            obj["dailyQuests"] = _q
+                            obj["replays"] = _r
+                    except Exception:
+                        pass
+                return _orig_send_json(obj, status)
+            self.send_json = _profile_send
             action = str(data.get("action") or "get")
             # эти отчёты клиента больше не меняют профиль: всё считается серверной записью матча
             _client_report = action in ("result", "finish", "event", "earn")
@@ -2820,6 +3110,20 @@ class Handler(BaseHTTPRequestHandler):
                         prof[_f] = [x for x in _v if isinstance(x, dict) and _now_inv - int(x.get("ts") or 0) <= 600]
                 if action == "invites_poll":
                     return self.send_json({"ok": True, "invites_in": prof.get("invites_in") or [], "invites_out": prof.get("invites_out") or [], "notices": prof.get("notices") or []})
+                if action == "quest_claim":
+                    qid = str(data.get("questId") or "")
+                    qdef = next((q for q in DAILY_QUESTS if q["id"] == qid), None)
+                    if not qdef:
+                        return self.send_json({"error": "bad_quest"}, 400)
+                    qs = _quest_state(prof)
+                    qrow = next(q for q in qs["quests"] if q["id"] == qid)
+                    if qrow["claimed"] or qrow["progress"] < qdef["target"]:
+                        return self.send_json({"error": "quest_not_ready"}, 400)
+                    prof["daily_quests"]["claimed"].append(qid)
+                    prof["coins"] = _num(prof.get("coins")) + int(qdef["reward"])
+                    save_profiles()
+                    return self.send_json({"ok": True, "reward": int(qdef["reward"]),
+                                           "coins": int(prof["coins"]), "dailyQuests": _quest_state(prof)})
                 if action == "sync_redeem":
                     if int(prof.get("sync_lock_until") or 0) > int(time.time()):
                         return self.send_json({"error": "locked"}, 400)
@@ -3431,6 +3735,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 load_matches()
+load_replays()
 try:
     backfill_all_stats()
 except Exception as _e:

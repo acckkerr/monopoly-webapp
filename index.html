@@ -507,7 +507,7 @@
   @keyframes caseConfetti{0%{opacity:1;transform:translate(-50%,-50%) rotate(0) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(.7)}}
   @media (max-width:560px){.case-grid{grid-template-columns:1fr}}
   .prof-banner-name{font-size:12.5px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:4px}
-  .prof-tabs{position:relative;display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:16px 0 16px}
+  .prof-tabs{position:relative;display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin:16px 0 16px}
   .prof-tab{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;padding:12px 6px;border-radius:18px;border:1px solid rgba(255,255,255,.11);background:linear-gradient(160deg,rgba(23,40,51,.88),rgba(10,19,26,.94));color:#a78bfa;font-size:15.5px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 8px 22px rgba(0,0,0,.35)}
   .prof-tab svg{width:21px;height:21px;flex:0 0 auto}
   .prof-tab:hover{border-color:rgba(94,234,212,.5)}
@@ -638,7 +638,7 @@
     .prof-ava-banner{grid-template-columns:1fr;gap:18px}
     .prof-stat-grid{grid-template-columns:repeat(2,1fr)}
     .prof-banner-grid{grid-template-columns:repeat(2,1fr)}
-    .prof-tabs{grid-template-columns:repeat(3,1fr)}
+    .prof-tabs{grid-template-columns:repeat(4,1fr)}
     .prof-tab{font-size:13.5px;min-height:50px;border-radius:16px}
   }
   @media (max-width:460px){
@@ -2862,6 +2862,32 @@
     .case-result-name{ font-size:21px; }
     .case-result-actions{ grid-template-columns:1fr; }
   }
+  /* --- ежедневные задания и реплеи --- */
+  #questList{display:flex;flex-direction:column;gap:12px}
+  .quest-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+  .quest-main{flex:1;min-width:0}
+  .quest-title{font-weight:800;color:#e9f5f1;font-size:14.5px}
+  .quest-bar{height:8px;border-radius:6px;background:rgba(255,255,255,.09);margin-top:9px;overflow:hidden}
+  .quest-bar i{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,#2dd4bf,#59e1bd)}
+  .quest-meta{font-size:12px;color:#8ea79c;margin-top:6px}
+  .quest-btn{flex:0 0 auto;padding:10px 14px;border-radius:12px;border:1px solid rgba(45,212,191,.55);background:rgba(45,212,191,.16);color:#a7f3d0;font-weight:800;font-size:13px;cursor:pointer;font-family:inherit}
+  .quest-btn:disabled{opacity:.5;cursor:default;border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#8ea79c}
+  .quest-btn.ready{background:linear-gradient(180deg,#2dd4bf,#14b8a6);color:#07231e;border-color:#5eead4}
+  #replayList{display:flex;flex-direction:column;gap:10px}
+  .replay-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
+  .replay-info{flex:1;min-width:0;font-size:13.5px;color:#e9f5f1}
+  .replay-info small{display:block;color:#8ea79c;font-size:11.5px;margin-top:4px}
+  .replay-layout{display:grid;grid-template-columns:minmax(260px,1fr) minmax(220px,1fr);gap:14px;align-items:start}
+  .replay-mini{display:grid;grid-template-columns:repeat(11,1fr);gap:2px;aspect-ratio:1;background:rgba(0,0,0,.25);padding:6px;border-radius:12px}
+  .replay-cell{position:relative;border-radius:3px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.08);font-size:8px;color:#e7f4f0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .replay-cell b{position:absolute;bottom:0;right:1px;font-size:8px;color:#fff;text-shadow:0 1px 2px #000}
+  .replay-tok{position:absolute;top:1px;left:1px;width:7px;height:7px;border-radius:50%;border:1px solid #000;box-shadow:0 0 3px #000}
+  .replay-players{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+  .replay-p{display:flex;justify-content:space-between;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.05);font-size:12.5px}
+  .replay-log{max-height:300px;overflow:auto;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.25);font-size:12px;line-height:1.55;color:#cfe6df}
+  .replay-log div+div{border-top:1px solid rgba(255,255,255,.06);margin-top:4px;padding-top:4px}
+  .replay-controls{display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+  @media (max-width:640px){ .replay-layout{grid-template-columns:1fr} .replay-log{max-height:180px} }
 
 </style>
 </head>
@@ -3057,6 +3083,8 @@
       <button type="button" class="prof-tab" data-ptab="cases"><span class="uico-slot" data-ico="gift"></span>Кейсы</button>
       <button type="button" class="prof-tab" data-ptab="stats"><span class="uico-slot" data-ico="bars"></span>Статистика</button>
       <button type="button" class="prof-tab" data-ptab="friends"><span class="uico-slot" data-ico="users"></span>Друзья</button>
+      <button type="button" class="prof-tab" data-ptab="quests"><span class="uico-slot" data-ico="gift"></span>Задания</button>
+      <button type="button" class="prof-tab" data-ptab="replays"><span class="uico-slot" data-ico="bars"></span>Реплеи</button>
     </nav>
 
     <button class="find-btn prof-save" id="profSave" type="button"><span class="uico-slot" data-ico="save"></span><span id="profSaveText">Сохранить изменения</span></button>
@@ -3216,7 +3244,44 @@
       </div>
     </section>
 
+    <section class="prof-pane" id="profPaneQuests" style="display:none">
+      <div class="prof-section">
+        <div class="prof-sec-head"><h3>Ежедневные задания</h3></div>
+        <div class="prof-ava-note" id="questDateText" style="margin-bottom:14px">Задания обновляются каждый день. Выполняйте их в партиях и забирайте монеты.</div>
+        <div id="questList"></div>
+      </div>
+    </section>
+
+    <section class="prof-pane" id="profPaneReplays" style="display:none">
+      <div class="prof-section">
+        <div class="prof-sec-head"><h3>Реплеи партий</h3></div>
+        <div class="prof-ava-note" style="margin-bottom:14px">Последние 10 завершённых онлайн-партий. Хранятся 7 дней.</div>
+        <div id="replayList"></div>
+      </div>
+    </section>
+
     <button class="prof-close" id="profClose" type="button">Закрыть</button>
+
+<div class="modal-ov" id="replayModal" style="z-index:165">
+  <div class="modal-box glass" style="max-width:960px;width:96vw;max-height:92vh;overflow:auto;padding:16px">
+    <h2 id="replayTitle" style="margin:0 0 12px">Реплей партии</h2>
+    <div class="replay-layout">
+      <div class="replay-mini" id="replayMini"></div>
+      <div class="replay-side">
+        <div id="replayPlayers" class="replay-players"></div>
+        <div id="replayLog" class="replay-log"></div>
+      </div>
+    </div>
+    <div class="replay-controls">
+      <button type="button" class="tbtn" id="replayPrev">◀</button>
+      <button type="button" class="tbtn" id="replayPlay">▶</button>
+      <button type="button" class="tbtn" id="replayNext">▶|</button>
+      <input type="range" id="replayRange" min="0" max="0" value="0" style="flex:1;accent-color:#2dd4bf">
+      <span id="replayStep" class="prof-ava-note" style="white-space:nowrap">0 / 0</span>
+      <button type="button" class="ghost-link" id="replayClose">Закрыть</button>
+    </div>
+  </div>
+</div>
   </div>
 </div>
 
@@ -3581,7 +3646,11 @@ function applyProfileResp(r){
     deal_games:Array.isArray(r.deal_games)?r.deal_games:[],buy_games:Array.isArray(r.buy_games)?r.buy_games:[],
     friends:Array.isArray(r.friends)?r.friends:[],friend_in:Array.isArray(r.friend_in)?r.friend_in:[],friend_out:Array.isArray(r.friend_out)?r.friend_out:[],
     friend_profiles:(r.friend_profiles&&typeof r.friend_profiles==='object')?r.friend_profiles:{},
-    invites_in:Array.isArray(r.invites_in)?r.invites_in:[],invites_out:Array.isArray(r.invites_out)?r.invites_out:[],notices:Array.isArray(r.notices)?r.notices:[]};
+    invites_in:Array.isArray(r.invites_in)?r.invites_in:[],invites_out:Array.isArray(r.invites_out)?r.invites_out:[],notices:Array.isArray(r.notices)?r.notices:[],
+    dailyQuests:(r.dailyQuests&&typeof r.dailyQuests==='object')?r.dailyQuests:{date:'',quests:[]},
+    replays:Array.isArray(r.replays)?r.replays:[]};
+  try{ const _qp=$('profPaneQuests'); if(_qp&&_qp.style.display!=='none') renderDailyQuests(); }catch(e){}
+  try{ const _rp=$('profPaneReplays'); if(_rp&&_rp.style.display!=='none') renderReplays(); }catch(e){}
   try{ const _cp=$('profPaneCases'); if(_cp&&_cp.style.display!=='none') renderCases(); }catch(e){}
   /* Все кубики, кроме Классического, теперь выдаются только из кейсов:
      если в профиле остался старый свободный выбор, мягко возвращаем Классический. */
@@ -7671,12 +7740,109 @@ function switchProfTab(name){
   $('profPaneCases').style.display=name==='cases'?'block':'none';
   $('profPaneFriends').style.display=name==='friends'?'block':'none';
   $('profPaneAchievements').style.display=name==='achievements'?'block':'none';
+  $('profPaneQuests').style.display=name==='quests'?'block':'none';
+  $('profPaneReplays').style.display=name==='replays'?'block':'none';
   if(name==='inventory') renderProfInventory(currentProfCat);
   if(name==='stats'){ updProfStats(); loadStats(); }
   if(name==='cases') renderCases();
   if(name==='achievements'){ try{ if(window.AchUI) AchUI.renderPage(); }catch(e){} }
   if(name==='friends'){ renderFriends(); fetchMyProfile().then(()=>renderFriends()).catch(()=>{}); }
+  if(name==='quests'){ renderDailyQuests(); fetchMyProfile().then(()=>renderDailyQuests()).catch(()=>{}); }
+  if(name==='replays'){ renderReplays(); fetchMyProfile().then(()=>renderReplays()).catch(()=>{}); }
 }
+
+/* ================= Ежедневные задания и реплеи ================= */
+function escHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function renderDailyQuests(){
+  const box=$('questList'), dq=(myProfile&&myProfile.dailyQuests)||{date:'',quests:[]};
+  const dt=$('questDateText'); if(dt) dt.textContent='Задания на '+dq.date+' (обновляются каждый день). Выполняйте их в партиях и забирайте монеты.';
+  if(!box) return;
+  const qs=dq.quests||[];
+  if(!qs.length){ box.innerHTML='<div class="prof-empty">Задания загружаются…</div>'; return; }
+  box.innerHTML=qs.map(q=>{
+    const ready=q.progress>=q.target&&!q.claimed;
+    return '<div class="quest-card"><div class="quest-main"><div class="quest-title">'+escHtml(q.title)+'</div>'+
+      '<div class="quest-bar"><i style="width:'+Math.min(100,Math.round(100*q.progress/Math.max(1,q.target)))+'%"></i></div>'+
+      '<div class="quest-meta">'+q.progress+' / '+q.target+' · награда '+q.reward+' 🪙</div></div>'+
+      '<button type="button" class="quest-btn'+(ready?' ready':'')+'" data-qid="'+escHtml(q.id)+'" '+(ready?'':'disabled')+'>'+
+      (q.claimed?'Получено':ready?'Забрать':'В процессе')+'</button></div>';
+  }).join('');
+  box.querySelectorAll('.quest-btn.ready').forEach(b=>b.addEventListener('click',async()=>{
+    b.disabled=true;
+    try{
+      const s=await ensureSession();
+      const r=await apiPost('/api/profile',{key:profileKey(),session:(s&&s.t)||'',action:'quest_claim',questId:b.dataset.qid});
+      if(r&&r.ok){ playSfx('buy'); haptic('medium'); await fetchMyProfile(); renderDailyQuests(); }
+    }catch(e){ b.disabled=false; }
+  }));
+}
+function renderReplays(){
+  const box=$('replayList'); if(!box) return;
+  const ids=(myProfile&&myProfile.replays)||[];
+  if(!ids.length){ box.innerHTML='<div class="prof-empty">Пока нет реплеев. Завершите онлайн-партию — и она появится здесь.</div>'; return; }
+  box.innerHTML=ids.slice().reverse().map(id=>{
+    const parts=String(id).split(':');
+    const label=parts[0]+' · '+new Date((Number(parts[1])||0)*1000).toLocaleString('ru-RU');
+    return '<div class="replay-row"><div class="replay-info">'+escHtml(label)+'<small>'+escHtml(id)+'</small></div>'+
+      '<button type="button" class="quest-btn" data-rid="'+escHtml(id)+'">Смотреть</button></div>';
+  }).join('');
+  box.querySelectorAll('.replay-row button').forEach(b=>b.addEventListener('click',()=>openReplay(b.dataset.rid)));
+}
+
+let RP={doc:null,idx:0,timer:null};
+function renderReplayFrame(){
+  if(!RP.doc) return;
+  const frames=RP.doc.frames||[], f=frames[RP.idx]||{}, st=f.s||{};
+  const players=st.players||[], board=st.board||[];
+  const mini=$('replayMini');
+  const groups={pink:'#c93668',orange:'#fb8c00',games:'#8d6e63',lightblue:'#29b6f6',red:'#e53935',blue:'#1e88e5',green:'#43a047',yellow:'#fdd835',purple:'#8e24aa',premium:'#546e7a'};
+  let html='';
+  for(let i=0;i<40;i++){
+    const t=board[i]||null;
+    const grp=t&&t.group;
+    const bg=grp?(groups[grp]||'#334'):(i===0?'#1b7a5a':'#26333a');
+    let toks='';
+    players.forEach((p,j)=>{
+      if(p.pos===i&&p.alive!==false) toks+='<span class="replay-tok" style="background:'+escHtml(p.color||'#fff')+';left:'+(2+(j%3)*8)+'px"></span>';
+    });
+    const bld=t&&t.buildings?('🏨'):'';
+    html+='<div class="replay-cell" style="background:'+bg+'" title="'+escHtml(t&&t.name||'')+'">'+escHtml((t&&t.name||'').slice(0,8))+(t&&t.mortgaged?'🔒':bld)+'<b>'+toks+'</b></div>';
+  }
+  if(mini) mini.innerHTML=html;
+  const pl=$('replayPlayers');
+  if(pl) pl.innerHTML=players.map(p=>'<div class="replay-p"><span style="color:'+escHtml(p.color||'#fff')+'">'+escHtml(p.name)+'</span><b>'+fmt(p.balance)+' · '+escHtml(p.pos)+'</b></div>').join('');
+  const lg=$('replayLog');
+  const all=st.log||[];
+  if(lg) lg.innerHTML=all.slice(-30).map(x=>'<div>'+escHtml(String(x).replace(/<[^>]*>/g,''))+'</div>').join('');
+  const r=$('replayRange'); if(r) r.value=RP.idx;
+  const sp=$('replayStep'); if(sp) sp.textContent=(RP.idx+1)+' / '+frames.length;
+}
+function stopReplay(){ if(RP.timer){ clearInterval(RP.timer); RP.timer=null; } const b=$('replayPlay'); if(b) b.textContent='▶'; }
+async function openReplay(id){
+  try{
+    const s=await ensureSession();
+    const r=await apiPost('/api/replay',{id:id,key:profileKey(),session:(s&&s.t)||''});
+    if(!r||!r.ok) return;
+    RP.doc=r.replay; RP.idx=0; stopReplay();
+    const title=$('replayTitle'); if(title) title.textContent='Реплей · '+r.replay.code+' · '+((r.replay.players||[]).map(p=>p.name).join(' vs '));
+    const rg=$('replayRange'); if(rg){ rg.max=Math.max(0,(r.replay.frames||[]).length-1); rg.value=0; }
+    $('replayModal').classList.add('show');
+    renderReplayFrame();
+  }catch(e){ try{ console.warn('[replay]',e); }catch(_){} }
+}
+$('replayClose').addEventListener('click',()=>{ stopReplay(); $('replayModal').classList.remove('show'); });
+$('replayModal').addEventListener('click',e=>{ if(e.target.id==='replayModal'){ stopReplay(); $('replayModal').classList.remove('show'); } });
+$('replayPrev').addEventListener('click',()=>{ stopReplay(); RP.idx=Math.max(0,RP.idx-1); renderReplayFrame(); });
+$('replayNext').addEventListener('click',()=>{ stopReplay(); RP.idx=Math.min(((RP.doc&&RP.doc.frames)||[]).length-1,RP.idx+1); renderReplayFrame(); });
+$('replayRange').addEventListener('input',e=>{ stopReplay(); RP.idx=Number(e.target.value)||0; renderReplayFrame(); });
+$('replayPlay').addEventListener('click',()=>{
+  if(RP.timer){ stopReplay(); return; }
+  const max=((RP.doc&&RP.doc.frames)||[]).length-1;
+  if(RP.idx>=max) RP.idx=0;
+  $('replayPlay').textContent='⏸';
+  RP.timer=setInterval(()=>{ if(RP.idx>=max){ stopReplay(); return; } RP.idx++; renderReplayFrame(); },650);
+});
+
 async function copyProfId(){
   const txt=($('profIdText').textContent||'').trim();
   let ok=false;
