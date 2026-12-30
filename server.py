@@ -438,10 +438,16 @@ STATS_FILE = os.path.join(BASE_DIR, "matches.json")
 matches = {}
 matches_lock = threading.Lock()
 
+# Ежедневные задания засчитываются ТОЛЬКО в серверных онлайн-партиях.
 DAILY_QUESTS = [
-    {"id": "play1", "title": "Сыграть 1 партию", "target": 1, "reward": 50},
-    {"id": "buy3", "title": "Купить 3 поля за партию", "target": 3, "reward": 60},
-    {"id": "win1", "title": "Одержать 1 победу", "target": 1, "reward": 100},
+    {"id": "online3",    "title": "Сыграть 3 онлайн-партии",            "target": 3,      "reward": 80},
+    {"id": "win2",       "title": "Победить в 2 онлайн-партиях",        "target": 2,      "reward": 150},
+    {"id": "props12",    "title": "Собрать 12 полей в онлайн-партиях",  "target": 12,     "reward": 120},
+    {"id": "build8",     "title": "Построить 8 филиалов или отелей",    "target": 8,      "reward": 160},
+    {"id": "rent100k",   "title": "Получить 100 000k аренды",           "target": 100000, "reward": 180},
+    {"id": "trades3",    "title": "Заключить 3 сделки с игроками",      "target": 3,      "reward": 120},
+    {"id": "survive3",   "title": "Завершить 3 партии без банкротства", "target": 3,      "reward": 140},
+    {"id": "online30m",  "title": "Провести 30 минут в онлайн-партиях", "target": 1800,   "reward": 250, "unit": "min"},
 ]
 
 STATS_ACH = [
@@ -601,18 +607,30 @@ def _quest_state(prof):
     claimed = qs.get("claimed") if isinstance(qs.get("claimed"), list) else []
     return {"date": today, "quests": [
         {"id": q["id"], "title": q["title"], "target": q["target"], "reward": q["reward"],
+         "unit": q.get("unit", ""),
          "progress": min(q["target"], int(_num(prog.get(q["id"])))),
          "claimed": q["id"] in claimed}
         for q in DAILY_QUESTS]}
 
 
-def _advance_daily_quests(prof, won=False, props=0):
+def _advance_daily_quests(prof, won=False, props=0, houses=0, hotels=0,
+                          rent_in=0, ptrades=0, alive=True, duration=0):
+    """Прогресс по итогам ОДНОЙ онлайн-партии (вызывается только из record_room_match)."""
     _quest_state(prof)
     prog = prof["daily_quests"].setdefault("progress", {})
-    prog["play1"] = min(1, int(_num(prog.get("play1"))) + 1)
-    prog["buy3"] = min(3, int(_num(prog.get("buy3"))) + max(0, int(_num(props))))
+    add = lambda qid, val: prog.__setitem__(
+        qid, min(next(q["target"] for q in DAILY_QUESTS if q["id"] == qid),
+                 int(_num(prog.get(qid))) + max(0, int(_num(val)))))
+    add("online3", 1)
+    add("props12", props)
+    add("build8", int(_num(houses)) + int(_num(hotels)))
+    add("rent100k", rent_in)
+    add("trades3", ptrades)
+    add("online30m", duration)
     if won:
-        prog["win1"] = min(1, int(_num(prog.get("win1"))) + 1)
+        add("win2", 1)
+    if alive:
+        add("survive3", 1)
 
 
 def save_matches():
@@ -782,6 +800,7 @@ def record_room_match(room, state):
         parts.append({
             "pkey": pk, "seat": seat, "name": str(pl.get("name") or s.get("name") or "")[:24],
             "team": team if team_mode else None, "won": bool(won), "draw": False,
+            "alive": bool(pl.get("alive", True)),
             "balance": _num(pl.get("balance")), "turns": _num(pl.get("turns")),
             "earned": _num(pl.get("earned")), "acc": pl.get("acc") if isinstance(pl.get("acc"), dict) else {},
             "props": props, "houses": houses, "hotels": hotels, "mate": "",
@@ -812,7 +831,14 @@ def record_room_match(room, state):
                 prof["name"] = e["name"]
             apply_match_to_profile(prof, match, e)
             _legacy_from_match(prof, match, e)
-            _advance_daily_quests(prof, bool(e["won"]), int(_num(e.get("props"))))
+            _acc = e.get("acc") or {}
+            _advance_daily_quests(prof, won=bool(e["won"]), props=int(_num(e.get("props"))),
+                                  houses=int(_num(_acc.get("houses"))),
+                                  hotels=int(_num(_acc.get("hotels"))),
+                                  rent_in=int(_num(_acc.get("rentIn"))),
+                                  ptrades=int(_num(_acc.get("ptrades"))),
+                                  alive=bool(e.get("alive", True)),
+                                  duration=int(_num(match.get("duration"))))
             prof["coins"] = _num(prof.get("coins")) + 25 + (75 if e["won"] else 0)
         save_profiles()
     with matches_lock:
@@ -873,7 +899,7 @@ def record_client_match(key, data):
             if prof is not None:
                 apply_match_to_profile(prof, match, entry)
                 _legacy_from_match(prof, match, entry)
-                _advance_daily_quests(prof, bool(entry["won"]), int(_num(entry.get("props"))))
+                # Задания начисляются только за онлайн-партии (record_room_match)
                 # награда за локальную партию ограничена дневным лимитом (матч не проверен сервером)
                 _day = time.strftime("%Y-%m-%d")
                 if prof.get("local_reward_day") != _day:

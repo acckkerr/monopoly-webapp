@@ -3230,7 +3230,7 @@
     <section class="prof-pane" id="profPaneQuests" style="display:none">
       <div class="prof-section">
         <div class="prof-sec-head"><h3>Ежедневные задания</h3></div>
-        <div class="prof-ava-note" id="questDateText" style="margin-bottom:14px">Задания обновляются каждый день. Выполняйте их в партиях и забирайте монеты.</div>
+        <div class="prof-ava-note" id="questDateText" style="margin-bottom:14px">Задания обновляются каждый день и выполняются только в онлайн-партиях. Забирайте монеты за выполненные.</div>
         <div id="questList"></div>
       </div>
     </section>
@@ -7708,15 +7708,16 @@ function switchProfTab(name){
 function escHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function renderDailyQuests(){
   const box=$('questList'), dq=(myProfile&&myProfile.dailyQuests)||{date:'',quests:[]};
-  const dt=$('questDateText'); if(dt) dt.textContent='Задания на '+dq.date+' (обновляются каждый день). Выполняйте их в партиях и забирайте монеты.';
+  const dt=$('questDateText'); if(dt) dt.textContent='Задания на '+dq.date+' (обновляются каждый день) — только за онлайн-партии.';
   if(!box) return;
   const qs=dq.quests||[];
   if(!qs.length){ box.innerHTML='<div class="prof-empty">Задания загружаются…</div>'; return; }
   box.innerHTML=qs.map(q=>{
     const ready=q.progress>=q.target&&!q.claimed;
+    const pv=q.unit==='min'?(Math.round(q.progress/60)+' / '+Math.round(q.target/60)+' мин'):(q.progress+' / '+q.target);
     return '<div class="quest-card"><div class="quest-main"><div class="quest-title">'+escHtml(q.title)+'</div>'+
       '<div class="quest-bar"><i style="width:'+Math.min(100,Math.round(100*q.progress/Math.max(1,q.target)))+'%"></i></div>'+
-      '<div class="quest-meta">'+q.progress+' / '+q.target+' · награда '+q.reward+' 🪙</div></div>'+
+      '<div class="quest-meta">'+pv+' · награда '+q.reward+' 🪙</div></div>'+
       '<button type="button" class="quest-btn'+(ready?' ready':'')+'" data-qid="'+escHtml(q.id)+'" '+(ready?'':'disabled')+'>'+
       (q.claimed?'Получено':ready?'Забрать':'В процессе')+'</button></div>';
   }).join('');
