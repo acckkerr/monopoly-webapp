@@ -1657,8 +1657,10 @@ def _save_remote_doc(doc_id, data, merge=False):
         if merge and isinstance(remote, dict) and isinstance(data, dict):
             if doc_id == "profiles":
                 # Слияние профилей по ключам: не даём устаревшему инстансу перезаписать
-                # более свежий профиль (например, его uid/имя/монеты).
-                merged = dict(remote)
+                # более свежий профиль (например, его uid/имя/монеты). Псевдоключи от
+                # старой обёртки CAS удаляем из БД при первой же записи.
+                merged = {pk: pv for pk, pv in remote.items()
+                          if pk not in ("_rev", "payload") and isinstance(pv, dict)}
                 for pk, pv in data.items():
                     if pk in ("_rev", "payload") or not isinstance(pv, dict):
                         continue
@@ -1785,53 +1787,54 @@ def save_profiles():
 load_profiles()
 
 
-def _ensure_uid(prof, key):
-    """Выдаёт профилю короткий display_id (1,2,3…), уникальный среди всех профилей."""
+def _max_uid():
+    mx = 0
+    for p in profiles.values():
+        if isinstance(p, dict):
+            try:
+                v = int(p.get("uid") or 0)
+                if v > mx:
+                    mx = v
+            except Exception:
+                pass
+    return mx
+
+
+def _valid_uid(prof):
     try:
-        u = int(prof.get("uid") or 0)
+        v = int(prof.get("uid") or 0)
+        return v if v > 0 else 0
     except Exception:
-        u = 0
-    used = set()
-    for k, p in profiles.items():
-        if k == key or not isinstance(p, dict):
-            continue
-        try:
-            v = int(p.get("uid") or 0)
-            if v > 0:
-                used.add(v)
-        except Exception:
-            pass
-    if u > 0 and u not in used:
+        return 0
+
+
+def _ensure_uid(prof, key):
+    """UID постоянный: существующий номер никогда не пересчитывается; новый = max+1."""
+    u = _valid_uid(prof)
+    if u:
         return u
-    u = 1
-    while u in used:
-        u += 1
-    prof["uid"] = u
-    return u
+    prof["uid"] = _max_uid() + 1
+    return prof["uid"]
 
 
 def assign_all_uids():
+    """Выдаёт uid только профилям без номера и разводит уже существующие дубли.
+    Уникальные uid НЕ меняются никогда — ни при рестарте, ни при появлении новых игроков.
+    """
     used = set()
     changed = False
-    # Детерминированный порядок (сначала старые профили): при перезапуске/редеплое
-    # uid не перераспределяются случайно из-за другого порядка ключей в JSON.
     ordered = sorted(profiles.items(),
                      key=lambda kv: (_num(kv[1].get("last_seen") or 0) if isinstance(kv[1], dict) else 0, str(kv[0])))
     for k, p in ordered:
         if not isinstance(p, dict):
             continue
-        try:
-            u = int(p.get("uid") or 0)
-        except Exception:
-            u = 0
-        if u > 0 and u not in used:
+        u = _valid_uid(p)
+        if u and u not in used:
             used.add(u)
             continue
-        u = 1
-        while u in used:
-            u += 1
-        p["uid"] = u
-        used.add(u)
+        # Нет номера или дубль от старой сборки: выдаём новый свободный, не трогая чужие
+        p["uid"] = _max_uid() + 1
+        used.add(p["uid"])
         changed = True
     if changed:
         save_profiles()
