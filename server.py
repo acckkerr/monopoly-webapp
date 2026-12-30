@@ -1654,8 +1654,21 @@ def _save_remote_doc(doc_id, data, merge=False):
         rev = row[0] if row else 0
         remote = row[1] if row else {}
         is_wrapped = row[2] if row else False
-        merged = ({**remote, **data}
-                  if merge and isinstance(remote, dict) and isinstance(data, dict) else data)
+        if merge and isinstance(remote, dict) and isinstance(data, dict):
+            if doc_id == "profiles":
+                # Слияние профилей по ключам: не даём устаревшему инстансу перезаписать
+                # более свежий профиль (например, его uid/имя/монеты).
+                merged = dict(remote)
+                for pk, pv in data.items():
+                    if pk in ("_rev", "payload") or not isinstance(pv, dict):
+                        continue
+                    rv = remote.get(pk)
+                    if not isinstance(rv, dict) or _num(pv.get("last_seen") or 0) >= _num(rv.get("last_seen") or 0):
+                        merged[pk] = pv
+            else:
+                merged = {**remote, **data}
+        else:
+            merged = data
         wrapped = {"_rev": rev + 1, "payload": merged}
         cond = "data->>_rev=is.null" if (row and not is_wrapped) else "data->>_rev=eq." + str(rev)
         try:
@@ -1747,9 +1760,12 @@ def load_profiles():
     global profiles
     if SUPABASE_ENABLED:
         try:
-            profiles = {str(k): v for k, v in _load_remote_doc("profiles").items() if isinstance(v, dict)}
+            # Защита от ироничной обёртки CAS / мусора: 'payload' и '_rev' не профили
+            profiles = {str(k): v for k, v in _load_remote_doc("profiles").items()
+                        if isinstance(v, dict) and k not in ("_rev", "payload")}
             if not profiles:
-                profiles = _load_json_file(PROFILES_FILE)  # мягкая миграция старого локального файла
+                profiles = {str(k): v for k, v in _load_json_file(PROFILES_FILE).items()
+                            if isinstance(v, dict) and k not in ("_rev", "payload")}  # мягкая миграция
             return
         except Exception as e:
             print(f"[storage] Supabase load profiles failed, fallback to file: {e}", flush=True)
@@ -1797,7 +1813,11 @@ def _ensure_uid(prof, key):
 def assign_all_uids():
     used = set()
     changed = False
-    for k, p in profiles.items():
+    # Детерминированный порядок (сначала старые профили): при перезапуске/редеплое
+    # uid не перераспределяются случайно из-за другого порядка ключей в JSON.
+    ordered = sorted(profiles.items(),
+                     key=lambda kv: (_num(kv[1].get("last_seen") or 0) if isinstance(kv[1], dict) else 0, str(kv[0])))
+    for k, p in ordered:
         if not isinstance(p, dict):
             continue
         try:
