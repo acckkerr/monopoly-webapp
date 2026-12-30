@@ -3230,7 +3230,7 @@
     <section class="prof-pane" id="profPaneQuests" style="display:none">
       <div class="prof-section">
         <div class="prof-sec-head"><h3>Ежедневные задания</h3></div>
-        <div class="prof-ava-note" id="questDateText" style="margin-bottom:14px">Задания обновляются каждый день и выполняются только в онлайн-партиях. Забирайте монеты за выполненные.</div>
+        <div class="prof-ava-note" id="questDateText" style="margin-bottom:14px">Каждый день для вас случайно выбираются 3 задания из пула. Выполняются только в онлайн-партиях.</div>
         <div id="questList"></div>
       </div>
     </section>
@@ -7708,7 +7708,7 @@ function switchProfTab(name){
 function escHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function renderDailyQuests(){
   const box=$('questList'), dq=(myProfile&&myProfile.dailyQuests)||{date:'',quests:[]};
-  const dt=$('questDateText'); if(dt) dt.textContent='Задания на '+dq.date+' (обновляются каждый день) — только за онлайн-партии.';
+  const dt=$('questDateText'); if(dt) dt.textContent='Задания на '+dq.date+': каждый день для вас случайно выбираются 3 из пула, только за онлайн-партии.';
   if(!box) return;
   const qs=dq.quests||[];
   if(!qs.length){ box.innerHTML='<div class="prof-empty">Задания загружаются…</div>'; return; }

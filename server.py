@@ -596,31 +596,49 @@ def load_matches():
     matches = _load_json_file(STATS_FILE)
 
 
-def _quest_state(prof):
-    """Ежедневные задания: прогресс сбрасывается при смене суток (UTC)."""
+def _daily_quest_ids(today, key=""):
+    """3 случайных задания на сутки для конкретного профиля: детерминированы по
+    (дата, ключ профиля, секрет сервера), поэтому не меняются при перезагрузке и
+    одинаковы на всех инстансах, но у разных игроков выпадают разные наборы.
+    """
+    seed = hmac.new(_session_secret().encode("utf-8"),
+                    ("daily_quests|" + str(today) + "|" + str(key)).encode("utf-8"),
+                    hashlib.sha256).digest()
+    rng = random.Random(int.from_bytes(seed, "big"))
+    return [q["id"] for q in rng.sample(DAILY_QUESTS, min(3, len(DAILY_QUESTS)))]
+
+
+def _quest_state(prof, key=""):
+    """3 ежедневных задания: раз в сутки (UTC) для каждого игрока выбираются заново."""
     today = time.strftime("%Y-%m-%d", time.gmtime())
     qs = prof.get("daily_quests") if isinstance(prof.get("daily_quests"), dict) else {}
     if qs.get("date") != today:
-        qs = {"date": today, "progress": {}, "claimed": []}
+        qs = {"date": today, "ids": _daily_quest_ids(today, key), "progress": {}, "claimed": []}
         prof["daily_quests"] = qs
+    ids = qs.get("ids")
+    if not isinstance(ids, list) or len(ids) != 3:
+        ids = _daily_quest_ids(today, key)
+        qs["ids"] = ids
     prog = qs.get("progress") if isinstance(qs.get("progress"), dict) else {}
     claimed = qs.get("claimed") if isinstance(qs.get("claimed"), list) else []
+    by_id = {q["id"]: q for q in DAILY_QUESTS}
     return {"date": today, "quests": [
-        {"id": q["id"], "title": q["title"], "target": q["target"], "reward": q["reward"],
-         "unit": q.get("unit", ""),
-         "progress": min(q["target"], int(_num(prog.get(q["id"])))),
-         "claimed": q["id"] in claimed}
-        for q in DAILY_QUESTS]}
+        {"id": by_id[qid]["id"], "title": by_id[qid]["title"], "target": by_id[qid]["target"],
+         "reward": by_id[qid]["reward"], "unit": by_id[qid].get("unit", ""),
+         "progress": min(by_id[qid]["target"], int(_num(prog.get(qid)))),
+         "claimed": qid in claimed}
+        for qid in ids if qid in by_id]}
 
 
-def _advance_daily_quests(prof, won=False, props=0, houses=0, hotels=0,
+def _advance_daily_quests(prof, key="", won=False, props=0, houses=0, hotels=0,
                           rent_in=0, ptrades=0, alive=True, duration=0):
     """Прогресс по итогам ОДНОЙ онлайн-партии (вызывается только из record_room_match)."""
-    _quest_state(prof)
+    selected = {q["id"]: q["target"] for q in _quest_state(prof, key)["quests"]}
     prog = prof["daily_quests"].setdefault("progress", {})
-    add = lambda qid, val: prog.__setitem__(
-        qid, min(next(q["target"] for q in DAILY_QUESTS if q["id"] == qid),
-                 int(_num(prog.get(qid))) + max(0, int(_num(val)))))
+    def add(qid, val):
+        if qid not in selected:
+            return
+        prog[qid] = min(selected[qid], int(_num(prog.get(qid))) + max(0, int(_num(val))))
     add("online3", 1)
     add("props12", props)
     add("build8", int(_num(houses)) + int(_num(hotels)))
@@ -832,7 +850,7 @@ def record_room_match(room, state):
             apply_match_to_profile(prof, match, e)
             _legacy_from_match(prof, match, e)
             _acc = e.get("acc") or {}
-            _advance_daily_quests(prof, won=bool(e["won"]), props=int(_num(e.get("props"))),
+            _advance_daily_quests(prof, e["pkey"], won=bool(e["won"]), props=int(_num(e.get("props"))),
                                   houses=int(_num(_acc.get("houses"))),
                                   hotels=int(_num(_acc.get("hotels"))),
                                   rent_in=int(_num(_acc.get("rentIn"))),
@@ -2959,7 +2977,7 @@ class Handler(BaseHTTPRequestHandler):
                         with profiles_lock:
                             _p = profiles.get(key)
                             if isinstance(_p, dict):
-                                _q = _quest_state(_p)
+                                _q = _quest_state(_p, key)
                         if isinstance(_p, dict):
                             obj = dict(obj)
                             obj["dailyQuests"] = _q
@@ -3031,15 +3049,17 @@ class Handler(BaseHTTPRequestHandler):
                     qdef = next((q for q in DAILY_QUESTS if q["id"] == qid), None)
                     if not qdef:
                         return self.send_json({"error": "bad_quest"}, 400)
-                    qs = _quest_state(prof)
-                    qrow = next(q for q in qs["quests"] if q["id"] == qid)
+                    qs = _quest_state(prof, key)
+                    qrow = next((q for q in qs["quests"] if q["id"] == qid), None)
+                    if not qrow:
+                        return self.send_json({"error": "bad_quest"}, 400)
                     if qrow["claimed"] or qrow["progress"] < qdef["target"]:
                         return self.send_json({"error": "quest_not_ready"}, 400)
                     prof["daily_quests"]["claimed"].append(qid)
                     prof["coins"] = _num(prof.get("coins")) + int(qdef["reward"])
                     save_profiles()
                     return self.send_json({"ok": True, "reward": int(qdef["reward"]),
-                                           "coins": int(prof["coins"]), "dailyQuests": _quest_state(prof)})
+                                           "coins": int(prof["coins"]), "dailyQuests": _quest_state(prof, key)})
                 if action == "sync_redeem":
                     if int(prof.get("sync_lock_until") or 0) > int(time.time()):
                         return self.send_json({"error": "locked"}, 400)
