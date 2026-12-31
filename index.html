@@ -2863,6 +2863,16 @@
     .case-result-actions{ grid-template-columns:1fr; }
   }
   /* --- единый кошелёк --- */
+  .wtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}
+  .wtab{display:flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:11px 6px;border-radius:15px;
+    border:1px solid transparent;background:rgba(255,255,255,.045);color:#96afa6;font-size:14px;font-weight:800;
+    cursor:pointer;font-family:inherit;white-space:nowrap;transition:background .18s,color .18s,border-color .18s,box-shadow .18s}
+  .wtab:hover{color:#efe2c1;background:rgba(255,255,255,.08);border-color:rgba(244,203,123,.12)}
+  .wtab.sel{color:#201604;border-color:rgba(255,255,255,.2);
+    background:linear-gradient(135deg,#ffe7ad 0%,#f2c772 55%,#d29b4a 100%);
+    box-shadow:0 10px 24px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.5)}
+  body.lt .wtab{background:rgba(255,255,255,.62);border-color:rgba(29,88,71,.15);color:#2b5042}
+  body.lt .wtab.sel{color:#201604;background:linear-gradient(135deg,#ffe7ad,#d29b4a)}
   .wpkg{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);margin-bottom:8px}
   .wpkg-main{flex:1;min-width:0}
   .wpkg-amt{font-weight:900;color:#ffe6ac;font-size:15px}
@@ -3255,10 +3265,10 @@
       <span class="case-coins"><span class="uico-slot" data-ico="coin"></span> <span id="walletBalance">0</span></span>
     </div>
     <div class="prof-ava-note" id="walletMeta" style="margin-bottom:12px">Единый баланс для Web и Telegram. Монеты не влияют на деньги, поле и правила внутри партии.</div>
-    <div class="prof-tabs" id="walletTabs" style="grid-template-columns:repeat(3,1fr);margin:10px 0 14px">
-      <button type="button" class="prof-tab sel" data-wtab="packages">Пополнить</button>
-      <button type="button" class="prof-tab" data-wtab="history">История</button>
-      <button type="button" class="prof-tab" data-wtab="link">Привязка</button>
+    <div class="wtabs" id="walletTabs">
+      <button type="button" class="wtab sel" data-wtab="packages">Пополнить</button>
+      <button type="button" class="wtab" data-wtab="history">История</button>
+      <button type="button" class="wtab" data-wtab="link">Привязка</button>
     </div>
     <div id="walletPanePackages"></div>
     <div id="walletPaneHistory" style="display:none"></div>
@@ -7767,7 +7777,7 @@ function walletMsg(text,ok){
 }
 function walletSwitchTab(name){
   WALLET.tab=name;
-  document.querySelectorAll('#walletTabs .prof-tab').forEach(b=>b.classList.toggle('sel',b.dataset.wtab===name));
+  document.querySelectorAll('#walletTabs .wtab').forEach(b=>b.classList.toggle('sel',b.dataset.wtab===name));
   $('walletPanePackages').style.display=name==='packages'?'block':'none';
   $('walletPaneHistory').style.display=name==='history'?'block':'none';
   $('walletPaneLink').style.display=name==='link'?'block':'none';
@@ -7874,7 +7884,7 @@ function closeWallet(){
 $('openWalletBtn').addEventListener('click',openWallet);
 $('walletClose').addEventListener('click',closeWallet);
 $('walletModal').addEventListener('click',e=>{ if(e.target.id==='walletModal') closeWallet(); });
-document.querySelectorAll('#walletTabs .prof-tab').forEach(b=>b.addEventListener('click',()=>{ walletSwitchTab(b.dataset.wtab); haptic('light'); }));
+document.querySelectorAll('#walletTabs .wtab').forEach(b=>b.addEventListener('click',()=>{ walletSwitchTab(b.dataset.wtab); haptic('light'); }));
 
 async function copyProfId(){
   const txt=($('profIdText').textContent||'').trim();
