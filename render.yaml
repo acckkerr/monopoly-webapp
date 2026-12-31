@@ -30,3 +30,5 @@ services:
         sync: false
       - key: WALLET_ADMIN_TOKEN
         sync: false
+      - key: WALLET_SANDBOX
+        sync: false
