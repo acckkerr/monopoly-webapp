@@ -7854,7 +7854,7 @@ async function walletBuy(pkgId){
     const provider=isTg?'telegram_stars':((WALLET.data&&WALLET.data.web_provider)||'web_sandbox');
     const body={key:profileKey(),session:(s&&s.t)||'',package_id:pkgId,provider:provider};
     const r=await apiPost(path,body);
-    if(!r||!r.ok){ walletMsg('Не удалось создать заказ: '+(r&&r.error||'нет связи'),false); return; }
+    if(!r||!r.ok){ walletMsg('Не удалось создать заказ: '+(r&&(r.detail||r.error)||'нет связи'),false); return; }
     if(isTg){
       const link=r.invoice_link;
       walletMsg('Открываем оплату Telegram Stars…',true);

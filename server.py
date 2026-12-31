@@ -2529,8 +2529,18 @@ def _tg_api(method, payload):
     req = urllib.request.Request("https://api.telegram.org/bot" + tok + "/" + method,
                                  data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
                                  headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=12) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            out = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        try:
+            out = json.loads(e.read().decode("utf-8"))
+        except Exception:
+            raise RuntimeError("Telegram HTTP " + str(e.code)) from e
+        raise RuntimeError(str(out.get("description") or ("Telegram HTTP " + str(e.code)))) from e
+    if isinstance(out, dict) and not out.get("ok"):
+        raise RuntimeError(str(out.get("description") or "telegram_api_error"))
+    return out
 
 
 def _wallet_session_uid(data):
@@ -3268,16 +3278,17 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": err}, 400)
             wallet.set_order_status(order["id"], "processing")
             try:
-                inv = _tg_api("createInvoice", {
+                inv = _tg_api("createInvoiceLink", {
                     "title": "Монеты Монополия",
                     "description": "%d монет для профиля" % order["coins_amount"],
                     "payload": order["id"], "currency": "XTR",
                     "prices": [{"label": "%d монет" % order["coins_amount"], "amount": order["amount"]}],
                 })
-                link = (inv.get("result") or {}).get("invoice_link") or ""
+                res = inv.get("result")
+                link = res if isinstance(res, str) else ((res or {}).get("invoice_link") or "")
             except Exception as e:
                 wallet.set_order_status(order["id"], "failed")
-                return self.send_json({"error": "invoice_failed", "detail": str(e)[:120]}, 502)
+                return self.send_json({"error": "invoice_failed", "detail": str(e)[:300]}, 502)
             return self.send_json({"ok": True, "order": order, "invoice_link": link})
 
         if path == "/api/wallet/pay/sandbox":
