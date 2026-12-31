@@ -2886,8 +2886,8 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
 
-        if path in ("/", "/index.html"):
-            fpath = os.path.join(BASE_DIR, "index.html")
+        if path in ("/", "/index.html", "/legal.html", "/terms.html"):
+            fpath = os.path.join(BASE_DIR, "legal.html" if path in ("/legal.html", "/terms.html") else "index.html")
             try:
                 with open(fpath, "rb") as f:
                     body = f.read()
