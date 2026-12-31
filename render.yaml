@@ -38,3 +38,7 @@ services:
         sync: false
       - key: YOOKASSA_RETURN_URL
         sync: false
+      - key: YOOKASSA_RECEIPT
+        sync: false
+      - key: YOOKASSA_VAT_CODE
+        sync: false

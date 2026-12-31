@@ -2886,8 +2886,9 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
 
-        if path in ("/", "/index.html", "/legal.html", "/terms.html"):
-            fpath = os.path.join(BASE_DIR, "legal.html" if path in ("/legal.html", "/terms.html") else "index.html")
+        if path in ("/", "/index.html", "/legal.html", "/terms.html", "/privacy.html"):
+            fpath = os.path.join(BASE_DIR, "index.html" if path in ("/", "/index.html")
+                                 else ("privacy.html" if path == "/privacy.html" else "legal.html"))
             try:
                 with open(fpath, "rb") as f:
                     body = f.read()
@@ -3162,12 +3163,34 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "session_required"}, 401)
             return self.send_json({"ok": True, "user_id": uid,
                                    "balance": wallet.get_balance(uid),
+                                   "debt": wallet.get_debt(uid),
+                                   "email": wallet.get_email(uid),
                                    "ledger": wallet.ledger(uid, 50),
                                    "orders": wallet.orders(uid, 30),
                                    "packages": wallet.packages(True),
                                    "sandbox": WALLET_SANDBOX,
                                    "web_provider": "web_yookassa" if _yookassa_enabled() else ("web_sandbox" if WALLET_SANDBOX else ""),
                                    "telegram_user": key.startswith("tg:")})
+
+        if path == "/api/wallet/email":
+            key, uid = _wallet_session_uid(data)
+            if not uid:
+                return self.send_json({"error": "session_required"}, 401)
+            if not wallet.set_email(uid, data.get("email")):
+                return self.send_json({"error": "bad_email"}, 400)
+            return self.send_json({"ok": True, "email": wallet.get_email(uid)})
+
+        if path == "/api/wallet/disputes":
+            admin = self.headers.get("X-Wallet-Admin") or ""
+            if not WALLET_ADMIN_TOKEN or not hmac.compare_digest(admin, WALLET_ADMIN_TOKEN):
+                return self.send_json({"error": "forbidden"}, 403)
+            rid = str(data.get("refund_id") or "")
+            if rid:
+                ref, err = wallet.resolve_dispute(rid, forgive=bool(data.get("forgive")))
+                if err:
+                    return self.send_json({"error": err}, 404)
+                return self.send_json({"ok": True, "refund": ref})
+            return self.send_json({"ok": True, "disputes": wallet.disputes()})
 
         if path == "/api/wallet/link_code":
             key, uid = _wallet_session_uid(data)
@@ -3207,13 +3230,26 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": err}, 400)
             if provider == "web_yookassa":
                 try:
-                    pay = _yookassa_api("POST", "/payments", {
+                    pay_body = {
                         "amount": {"value": "%.2f" % order["amount"], "currency": order["currency"]},
                         "capture": True,
                         "confirmation": {"type": "redirect", "return_url": YOOKASSA_RETURN_URL},
                         "description": "%d монет Монополия" % order["coins_amount"],
                         "metadata": {"order_id": order["id"], "user_id": order["user_id"]},
-                    }, idempotence_key=order["id"])
+                    }
+                    if (os.environ.get("YOOKASSA_RECEIPT") or "").strip() in ("1", "true", "yes"):
+                        email = wallet.get_email(uid)
+                        if not email:
+                            return self.send_json({"error": "email_required_for_receipt"}, 400)
+                        item = {"description": "%d монет Монополия" % order["coins_amount"],
+                                "quantity": "1.00",
+                                "amount": {"value": "%.2f" % order["amount"], "currency": order["currency"]},
+                                "payment_subject": "service", "payment_mode": "full_payment"}
+                        vat = (os.environ.get("YOOKASSA_VAT_CODE") or "").strip()
+                        if vat:
+                            item["vat_code"] = int(vat)
+                        pay_body["receipt"] = {"customer": {"email": email}, "items": [item]}
+                    pay = _yookassa_api("POST", "/payments", pay_body, idempotence_key=order["id"])
                     order = wallet.set_order_meta(order["id"], status="processing",
                                                   provider_payment_id=pay.get("id", ""),
                                                   payment_url=(pay.get("confirmation") or {}).get("confirmation_url", ""))
@@ -3530,6 +3566,11 @@ class Handler(BaseHTTPRequestHandler):
                         _move = wallet.get_balance(_src_uid)
                         if _move:
                             wallet.debit(_src_uid, _move, "account_merge", "sync_redeem")
+                            _sd = wallet.get_debt(_src_uid); _dd = wallet.get_debt(_dst_uid)
+                            if _sd:
+                                _dw = wallet._ensure_wallet(_dst_uid)
+                                _dw["coin_debt"] = _sd + _dd
+                                wallet._put("wallets", _dst_uid, _dw)
                             wallet.credit(_dst_uid, _move, "account_merge", "sync_redeem")
                         _ids = wallet._all("identities")
                         for _ident in _ids.values():
@@ -3664,7 +3705,8 @@ class Handler(BaseHTTPRequestHandler):
                     _dup = _already(_pick)
                     _bal, _debit_op = _wallet_debit(key, _price, "case_open", "case:" + _cid)
                     if not _debit_op:
-                        return self.send_json({"error": "insufficient_coins", "coins": _bal}, 400)
+                        err_code = "debt_blocked" if wallet.get_debt(_wallet_uid_for_key(key)) > 0 else "insufficient_coins"
+                        return self.send_json({"error": err_code, "coins": _bal}, 400)
                     if _dup:
                         _bal = _wallet_credit(key, _refund, "case_duplicate_refund", "case:" + _cid)
                     else:

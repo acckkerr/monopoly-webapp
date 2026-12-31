@@ -7713,7 +7713,7 @@ async function openCase(id){
     showCaseResult(r,c);
   }catch(e){
     modal.classList.remove('show');
-    if(e&&e.caseError){ const _er=e.r||{}; setCaseMsg(_er.error==='insufficient_coins'?'Не хватает монет. Играйте партии: +25 за игру и +75 за победу.':('Ошибка: '+(_er.error||'нет соединения')),false); }
+    if(e&&e.caseError){ const _er=e.r||{}; setCaseMsg(_er.error==='debt_blocked'?'На кошельке долг после возврата: пополните баланс или напишите в поддержку @ackerr666.':(_er.error==='insufficient_coins'?'Не хватает монет. Играйте партии: +25 за игру и +75 за победу.':('Ошибка: '+(_er.error||'нет соединения'))),false); }
     else setCaseMsg('Нет соединения с сервером',false);
   }finally{
     caseOpening=false;
@@ -7798,8 +7798,12 @@ function renderWallet(){
   const meta=$('walletMeta'); if(meta) meta.textContent='Аккаунт '+d.user_id+' · '+(isTg?'Telegram Stars (XTR)':'Web')+(d.sandbox?' · ТЕСТОВЫЙ РЕЖИМ (реальные деньги не списываются)':'')+'. Монеты действуют только вне партий.';
   const pk=$('walletPanePackages');
   if(pk){
+    const debtEl=d.debt>0?'<div class="wpkg" style="border-color:rgba(248,113,113,.5)"><div class="wpkg-main"><div class="wpkg-amt" style="color:#fca5a5">Долг после возврата: '+fmtEarn(d.debt)+' монет</div><div class="wpkg-price">Траты заблокированы до погашения. Поддержка: @ackerr666</div></div></div>':'';
+    const emailRow=isTg?'':'<div class="wpkg"><div class="wpkg-main"><div class="wpkg-amt" style="font-size:13.5px">Email для чека 54-ФЗ</div>'+
+      '<input class="menu-input" id="walletEmail" type="email" maxlength="128" placeholder="name@example.com" value="'+escHtml(d.email||'')+'" style="margin-top:6px"></div>'+
+      '<button type="button" class="quest-btn" id="walletEmailBtn">Сохранить</button></div>';
     const list=d.packages||[];
-    pk.innerHTML=list.length?list.map(p=>{
+    pk.innerHTML=debtEl+emailRow+(list.length?list.map(p=>{
       const price=isTg?(p.telegram_stars_price!=null?(p.telegram_stars_price+' ⭐ XTR'):'недоступно'):(p.web_price!=null?(p.web_price+' '+(p.web_currency||'')):'недоступно');
       const can=isTg?(p.telegram_stars_price!=null):(!isTg&&d.web_provider&&p.web_price!=null);
       const lbl=isTg?'Купить':(d.web_provider==='web_yookassa'?'Оплатить':(d.sandbox?'Тестовая покупка':'Скоро'));
@@ -7807,7 +7811,15 @@ function renderWallet(){
         '<div class="wpkg-price">'+escHtml(price)+'</div></div>'+
         '<button type="button" class="quest-btn'+(can?' ready':'')+'" data-pkg="'+escHtml(p.id)+'" '+(can?'':'disabled')+'>'+
         (can?lbl:'Скоро')+'</button></div>';
-    }).join(''):'<div class="prof-empty">Пакеты ещё не настроены администратором: цены не публикуются до подтверждения.</div>';
+    }).join(''):'<div class="prof-empty">Пакеты ещё не настроены администратором: цены не публикуются до подтверждения.</div>');
+    const eb=$('walletEmailBtn');
+    if(eb) eb.addEventListener('click',async()=>{
+      try{
+        const s=await ensureSession();
+        const r=await apiPost('/api/wallet/email',{key:profileKey(),session:(s&&s.t)||'',email:($('walletEmail').value||'').trim()});
+        walletMsg(r&&r.ok?'Email сохранён для чеков ✓':'Неверный email',!!(r&&r.ok));
+      }catch(e){ walletMsg('Не удалось сохранить email',false); }
+    });
     pk.querySelectorAll('button[data-pkg]').forEach(b=>b.addEventListener('click',()=>walletBuy(b.dataset.pkg)));
   }
   const hi=$('walletPaneHistory');
@@ -7834,6 +7846,10 @@ async function walletBuy(pkgId){
   WALLET.busy=true; walletMsg('Создаём заказ…',true);
   try{
     const s=await ensureSession(), isTg=!!(TG&&TG.initData);
+    const em=$('walletEmail');
+    if(!isTg&&em&&em.value&&em.value.trim()!==(WALLET.data&&WALLET.data.email||'')){
+      try{ await apiPost('/api/wallet/email',{key:profileKey(),session:(s&&s.t)||'',email:em.value.trim()}); }catch(e){}
+    }
     const path=isTg?'/api/wallet/stars/invoice':'/api/wallet/orders';
     const provider=isTg?'telegram_stars':((WALLET.data&&WALLET.data.web_provider)||'web_sandbox');
     const body={key:profileKey(),session:(s&&s.t)||'',package_id:pkgId,provider:provider};

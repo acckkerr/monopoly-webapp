@@ -96,6 +96,20 @@
 - `wallet_ui_tests.py` **10/10** — пакеты, sandbox-покупка, история, код привязки, кнопка в настройках, 0 JS-ошибок.
 - Полный регресс игры (22 набора) — без изменений механик.
 
+## 6.1. Политика возврата, чеки и масштабирование
+
+- **Возврат при потраченных монетах (`coin_debt`)**: если на момент возврата монет меньше, чем требуется вернуть, баланс обнуляется, разница записывается в `coin_debt`, возврат получает статус `manual_review` и попадает в очередь `/api/wallet/disputes` (админский `X-Wallet-Admin`). Пока долг не погашен, траты (кейсы) заблокированы; новые начисления сначала гасят долг; администратор может списать долг через `{"refund_id": ..., "forgive": true}`.
+- **Email и чеки 54-ФЗ**: `/api/wallet/email` сохраняет email покупателя; при `YOOKASSA_RECEIPT=1` адаптер передаёт `receipt` с `customer.email`, `payment_subject=service`, `payment_mode=full_payment` и опциональным `vat_code` (`YOOKASSA_VAT_CODE`, для самозанятого можно не указывать).
+- **Политика конфиденциальности**: `/privacy.html`, ссылка с `/legal.html`.
+- **Масштабирование БД**: `migrations/wallet.sql` — готовые таблицы PostgreSQL, индексы, уникальные ограничения и атомарная функция `wallet_apply(...)` с `SELECT ... FOR UPDATE` (переключение с JSONB-документов на реляционную схему при росте нагрузки).
+
+## 6.2. Проверка Telegram Stars на проде
+
+1. Задать env `TELEGRAM_WEBHOOK_URL=https://monopoly-webapp-7mm6.onrender.com/tg/webhook`, `TELEGRAM_WEBHOOK_SECRET`, `WALLET_ADMIN_TOKEN`.
+2. Запустить `python bot.py` с теми же env (`setWebhook` с `message`, `pre_checkout_query`).
+3. Открыть Mini App кнопкой бота → кошелёк → купить 1 000 монет за 25 ⭐ → проверить `/api/wallet` и «Историю».
+4. Админский возврат `/api/wallet/refund` с `X-Wallet-Admin` вызовет `refundStarPayment`.
+
 ## 7. Нерешённые вопросы
 
 1. **Тестовый и боевой магазин ЮKassa**: получить `shopId`/`secretKey`, согласовать продажу виртуальной валюты и чеки 54-ФЗ, зарегистрировать webhook URL и провести реальный тестовый платёж.

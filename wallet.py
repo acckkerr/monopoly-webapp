@@ -122,12 +122,49 @@ class CoinWalletService:
         with self.lock:
             wallets = self._all("wallets")
             if uid not in wallets:
-                wallets[uid] = {"id": uid, "user_id": uid, "balance": 0, "updated_at": _now()}
+                wallets[uid] = {"id": uid, "user_id": uid, "balance": 0,
+                                "coin_debt": 0, "updated_at": _now()}
                 self.store.save("wallets", wallets)
             return wallets[uid]
 
     def get_balance(self, uid):
         return int(self._get("wallets", uid).get("balance") or 0)
+
+    def get_debt(self, uid):
+        return int(self._get("wallets", uid).get("coin_debt") or 0)
+
+    def set_email(self, uid, email):
+        import re
+        email = str(email or "").strip()[:128]
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
+            return False
+        self._put("emails", uid, {"user_id": uid, "email": email, "updated_at": _now()})
+        return True
+
+    def get_email(self, uid):
+        return str(self._get("emails", uid).get("email") or "")
+
+    def disputes(self, only_open=True):
+        rows = [v for v in self._all("refunds").values()
+                if isinstance(v, dict) and (not only_open or (v.get("needs_review") and not v.get("reviewed")))]
+        rows.sort(key=lambda x: int(x.get("created_at") or 0), reverse=True)
+        return rows
+
+    def resolve_dispute(self, refund_id, forgive=False):
+        ref = self._get("refunds", refund_id)
+        if not ref:
+            return None, "not_found"
+        if forgive:
+            uid = ref.get("user_id")
+            w = self._ensure_wallet(uid)
+            w["coin_debt"] = max(0, int(w.get("coin_debt") or 0) - int(ref.get("amount") or 0))
+            w["updated_at"] = _now()
+            self._put("wallets", uid, w)
+            self._ledger_append(uid, "debt_forgiven", 0, "admin", refund_id, int(w.get("balance") or 0))
+        ref["reviewed"] = True
+        ref["resolution"] = "forgiven" if forgive else "kept"
+        self._put("refunds", refund_id, ref)
+        return ref, ""
 
     def _ledger_append(self, uid, op_type, amount, source, reference_id, balance_after, extra=None):
         oid = _new_id("op")
@@ -140,13 +177,19 @@ class CoinWalletService:
         return entry
 
     def credit(self, uid, amount, source, reference_id="", op_type="credit", extra=None):
-        """Атомарное начисление. Возвращает (balance, ledger_entry)."""
+        """Атомарное начисление; сначала гасит долг после возврата, остаток идёт на баланс."""
         amount = int(amount or 0)
         if not uid or amount <= 0:
             return self.get_balance(uid), None
         with self.lock:
             w = self._ensure_wallet(uid)
-            new_bal = int(w.get("balance") or 0) + amount
+            debt = int(w.get("coin_debt") or 0)
+            repay = min(debt, amount)
+            if repay:
+                w["coin_debt"] = debt - repay
+                self._ledger_append(uid, "debt_repayment", -repay, source, reference_id,
+                                    int(w.get("balance") or 0))
+            new_bal = int(w.get("balance") or 0) + (amount - repay)
             w["balance"] = new_bal
             w["updated_at"] = _now()
             self._put("wallets", uid, w)
@@ -154,13 +197,15 @@ class CoinWalletService:
             return new_bal, entry
 
     def debit(self, uid, amount, source, reference_id="", op_type="debit", allow_negative=False):
-        """Атомарное списание. При allow_negative=False не допускает ухода в минус."""
+        """Атомарное списание. Не уходит в минус и блокируется при непогашенном долге."""
         amount = int(amount or 0)
         if not uid or amount <= 0:
             return self.get_balance(uid), None
         with self.lock:
             w = self._ensure_wallet(uid)
             bal = int(w.get("balance") or 0)
+            if int(w.get("coin_debt") or 0) > 0:
+                return bal, None
             if bal < amount and not allow_negative:
                 return bal, None
             new_bal = bal - amount
@@ -209,8 +254,10 @@ class CoinWalletService:
             dst_bal = self.get_balance(target_uid)
             total = src_bal + dst_bal
             wallets = self._all("wallets")
-            wallets[target_uid] = {"id": target_uid, "user_id": target_uid,
-                                   "balance": total, "updated_at": _now()}
+            src_debt = int((wallets.get(uid) or {}).get("coin_debt") or 0)
+            dst_debt = int((wallets.get(target_uid) or {}).get("coin_debt") or 0)
+            wallets[target_uid] = {"id": target_uid, "user_id": target_uid, "balance": total,
+                                   "coin_debt": src_debt + dst_debt, "updated_at": _now()}
             wallets.pop(uid, None)
             self.store.save("wallets", wallets)
             identities = self._all("identities")
@@ -379,18 +426,26 @@ class CoinWalletService:
             if amt <= 0 or amt > int(order["coins_amount"]):
                 return None, "bad_amount"
             rid = _new_id("ref")
-            bal = self.get_balance(order["user_id"])
+            uid = order["user_id"]
+            bal = self.get_balance(uid)
             insufficient = bal < amt
             if insufficient:
-                # Не уводим баланс в минус: списываем остаток и помечаем спор на ручной разбор
-                self.debit(order["user_id"], bal, "refund", oid, "refund")
+                # Не уводим баланс в минус: списываем остаток, разницу фиксируем как долг
+                # и ставим спор в очередь ручного разбора администратором.
+                w = self._ensure_wallet(uid)
+                w["balance"] = 0
+                w["coin_debt"] = int(w.get("coin_debt") or 0) + (amt - bal)
+                w["updated_at"] = _now()
+                self._put("wallets", uid, w)
+                self._ledger_append(uid, "refund", -bal, "refund", oid, 0)
                 status = "manual_review"
             else:
-                self.debit(order["user_id"], amt, "refund", oid, "refund")
+                self.debit(uid, amt, "refund", oid, "refund")
                 status = "completed"
-            refunds[rid] = {"id": rid, "order_id": oid, "user_id": order["user_id"],
+            refunds[rid] = {"id": rid, "order_id": oid, "user_id": uid,
                             "provider_refund_id": str(provider_refund_id), "amount": amt,
-                            "status": status, "needs_review": insufficient, "created_at": _now()}
+                            "status": status, "needs_review": insufficient, "reviewed": False,
+                            "created_at": _now()}
             self.store.save("refunds", refunds)
             self.set_order_status(oid, "refunded")
             return refunds[rid], ""
