@@ -7861,7 +7861,9 @@ async function walletBuy(pkgId){
       if(TG&&typeof TG.openInvoice==='function'){
         TG.openInvoice(link,status=>{
           if(status==='paid'){ walletMsg('Оплата прошла! Обновляем баланс…',true); fetchWallet().then(()=>walletMsg('Монеты начислены ✓',true)); }
-          else walletMsg('Оплата не завершена: '+status,false);
+          else if(status==='cancelled') walletMsg('Оплата отменена',false);
+          else if(status==='failed') walletMsg('Оплата не прошла. Попробуйте ещё раз.',false);
+          else walletMsg('Ожидаем подтверждение оплаты…',true);
         });
       } else if(link){ window.open(link,'_blank'); }
     } else if(r.payment_url){

@@ -1478,15 +1478,17 @@ _last_periodic_cleanup = 0
 
 
 def _sync_wallet_mirror():
-    """Сверяет зеркало prof['coins'] с coin_wallets после всех платёжных путей."""
+    """Сверяет зеркало prof['coins'] с coin_wallets из кэша (без сетевых запросов на профиль)."""
     try:
         changed = False
+        wallets = wallet.store.load("wallets")
+        ident = wallet.store.load("identities")
         with profiles_lock:
             for key, prof in profiles.items():
                 if not isinstance(prof, dict):
                     continue
-                uid = _wallet_uid_for_key(key)
-                bal = wallet.get_balance(uid)
+                uid = (ident.get(key) or {}).get("user_id")
+                bal = int((wallets.get(uid) or {}).get("balance") or 0) if uid else int(_num(prof.get("coins") or 0))
                 if int(_num(prof.get("coins") or 0)) != bal:
                     prof["coins"] = bal
                     changed = True
@@ -2056,18 +2058,62 @@ def _session_secret():
 
 # ===== Unified Coin Wallet (Web + Telegram Stars) =====
 class ServerWalletStore:
-    """Адаптер CoinWalletService: Supabase mono_kv (wallet:*) или локальные JSON-файлы."""
+    """Адаптер CoinWalletService: in-memory кэш + CAS-запись в Supabase mono_kv (wallet:*)
+    или локальные JSON-файлы. Чтения НЕ ходят в сеть на каждый запрос — только один
+    запрос при старте и запись при реальном изменении.
+    """
+    def __init__(self):
+        self._cache = {}
+        self._loaded = False
+        self._lock = threading.RLock()
+
     def _path(self, name):
         return os.path.join(BASE_DIR, "wallet_" + str(name) + ".json")
 
+    def reload(self):
+        with self._lock:
+            if SUPABASE_ENABLED:
+                try:
+                    rows = _supabase_request("GET", "/rest/v1/mono_kv?select=id,data&id=like.wallet:*")
+                    cache = {}
+                    for row in rows or []:
+                        did = str(row.get("id") or "")
+                        raw = row.get("data")
+                        if not did.startswith("wallet:") or not isinstance(raw, dict):
+                            continue
+                        payload = raw.get("payload") if ("_rev" in raw and isinstance(raw.get("payload"), dict)) else raw
+                        cache[did[7:]] = payload
+                    self._cache = cache
+                except Exception as e:
+                    print("[wallet] cache reload failed, keep existing:", e, flush=True)
+            else:
+                self._cache = {}
+                try:
+                    for fn in os.listdir(BASE_DIR):
+                        if fn.startswith("wallet_") and fn.endswith(".json"):
+                            self._cache[fn[7:-5]] = _load_json_file(os.path.join(BASE_DIR, fn))
+                except Exception:
+                    pass
+            self._loaded = True
+
     def load(self, name):
-        if SUPABASE_ENABLED:
-            return _load_remote_doc("wallet:" + str(name))
-        return _load_json_file(self._path(name))
+        with self._lock:
+            if not self._loaded:
+                self.reload()
+            return json.loads(json.dumps(self._cache.get(str(name)) or {}))
 
     def save(self, name, data):
+        name = str(name)
+        with self._lock:
+            if not self._loaded:
+                self.reload()
+            self._cache[name] = json.loads(json.dumps(data))
         if SUPABASE_ENABLED:
-            return _save_remote_doc("wallet:" + str(name), data, merge=True)
+            try:
+                return _save_remote_doc("wallet:" + name, data, merge=True)
+            except Exception as e:
+                print("[wallet] save failed, local cache kept:", e, flush=True)
+                return False
         _save_json_file(self._path(name), data)
         return True
 
@@ -2142,6 +2188,7 @@ def _wallet_migrate_profiles():
 
 
 try:
+    wallet.store.reload()
     wallet.seed_packages(_wallet_packages_config())
     _wallet_migrate_profiles()
 except Exception as _e:
