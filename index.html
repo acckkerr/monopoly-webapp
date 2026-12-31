@@ -7801,11 +7801,12 @@ function renderWallet(){
     const list=d.packages||[];
     pk.innerHTML=list.length?list.map(p=>{
       const price=isTg?(p.telegram_stars_price!=null?(p.telegram_stars_price+' ⭐ XTR'):'недоступно'):(p.web_price!=null?(p.web_price+' '+(p.web_currency||'')):'недоступно');
-      const can=isTg?(p.telegram_stars_price!=null):(d.sandbox&&p.web_price!=null);
+      const can=isTg?(p.telegram_stars_price!=null):(!isTg&&d.web_provider&&p.web_price!=null);
+      const lbl=isTg?'Купить':(d.web_provider==='web_yookassa'?'Оплатить':(d.sandbox?'Тестовая покупка':'Скоро'));
       return '<div class="wpkg"><div class="wpkg-main"><div class="wpkg-amt">'+fmtEarn(p.coins_amount)+' монет</div>'+
         '<div class="wpkg-price">'+escHtml(price)+'</div></div>'+
         '<button type="button" class="quest-btn'+(can?' ready':'')+'" data-pkg="'+escHtml(p.id)+'" '+(can?'':'disabled')+'>'+
-        (can?(d.sandbox?'Тестовая покупка':'Купить'):'Скоро')+'</button></div>';
+        (can?lbl:'Скоро')+'</button></div>';
     }).join(''):'<div class="prof-empty">Пакеты ещё не настроены администратором: цены не публикуются до подтверждения.</div>';
     pk.querySelectorAll('button[data-pkg]').forEach(b=>b.addEventListener('click',()=>walletBuy(b.dataset.pkg)));
   }
@@ -7834,7 +7835,8 @@ async function walletBuy(pkgId){
   try{
     const s=await ensureSession(), isTg=!!(TG&&TG.initData);
     const path=isTg?'/api/wallet/stars/invoice':'/api/wallet/orders';
-    const body={key:profileKey(),session:(s&&s.t)||'',package_id:pkgId,provider:isTg?'telegram_stars':'web_sandbox'};
+    const provider=isTg?'telegram_stars':((WALLET.data&&WALLET.data.web_provider)||'web_sandbox');
+    const body={key:profileKey(),session:(s&&s.t)||'',package_id:pkgId,provider:provider};
     const r=await apiPost(path,body);
     if(!r||!r.ok){ walletMsg('Не удалось создать заказ: '+(r&&r.error||'нет связи'),false); return; }
     if(isTg){
@@ -7846,6 +7848,11 @@ async function walletBuy(pkgId){
           else walletMsg('Оплата не завершена: '+status,false);
         });
       } else if(link){ window.open(link,'_blank'); }
+    } else if(r.payment_url){
+      walletMsg('Открываем оплату ЮKassa…',true);
+      try{ sessionStorage.setItem('mono_wallet_return','1'); }catch(e){}
+      window.location.href=r.payment_url;
+      return;
     } else {
       walletMsg('Подтверждаем тестовый платёж…',true);
       const pay=await apiPost('/api/wallet/pay/sandbox',{key:profileKey(),session:(s&&s.t)||'',order_id:r.order.id});
@@ -7885,6 +7892,12 @@ $('openWalletBtn').addEventListener('click',openWallet);
 $('walletClose').addEventListener('click',closeWallet);
 $('walletModal').addEventListener('click',e=>{ if(e.target.id==='walletModal') closeWallet(); });
 document.querySelectorAll('#walletTabs .wtab').forEach(b=>b.addEventListener('click',()=>{ walletSwitchTab(b.dataset.wtab); haptic('light'); }));
+try{
+  if((location.search||'').includes('wallet_return=1')||sessionStorage.getItem('mono_wallet_return')==='1'){
+    sessionStorage.removeItem('mono_wallet_return');
+    setTimeout(()=>{ openWallet(); walletMsg('Проверяем оплату…',true); },700);
+  }
+}catch(e){}
 
 async function copyProfId(){
   const txt=($('profIdText').textContent||'').trim();

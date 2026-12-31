@@ -32,3 +32,9 @@ services:
         sync: false
       - key: WALLET_SANDBOX
         sync: false
+      - key: YOOKASSA_SHOP_ID
+        sync: false
+      - key: YOOKASSA_SECRET_KEY
+        sync: false
+      - key: YOOKASSA_RETURN_URL
+        sync: false

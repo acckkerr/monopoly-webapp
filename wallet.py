@@ -280,7 +280,7 @@ class CoinWalletService:
             return None, "package_unavailable"
         if provider == "telegram_stars":
             amount, currency = pkg.get("telegram_stars_price"), "XTR"
-        elif provider == "web_sandbox":
+        elif provider in ("web_sandbox", "web_yookassa"):
             amount, currency = pkg.get("web_price"), pkg.get("web_currency") or "RUB"
         else:
             return None, "provider_disabled"
@@ -301,6 +301,14 @@ class CoinWalletService:
         rows = [v for v in self._all("orders").values() if isinstance(v, dict) and v.get("user_id") == uid]
         rows.sort(key=lambda x: (int(x.get("created_at") or 0), str(x.get("id") or "")), reverse=True)
         return rows[:max(1, min(100, int(limit)))]
+
+    def set_order_meta(self, oid, **fields):
+        order = self._get("orders", oid)
+        if not order:
+            return None
+        order.update(fields)
+        self._put("orders", oid, order)
+        return order
 
     def set_order_status(self, oid, status):
         order = self._get("orders", oid)

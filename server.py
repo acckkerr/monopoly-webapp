@@ -110,6 +110,7 @@ RATE_LIMITS = {
     "/api/wallet/orders": (30, 600),
     "/api/wallet/stars/invoice": (30, 600),
     "/api/wallet/webhook": (600, 60),
+    "/api/wallet/webhook/yookassa": (600, 60),
     "/api/wallet/refund": (60, 60),
 }
 
@@ -2490,6 +2491,35 @@ WALLET_SANDBOX = (os.environ.get("WALLET_SANDBOX") or "").strip() in ("1", "true
 WALLET_WEBHOOK_SECRET = (os.environ.get("WALLET_WEBHOOK_SECRET") or _session_secret()).strip()
 TELEGRAM_WEBHOOK_SECRET = (os.environ.get("TELEGRAM_WEBHOOK_SECRET") or "").strip()
 WALLET_ADMIN_TOKEN = (os.environ.get("WALLET_ADMIN_TOKEN") or "").strip()
+YOOKASSA_SHOP_ID = (os.environ.get("YOOKASSA_SHOP_ID") or "").strip()
+YOOKASSA_SECRET_KEY = (os.environ.get("YOOKASSA_SECRET_KEY") or "").strip()
+YOOKASSA_RETURN_URL = (os.environ.get("YOOKASSA_RETURN_URL") or "").strip() or (
+    (os.environ.get("WEBAPP_URL") or "https://monopoly-webapp-7mm6.onrender.com").rstrip("/") + "/?wallet_return=1")
+YOOKASSA_IPS = ("185.71.76.", "185.71.77.", "77.75.153.", "77.75.154.", "77.75.156.11",
+                "77.75.156.35", "2a02:5180:")
+
+
+def _yookassa_enabled():
+    return bool(YOOKASSA_SHOP_ID and YOOKASSA_SECRET_KEY)
+
+
+def _yookassa_api(method, path, body=None, idempotence_key=None):
+    auth = base64.b64encode((YOOKASSA_SHOP_ID + ":" + YOOKASSA_SECRET_KEY).encode("utf-8")).decode("ascii")
+    headers = {"Authorization": "Basic " + auth, "Accept": "application/json"}
+    data = json.dumps(body, ensure_ascii=False).encode("utf-8") if body is not None else None
+    if data is not None:
+        headers["Content-Type"] = "application/json"
+    if idempotence_key:
+        headers["Idempotence-Key"] = str(idempotence_key)
+    req = urllib.request.Request("https://api.yookassa.ru/v3" + path, data=data,
+                                 headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _yookassa_ip_ok(handler):
+    ip = client_ip(handler)
+    return any(ip.startswith(prefix) for prefix in YOOKASSA_IPS)
 
 
 def _tg_api(method, payload):
@@ -3136,6 +3166,7 @@ class Handler(BaseHTTPRequestHandler):
                                    "orders": wallet.orders(uid, 30),
                                    "packages": wallet.packages(True),
                                    "sandbox": WALLET_SANDBOX,
+                                   "web_provider": "web_yookassa" if _yookassa_enabled() else ("web_sandbox" if WALLET_SANDBOX else ""),
                                    "telegram_user": key.startswith("tg:")})
 
         if path == "/api/wallet/link_code":
@@ -3167,10 +3198,30 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"error": "telegram_required"}, 403)
             if provider == "web_sandbox" and not WALLET_SANDBOX:
                 return self.send_json({"error": "provider_disabled"}, 403)
+            if provider == "web_yookassa" and not _yookassa_enabled():
+                return self.send_json({"error": "provider_disabled"}, 403)
+            if provider not in ("telegram_stars", "web_sandbox", "web_yookassa"):
+                return self.send_json({"error": "provider_disabled"}, 403)
             order, err = wallet.create_order(uid, str(data.get("package_id") or ""), provider)
             if err:
                 return self.send_json({"error": err}, 400)
-            return self.send_json({"ok": True, "order": order})
+            if provider == "web_yookassa":
+                try:
+                    pay = _yookassa_api("POST", "/payments", {
+                        "amount": {"value": "%.2f" % order["amount"], "currency": order["currency"]},
+                        "capture": True,
+                        "confirmation": {"type": "redirect", "return_url": YOOKASSA_RETURN_URL},
+                        "description": "%d монет Монополия" % order["coins_amount"],
+                        "metadata": {"order_id": order["id"], "user_id": order["user_id"]},
+                    }, idempotence_key=order["id"])
+                    order = wallet.set_order_meta(order["id"], status="processing",
+                                                  provider_payment_id=pay.get("id", ""),
+                                                  payment_url=(pay.get("confirmation") or {}).get("confirmation_url", ""))
+                except Exception as e:
+                    wallet.set_order_status(order["id"], "failed")
+                    return self.send_json({"error": "provider_error", "detail": str(e)[:160]}, 502)
+            return self.send_json({"ok": True, "order": order,
+                                   "payment_url": order.get("payment_url") or ""})
 
         if path == "/api/wallet/stars/invoice":
             key, uid = _wallet_session_uid(data)
@@ -3207,6 +3258,46 @@ class Handler(BaseHTTPRequestHandler):
             if err:
                 return self.send_json({"error": err}, 409)
             return self.send_json({"ok": True, "balance": wallet.get_balance(uid), "order": done})
+
+        if path == "/api/wallet/webhook/yookassa":
+            if not _yookassa_enabled():
+                return self.send_json({"error": "provider_disabled"}, 403)
+            if (os.environ.get("YOOKASSA_ENFORCE_IP") or "").strip() in ("1", "true", "yes") and not _yookassa_ip_ok(self):
+                return self.send_json({"error": "forbidden"}, 403)
+            # Подлинность подтверждаем серверным GET к ЮKassa (уведомления не подписаны HMAC),
+            # IP-allowlist дополнительно отсекает чужие запросы.
+            evt = str(data.get("event") or "")
+            obj = data.get("object") or {}
+            ptype = str(obj.get("payment_id") or obj.get("id") or "")
+            if not ptype:
+                return self.send_json({"ok": True})
+            try:
+                if evt == "refund.succeeded":
+                    rf = _yookassa_api("GET", "/refunds/" + quote(ptype, safe=""))
+                    pay_id = str(rf.get("payment_id") or "")
+                    pay = _yookassa_api("GET", "/payments/" + quote(pay_id, safe="")) if pay_id else {}
+                    oid = str(((pay.get("metadata") or {}).get("order_id")) or "")
+                    order = wallet.get_order(oid)
+                    if order and order["provider"] == "web_yookassa" and rf.get("status") == "succeeded":
+                        amt = int(round(float((rf.get("amount") or {}).get("value") or 0)))
+                        if amt == order["amount"] and (rf.get("amount") or {}).get("currency") == order["currency"]:
+                            wallet.refund_order(oid, ptype, amt)
+                    return self.send_json({"ok": True})
+                pay = _yookassa_api("GET", "/payments/" + quote(ptype, safe=""))
+                oid = str(((pay.get("metadata") or {}).get("order_id")) or "")
+                order = wallet.get_order(oid)
+                if not order or order["provider"] != "web_yookassa":
+                    return self.send_json({"ok": True})
+                amt = int(round(float((pay.get("amount") or {}).get("value") or 0)))
+                currency_ok = (pay.get("amount") or {}).get("currency") == order["currency"]
+                amount_ok = amt == order["amount"]
+                if evt == "payment.succeeded" and pay.get("status") == "succeeded" and pay.get("paid") and currency_ok and amount_ok:
+                    wallet.pay_order(oid, ptype, "web_yookassa", pay)
+                elif evt == "payment.canceled" and pay.get("status") == "canceled":
+                    wallet.set_order_status(oid, "cancelled")
+            except Exception as e:
+                print("[wallet] yookassa webhook verify failed:", e, flush=True)
+            return self.send_json({"ok": True})
 
         if path == "/api/wallet/webhook":
             if not _wallet_webhook_ok(self.headers, getattr(self, "_raw_body", b"{}")):
@@ -3292,6 +3383,17 @@ class Handler(BaseHTTPRequestHandler):
             ref, err = wallet.refund_order(oid, ref_id, data.get("amount"))
             if err:
                 return self.send_json({"error": err}, 400)
+            if order["provider"] == "web_yookassa" and order.get("provider_payment_id") and not ref["needs_review"]:
+                try:
+                    yk_ref = _yookassa_api("POST", "/refunds", {
+                        "payment_id": order["provider_payment_id"],
+                        "amount": {"value": "%.2f" % ref["amount"], "currency": order["currency"]},
+                        "description": "Возврат монет Монополия",
+                    }, idempotence_key=ref_id)
+                    wallet.store.save("refunds", {**wallet._all("refunds"),
+                                                  ref["id"]: {**ref, "provider_refund_id": yk_ref.get("id", ref_id)}})
+                except Exception as _e:
+                    print("[wallet] yookassa refund failed:", _e, flush=True)
             if order["provider"] == "telegram_stars" and order.get("charge_id") and not ref["needs_review"]:
                 tg_uid = wallet.identity_provider_id(order["user_id"], "tg")
                 if tg_uid:
