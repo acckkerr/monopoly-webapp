@@ -17,6 +17,15 @@ import time
 from urllib.parse import parse_qsl
 
 PACKAGE_SIZES = (1000, 5000, 10000, 25000, 50000, 100000)
+# Подтверждённые владельцем цены (серверный источник истины; env COIN_PACKAGES_CONFIG переопределяет).
+APPROVED_PACKAGES = {
+    "1000":   {"web_price": 49,   "web_currency": "RUB", "telegram_stars_price": 25,   "is_active": True},
+    "5000":   {"web_price": 199,  "web_currency": "RUB", "telegram_stars_price": 100,  "is_active": True},
+    "10000":  {"web_price": 349,  "web_currency": "RUB", "telegram_stars_price": 175,  "is_active": True},
+    "25000":  {"web_price": 799,  "web_currency": "RUB", "telegram_stars_price": 400,  "is_active": True},
+    "50000":  {"web_price": 1449, "web_currency": "RUB", "telegram_stars_price": 725,  "is_active": True},
+    "100000": {"web_price": 2699, "web_currency": "RUB", "telegram_stars_price": 1350, "is_active": True},
+}
 ORDER_STATUSES = ("pending", "processing", "paid", "failed", "cancelled", "refunded", "partially_refunded")
 
 
@@ -235,7 +244,7 @@ class CoinWalletService:
     # ---------- пакеты ----------
     def seed_packages(self, config=None):
         """Создаёт 6 пакетов; цены НЕ выдумываются — берутся только из конфигурации сервера."""
-        cfg = config or {}
+        cfg = APPROVED_PACKAGES if config is None else config
         with self.lock:
             pkgs = self._all("packages")
             for coins in PACKAGE_SIZES:

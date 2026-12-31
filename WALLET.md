@@ -22,6 +22,17 @@
 | coin_wallets | `wallet:wallets` | `user_id` |
 | coin_ledger | `wallet:ledger` | `operation_id` |
 | coin_packages | `wallet:packages` | `package_id` |
+
+Подтверждённые цены (в `wallet.py` → `APPROVED_PACKAGES`, серверный источник истины; при необходимости переопределяются env `COIN_PACKAGES_CONFIG`):
+
+| Монет | Web, ₽ | Telegram Stars, ⭐ |
+|---:|---:|---:|
+| 1 000 | 49 | 25 |
+| 5 000 | 199 | 100 |
+| 10 000 | 349 | 175 |
+| 25 000 | 799 | 400 |
+| 50 000 | 1 449 | 725 |
+| 100 000 | 2 699 | 1 350 |
 | link_codes | `wallet:link_codes` | `link_id` |
 | payment_orders | `wallet:orders` | `order_id` |
 | payment_transactions | `wallet:transactions` | `transaction_id` (уникальный `provider_transaction_id`) |
@@ -54,9 +65,9 @@
 - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` — хранилище.
 - `TELEGRAM_WEBHOOK_SECRET` — токен для `X-Telegram-Bot-Api-Secret-Token`.
 - `TELEGRAM_WEBHOOK_URL=https://monopoly-webapp-7mm6.onrender.com/tg/webhook` — если включён webhook-режим (рекомендуется на Render). Затем `python bot.py` вызовет `setWebhook` с `allowed_updates=["message","pre_checkout_query"]`.
-- `COIN_PACKAGES_CONFIG` (или файл `coin_packages.json`, gitignored) — **подтверждённые** цены, например:
-  `{"1000":{"web_price":...,"web_currency":"RUB","telegram_stars_price":...,"is_active":true}}`.
-  Пока цены не заданы, пакеты неактивны и покупки недоступны.
+- `COIN_PACKAGES_CONFIG` (необязательно) — переопределение подтверждённых цен из `APPROVED_PACKAGES`, например:
+  `{"1000":{"web_price":49,"web_currency":"RUB","telegram_stars_price":25,"is_active":true}}`.
+  Без env автоматически применяются утверждённые цены из таблицы выше.
 - `WALLET_WEBHOOK_SECRET` — секрет подписи webhook Web-провайдера.
 - `WALLET_ADMIN_TOKEN` — токен админских возвратов (`X-Wallet-Admin`).
 - `WALLET_SANDBOX=1` — включает тестовый Web-режим (реальные деньги не списываются).
@@ -79,7 +90,7 @@
 
 ## 7. Нерешённые вопросы
 
-1. **Подтверждённые цены** для 6 пакетов (Web и Stars) и одобренный Web-провайдер — заблокировано согласованием бизнеса.
+1. **Одобренный Web-провайдер** и его реальный webhook — цены уже утверждены и включены в `APPROVED_PACKAGES`.
 2. **Реальные тестовые платежи** в Telegram Stars и у Web-провайдера ещё не проводились: до этого система НЕ считается готовой к production.
 3. **Политика споров** при возврате уже потраченных монет: текущая реализация не уводит баланс в минус и помечает возврат `manual_review`; нужен регламент администратора.
 4. **Несколько одновременных инстансов**: CAS обеспечивает версионирование, но при высокой конкуренции возможны ретраи; для коммерческой нагрузки желательна реляционная БД с транзакциями и уникальными ограничениями вместо JSONB-документов.

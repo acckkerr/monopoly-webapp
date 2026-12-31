@@ -20,3 +20,13 @@ services:
         sync: false
       - key: ALLOWED_ORIGINS
         sync: false
+      - key: COIN_PACKAGES_CONFIG
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: TELEGRAM_WEBHOOK_URL
+        sync: false
+      - key: WALLET_WEBHOOK_SECRET
+        sync: false
+      - key: WALLET_ADMIN_TOKEN
+        sync: false

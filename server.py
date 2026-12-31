@@ -40,7 +40,7 @@ import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from wallet import CoinWalletService
+from wallet import CoinWalletService, APPROVED_PACKAGES
 from urllib.parse import urlparse, parse_qs, parse_qsl, quote
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -2056,7 +2056,7 @@ def _wallet_packages_config():
                 return cfg
         except Exception:
             pass
-    return {}
+    return APPROVED_PACKAGES
 
 
 def _wallet_uid_for_key(key):
