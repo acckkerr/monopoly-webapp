@@ -114,8 +114,16 @@ def handle_message(msg: dict):
         )
     elif text.startswith("/play"):
         send_message(chat_id, "Открывай игру 👇", reply_markup=webapp_keyboard())
+    elif text.startswith("/terms"):
+        send_message(chat_id,
+            "Условия покупки монет: это виртуальная валюта только вне игровых партий. "
+            "Монеты не дают игровых денег, недвижимости или преимуществ внутри партии. "
+            "Баланс единый для Web и Telegram, привязан к аккаунту и не выводится в деньги.")
+    elif text.startswith("/paysupport"):
+        send_message(chat_id,
+            "Поддержка платежей: по вопросам оплаты, Stars и возвратов напишите администратору проекта.")
     elif text.startswith("/help"):
-        send_message(chat_id, "Команды: /start — открыть игру, /play — то же самое. Приятной игры! 🎲")
+        send_message(chat_id, "Команды: /start — открыть игру, /play — играть, /terms — условия, /paysupport — поддержка оплат. 🎲")
     else:
         send_message(chat_id, "Набери /start, чтобы начать игру 🎲", reply_markup=webapp_keyboard())
 
@@ -130,7 +138,8 @@ def bot_loop():
     offset = 0
     while True:
         try:
-            resp = api("getUpdates", {"offset": offset, "timeout": 30, "allowed_updates": ["message"]})
+            resp = api("getUpdates", {"offset": offset, "timeout": 30,
+                                      "allowed_updates": ["message", "pre_checkout_query"]})
             for upd in resp.get("result", []):
                 offset = upd["update_id"] + 1
                 msg = upd.get("message")
@@ -181,7 +190,23 @@ def main():
     t = threading.Thread(target=server.serve_forever, daemon=True)
     t.start()
     print(f"[http] Игра доступна: http://localhost:{PORT}/index.html", flush=True)
-    print(f"[http] WebApp URL для Telegram: {WEBAPP_URL}", flush=True)
+    print(f"[http] WebApp URL для Telegram: {webapp_url()}", flush=True)
+    hook_url = os.environ.get("TELEGRAM_WEBHOOK_URL", "").strip()
+    hook_secret = os.environ.get("TELEGRAM_WEBHOOK_SECRET", "").strip()
+    if TOKEN and hook_url:
+        try:
+            api("setWebhook", {"url": hook_url, "secret_token": hook_secret,
+                               "allowed_updates": ["message", "pre_checkout_query"]})
+            print(f"[bot] Webhook установлен: {hook_url}", flush=True)
+        except Exception as e:
+            print(f"[bot] Не удалось установить webhook: {e}", flush=True)
+        try:
+            while True:
+                threading.Event().wait(60)
+        except KeyboardInterrupt:
+            pass
+        server.shutdown()
+        return
     try:
         bot_loop()
     except KeyboardInterrupt:

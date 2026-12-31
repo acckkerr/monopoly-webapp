@@ -40,6 +40,7 @@ import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from wallet import CoinWalletService
 from urllib.parse import urlparse, parse_qs, parse_qsl, quote
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -103,6 +104,13 @@ RATE_LIMITS = {
     "/api/auth/logout": (30, 600),
     "/api/intent": (240, 60),
     "/api/state": (600, 60),
+    "/api/wallet": (60, 60),
+    "/api/wallet/link_code": (10, 600),
+    "/api/wallet/link": (20, 600),
+    "/api/wallet/orders": (30, 600),
+    "/api/wallet/stars/invoice": (30, 600),
+    "/api/wallet/webhook": (600, 60),
+    "/api/wallet/refund": (60, 60),
 }
 
 
@@ -857,7 +865,7 @@ def record_room_match(room, state):
                                   ptrades=int(_num(_acc.get("ptrades"))),
                                   alive=bool(e.get("alive", True)),
                                   duration=int(_num(match.get("duration"))))
-            prof["coins"] = _num(prof.get("coins")) + 25 + (75 if e["won"] else 0)
+            _wallet_credit(e["pkey"], 25 + (75 if e["won"] else 0), "match_reward", mid)
         save_profiles()
     with matches_lock:
         matches[mid] = match
@@ -925,7 +933,7 @@ def record_client_match(key, data):
                     prof["local_reward_count"] = 0
                 if _num(prof.get("local_reward_count")) < 20:
                     prof["local_reward_count"] = _num(prof.get("local_reward_count")) + 1
-                    prof["coins"] = _num(prof.get("coins")) + 25 + (75 if entry["won"] else 0)
+                    _wallet_credit(key, 25 + (75 if entry["won"] else 0), "local_match_reward", mid)
                 save_profiles()
         with matches_lock:
             save_matches()
@@ -2009,6 +2017,100 @@ def _session_secret():
     return (_bot_token() or SUPABASE_KEY or "monopoly-local")
 
 
+# ===== Unified Coin Wallet (Web + Telegram Stars) =====
+class ServerWalletStore:
+    """Адаптер CoinWalletService: Supabase mono_kv (wallet:*) или локальные JSON-файлы."""
+    def _path(self, name):
+        return os.path.join(BASE_DIR, "wallet_" + str(name) + ".json")
+
+    def load(self, name):
+        if SUPABASE_ENABLED:
+            return _load_remote_doc("wallet:" + str(name))
+        return _load_json_file(self._path(name))
+
+    def save(self, name, data):
+        if SUPABASE_ENABLED:
+            return _save_remote_doc("wallet:" + str(name), data, merge=True)
+        _save_json_file(self._path(name), data)
+        return True
+
+
+wallet = CoinWalletService(ServerWalletStore(), _session_secret())
+
+
+def _wallet_packages_config():
+    raw = (os.environ.get("COIN_PACKAGES_CONFIG") or "").strip()
+    if raw:
+        try:
+            cfg = json.loads(raw)
+            if isinstance(cfg, dict):
+                return cfg
+        except Exception as e:
+            print("[wallet] bad COIN_PACKAGES_CONFIG:", e, flush=True)
+    path = os.path.join(BASE_DIR, "coin_packages.json")
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                cfg = json.load(f)
+            if isinstance(cfg, dict):
+                return cfg
+        except Exception:
+            pass
+    return {}
+
+
+def _wallet_uid_for_key(key):
+    key = str(key or "")
+    if key.startswith("tg:"):
+        return wallet.ensure_user("tg", key[3:])
+    if key.startswith("anon:"):
+        return wallet.ensure_user("anon", key)
+    return wallet.ensure_user("web", key)
+
+
+def _wallet_credit(key, amount, source, reference_id=""):
+    uid = _wallet_uid_for_key(key)
+    bal, _ = wallet.credit(uid, amount, source, reference_id)
+    prof = profiles.get(str(key or ""))
+    if isinstance(prof, dict):
+        prof["coins"] = bal
+    return bal
+
+
+def _wallet_debit(key, amount, source, reference_id=""):
+    uid = _wallet_uid_for_key(key)
+    bal, entry = wallet.debit(uid, amount, source, reference_id)
+    if entry:
+        prof = profiles.get(str(key or ""))
+        if isinstance(prof, dict):
+            prof["coins"] = bal
+    return bal, entry
+
+
+def _wallet_migrate_profiles():
+    """Однократный перенос существующих профильных монет в единый кошелёк."""
+    migrated = wallet._all("migrated")
+    for key, prof in list(profiles.items()):
+        if key in migrated or not isinstance(prof, dict):
+            continue
+        bal = int(_num(prof.get("coins") or 0))
+        uid = _wallet_uid_for_key(key)
+        if bal:
+            cur = wallet.get_balance(uid)
+            if cur < bal:
+                wallet.credit(uid, bal - cur, "migration", key, "migration")
+            prof["coins"] = wallet.get_balance(uid)
+        migrated[key] = True
+    wallet.store.save("migrated", migrated)
+
+
+try:
+    wallet.seed_packages(_wallet_packages_config())
+    _wallet_migrate_profiles()
+except Exception as _e:
+    print("[wallet] init failed:", _e, flush=True)
+
+
 def _token_version(key):
     """Версия токенов профиля хранится в Supabase, поэтому отзыв переживает редеплой."""
     try:
@@ -2370,6 +2472,49 @@ def _cleanup_rooms(max_age=6 * 3600, max_rooms=120):
             pass
 
 
+# ===== Платёжные адаптеры и утилиты кошелька =====
+WALLET_SANDBOX = (os.environ.get("WALLET_SANDBOX") or "").strip() in ("1", "true", "yes")
+WALLET_WEBHOOK_SECRET = (os.environ.get("WALLET_WEBHOOK_SECRET") or _session_secret()).strip()
+TELEGRAM_WEBHOOK_SECRET = (os.environ.get("TELEGRAM_WEBHOOK_SECRET") or "").strip()
+WALLET_ADMIN_TOKEN = (os.environ.get("WALLET_ADMIN_TOKEN") or "").strip()
+
+
+def _tg_api(method, payload):
+    tok = _bot_token()
+    if not tok:
+        raise RuntimeError("bot_token_missing")
+    req = urllib.request.Request("https://api.telegram.org/bot" + tok + "/" + method,
+                                 data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=12) as resp:
+        return json.loads(resp.read().decode("utf-8"))
+
+
+def _wallet_session_uid(data):
+    key = sanitize_profile_key(data.get("key") or "")
+    if not key:
+        return "", ""
+    err = _check_profile_auth(data, key)
+    if err:
+        return "", ""
+    return key, _wallet_uid_for_key(key)
+
+
+def _wallet_webhook_ok(headers, raw_body):
+    """Проверка подписи HMAC-SHA256 вебхука Web-провайдера."""
+    sig = headers.get("X-Wallet-Signature") or ""
+    calc = hmac.new(WALLET_WEBHOOK_SECRET.encode("utf-8"), raw_body, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(sig, calc)
+
+
+def _wallet_answer_pre_checkout(query_id, ok, error_message=""):
+    try:
+        _tg_api("answerPreCheckoutQuery", {"pre_checkout_query_id": query_id, "ok": bool(ok),
+                                           **({} if ok else {"error_message": error_message or "Не удалось подтвердить заказ"})})
+    except Exception as e:
+        print("[wallet] answerPreCheckoutQuery failed:", e, flush=True)
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -2447,6 +2592,7 @@ class Handler(BaseHTTPRequestHandler):
             length = self.MAX_BODY
         length = max(0, length)
         raw = self.rfile.read(length) if length else b"{}"
+        self._raw_body = raw
         try:
             data = json.loads(raw.decode("utf-8") or "{}")
         except Exception:
@@ -2756,8 +2902,10 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     dev_out = ""
             access, refresh = issue_session(key, auth_date)
+            uid = _wallet_uid_for_key(key)
             out = {"ok": True, "key": key, "session": access,
-                   "refresh": refresh, "expires": SESSION_TTL}
+                   "refresh": refresh, "expires": SESSION_TTL,
+                   "user_id": uid, "wallet_balance": wallet.get_balance(uid)}
             if dev_out:
                 out["device_token"] = dev_out
             return self.send_json(out)
@@ -2964,6 +3112,183 @@ class Handler(BaseHTTPRequestHandler):
             stored = binding_to_desc(avatars.get(tg_id), tg_id) or {"kind": "emoji", "emoji": ALLOWED_EMOJIS[0]}
             return self.send_json({"ok": True, "avatar": stored})
 
+        # ===== Unified Coin Wallet API =====
+        if path == "/api/wallet":
+            key, uid = _wallet_session_uid(data)
+            if not uid:
+                return self.send_json({"error": "session_required"}, 401)
+            return self.send_json({"ok": True, "user_id": uid,
+                                   "balance": wallet.get_balance(uid),
+                                   "ledger": wallet.ledger(uid, 50),
+                                   "orders": wallet.orders(uid, 30),
+                                   "packages": wallet.packages(True),
+                                   "sandbox": WALLET_SANDBOX,
+                                   "telegram_user": key.startswith("tg:")})
+
+        if path == "/api/wallet/link_code":
+            key, uid = _wallet_session_uid(data)
+            if not uid:
+                return self.send_json({"error": "session_required"}, 401)
+            return self.send_json({"ok": True, "code": wallet.create_link_code(uid), "expires": 600})
+
+        if path == "/api/wallet/link":
+            key, uid = _wallet_session_uid(data)
+            if not uid:
+                return self.send_json({"error": "session_required"}, 401)
+            ok, merged, err = wallet.redeem_link_code(uid, data.get("code"))
+            if not ok:
+                return self.send_json({"error": err}, 400)
+            with profiles_lock:
+                for pk, prof in profiles.items():
+                    if isinstance(prof, dict) and _wallet_uid_for_key(pk) == merged:
+                        prof["coins"] = wallet.get_balance(merged)
+                save_profiles()
+            return self.send_json({"ok": True, "user_id": merged, "balance": wallet.get_balance(merged)})
+
+        if path == "/api/wallet/orders":
+            key, uid = _wallet_session_uid(data)
+            if not uid:
+                return self.send_json({"error": "session_required"}, 401)
+            provider = str(data.get("provider") or "")
+            if provider == "telegram_stars" and not key.startswith("tg:"):
+                return self.send_json({"error": "telegram_required"}, 403)
+            if provider == "web_sandbox" and not WALLET_SANDBOX:
+                return self.send_json({"error": "provider_disabled"}, 403)
+            order, err = wallet.create_order(uid, str(data.get("package_id") or ""), provider)
+            if err:
+                return self.send_json({"error": err}, 400)
+            return self.send_json({"ok": True, "order": order})
+
+        if path == "/api/wallet/stars/invoice":
+            key, uid = _wallet_session_uid(data)
+            if not uid or not key.startswith("tg:"):
+                return self.send_json({"error": "telegram_required"}, 403)
+            order, err = wallet.create_order(uid, str(data.get("package_id") or ""), "telegram_stars")
+            if err:
+                return self.send_json({"error": err}, 400)
+            wallet.set_order_status(order["id"], "processing")
+            try:
+                inv = _tg_api("createInvoice", {
+                    "title": "Монеты Монополия",
+                    "description": "%d монет для профиля" % order["coins_amount"],
+                    "payload": order["id"], "currency": "XTR",
+                    "prices": [{"label": "%d монет" % order["coins_amount"], "amount": order["amount"]}],
+                })
+                link = (inv.get("result") or {}).get("invoice_link") or ""
+            except Exception as e:
+                wallet.set_order_status(order["id"], "failed")
+                return self.send_json({"error": "invoice_failed", "detail": str(e)[:120]}, 502)
+            return self.send_json({"ok": True, "order": order, "invoice_link": link})
+
+        if path == "/api/wallet/pay/sandbox":
+            # Только тестовый режим (WALLET_SANDBOX=1): реальные деньги не списываются.
+            if not WALLET_SANDBOX:
+                return self.send_json({"error": "provider_disabled"}, 403)
+            key, uid = _wallet_session_uid(data)
+            if not uid:
+                return self.send_json({"error": "session_required"}, 401)
+            order = wallet.get_order(str(data.get("order_id") or ""))
+            if not order or order["user_id"] != uid or order["provider"] != "web_sandbox":
+                return self.send_json({"error": "forbidden"}, 403)
+            done, err = wallet.pay_order(order["id"], "sandbox:" + order["id"], "web_sandbox", {"sandbox": True})
+            if err:
+                return self.send_json({"error": err}, 409)
+            return self.send_json({"ok": True, "balance": wallet.get_balance(uid), "order": done})
+
+        if path == "/api/wallet/webhook":
+            if not _wallet_webhook_ok(self.headers, getattr(self, "_raw_body", b"{}")):
+                return self.send_json({"error": "bad_signature"}, 401)
+            event = str(data.get("event") or "")
+            oid = str(data.get("order_id") or "")
+            order = wallet.get_order(oid)
+            if not order:
+                return self.send_json({"error": "order_not_found"}, 404)
+            if event == "payment.succeeded":
+                if int(data.get("amount") or 0) != order["amount"] or data.get("currency") != order["currency"]:
+                    return self.send_json({"error": "amount_mismatch"}, 400)
+                done, err = wallet.pay_order(oid, data.get("transaction_id") or data.get("charge_id"),
+                                             order["provider"], data)
+                if err:
+                    return self.send_json({"error": err}, 409)
+                return self.send_json({"ok": True, "balance": wallet.get_balance(order["user_id"])})
+            if event == "payment.failed":
+                wallet.set_order_status(oid, "failed")
+                return self.send_json({"ok": True})
+            if event == "payment.cancelled":
+                wallet.set_order_status(oid, "cancelled")
+                return self.send_json({"ok": True})
+            if event == "payment.refunded":
+                ref, err = wallet.refund_order(oid, data.get("refund_id") or data.get("transaction_id"))
+                if err:
+                    return self.send_json({"error": err}, 400)
+                return self.send_json({"ok": True, "refund": ref})
+            return self.send_json({"error": "unknown_event"}, 400)
+
+        if path == "/tg/webhook":
+            if TELEGRAM_WEBHOOK_SECRET:
+                if not hmac.compare_digest(self.headers.get("X-Telegram-Bot-Api-Secret-Token") or "",
+                                           TELEGRAM_WEBHOOK_SECRET):
+                    return self.send_json({"error": "bad_secret"}, 401)
+            pcq = data.get("pre_checkout_query")
+            if isinstance(pcq, dict):
+                oid = str(pcq.get("invoice_payload") or "")
+                order = wallet.get_order(oid)
+                tg_id = str(((pcq.get("from") or {}).get("id")) or "")
+                uid = wallet.user_id_for("tg", tg_id)
+                ok = bool(order and order["currency"] == "XTR" and order["status"] in ("pending", "processing")
+                          and order["amount"] == int(pcq.get("total_amount") or 0)
+                          and uid and order["user_id"] == uid)
+                _wallet_answer_pre_checkout(pcq.get("id"), ok, "" if ok else "Заказ не найден или сумма не совпадает")
+                return self.send_json({"ok": True})
+            msg = data.get("message")
+            if isinstance(msg, dict):
+                sp = msg.get("successful_payment")
+                if isinstance(sp, dict):
+                    oid = str(sp.get("invoice_payload") or "")
+                    order = wallet.get_order(oid)
+                    tg_id = str(((msg.get("from") or {}).get("id")) or "")
+                    uid = wallet.user_id_for("tg", tg_id)
+                    charge = str(sp.get("telegram_payment_charge_id") or "")
+                    if not order or not uid or order["user_id"] != uid or order["currency"] != "XTR":
+                        return self.send_json({"ok": True})
+                    if int(sp.get("total_amount") or 0) != order["amount"]:
+                        return self.send_json({"ok": True})
+                    wallet.pay_order(oid, charge, "telegram_stars", sp)
+                    return self.send_json({"ok": True})
+                text = (msg.get("text") or "").strip()
+                chat_id = (msg.get("chat") or {}).get("id")
+                if text.startswith("/terms"):
+                    _tg_api("sendMessage", {"chat_id": chat_id, "text":
+                        "Условия: покупаемые монеты — виртуальная валюта только вне игровых партий. "
+                        "Они не дают игровых денег, недвижимости или преимуществ внутри партии. "
+                        "Монеты привязаны к единому аккаунту и не выводятся обратно в деньги."})
+                elif text.startswith("/paysupport"):
+                    _tg_api("sendMessage", {"chat_id": chat_id, "text":
+                        "Поддержка платежей: по вопросам оплаты и возвратов напишите администратору проекта."})
+            return self.send_json({"ok": True})
+
+        if path == "/api/wallet/refund":
+            admin = self.headers.get("X-Wallet-Admin") or ""
+            if not WALLET_ADMIN_TOKEN or not hmac.compare_digest(admin, WALLET_ADMIN_TOKEN):
+                return self.send_json({"error": "forbidden"}, 403)
+            oid = str(data.get("order_id") or "")
+            order = wallet.get_order(oid)
+            if not order:
+                return self.send_json({"error": "order_not_found"}, 404)
+            ref_id = str(data.get("refund_id") or ("admin:" + oid))
+            ref, err = wallet.refund_order(oid, ref_id, data.get("amount"))
+            if err:
+                return self.send_json({"error": err}, 400)
+            if order["provider"] == "telegram_stars" and order.get("charge_id") and not ref["needs_review"]:
+                tg_uid = wallet.identity_provider_id(order["user_id"], "tg")
+                if tg_uid:
+                    try:
+                        _tg_api("refundStarPayment", {"user_id": int(tg_uid),
+                                                      "telegram_payment_charge_id": order["charge_id"]})
+                    except Exception as _e:
+                        print("[wallet] refundStarPayment failed:", _e, flush=True)
+            return self.send_json({"ok": True, "refund": ref})
+
         if path == "/api/profile":
             key = sanitize_profile_key(data.get("key"))
             if not key:
@@ -2981,6 +3306,8 @@ class Handler(BaseHTTPRequestHandler):
                         if isinstance(_p, dict):
                             obj = dict(obj)
                             obj["dailyQuests"] = _q
+                            obj["user_id"] = _wallet_uid_for_key(key)
+                            obj["wallet_balance"] = wallet.get_balance(obj["user_id"])
                     except Exception:
                         pass
                 return _orig_send_json(obj, status)
@@ -3009,6 +3336,7 @@ class Handler(BaseHTTPRequestHandler):
                 prof["last_seen"] = int(time.time())
                 if "coins" not in prof:
                     prof["coins"] = 100
+                    _wallet_credit(key, 100, "welcome", key)
                 if not isinstance(prof.get("case_grants"), list):
                     prof["case_grants"] = []
                 if not isinstance(prof.get("case_history"), list):
@@ -3026,13 +3354,13 @@ class Handler(BaseHTTPRequestHandler):
                             prof["sync_code"] = _cand
                             break
                 if key.lower().startswith("anon:6afe27") and not prof.get("coin_grant_6afe27"):
-                    prof["coins"] = int(prof.get("coins") or 0) + 10000
+                    _wallet_credit(key, 10000, "grant", "6afe27")
                     prof["coin_grant_6afe27"] = True
                 for _g in ("anon:6afe27", "tg:1011268044"):
                     _flag = "grant100k_" + _g.replace(":", "_")
                     _hit = (key.lower() == _g) if _g.startswith("tg:") else key.lower().startswith(_g)
                     if _hit and not prof.get(_flag):
-                        prof["coins"] = int(prof.get("coins") or 0) + 100000
+                        _wallet_credit(key, 100000, "grant", _g)
                         prof[_flag] = True
                 _case_prize = None
                 _linked_key = None
@@ -3056,7 +3384,7 @@ class Handler(BaseHTTPRequestHandler):
                     if qrow["claimed"] or qrow["progress"] < qdef["target"]:
                         return self.send_json({"error": "quest_not_ready"}, 400)
                     prof["daily_quests"]["claimed"].append(qid)
-                    prof["coins"] = _num(prof.get("coins")) + int(qdef["reward"])
+                    _wallet_credit(key, int(qdef["reward"]), "quest:" + qid, qs["date"])
                     save_profiles()
                     return self.send_json({"ok": True, "reward": int(qdef["reward"]),
                                            "coins": int(prof["coins"]), "dailyQuests": _quest_state(prof, key)})
@@ -3080,6 +3408,20 @@ class Handler(BaseHTTPRequestHandler):
                         profiles[key] = prof
                         save_profiles()
                         return self.send_json({"error": "bad_code"}, 400)
+                    # Объединяем единый кошелёк и идентичности, чтобы монеты не раздваивались
+                    _src_uid = _wallet_uid_for_key(key)
+                    _dst_uid = _wallet_uid_for_key(_tk)
+                    if _src_uid and _dst_uid and _src_uid != _dst_uid:
+                        _move = wallet.get_balance(_src_uid)
+                        if _move:
+                            wallet.debit(_src_uid, _move, "account_merge", "sync_redeem")
+                            wallet.credit(_dst_uid, _move, "account_merge", "sync_redeem")
+                        _ids = wallet._all("identities")
+                        for _ident in _ids.values():
+                            if isinstance(_ident, dict) and _ident.get("user_id") == _src_uid:
+                                _ident["user_id"] = _dst_uid
+                        wallet.store.save("identities", _ids)
+                        prof["coins"] = wallet.get_balance(_dst_uid)
                     profiles[_tk] = _tprof
                     prof = _tprof
                     key = _tk
@@ -3187,7 +3529,7 @@ class Handler(BaseHTTPRequestHandler):
                         return self.send_json({"error": "bad_case"}, 400)
                     _price, _pool, _refund = _spec
                     _pool = case_pool_for_uid(_pool, prof.get("uid"))
-                    _bal = int(prof.get("coins") or 0)
+                    _bal = wallet.get_balance(_wallet_uid_for_key(key))
                     if _bal < _price:
                         return self.send_json({"error": "insufficient_coins", "coins": _bal}, 400)
 
@@ -3205,15 +3547,17 @@ class Handler(BaseHTTPRequestHandler):
 
                     _pick = secrets.SystemRandom().choices([x[0] for x in _pool], weights=[x[1] for x in _pool], k=1)[0]
                     _dup = _already(_pick)
-                    _bal -= _price
+                    _bal, _debit_op = _wallet_debit(key, _price, "case_open", "case:" + _cid)
+                    if not _debit_op:
+                        return self.send_json({"error": "insufficient_coins", "coins": _bal}, 400)
                     if _dup:
-                        _bal += _refund
+                        _bal = _wallet_credit(key, _refund, "case_duplicate_refund", "case:" + _cid)
                     else:
                         _gr = prof.get("case_grants") or []
                         if _pick not in _gr:
                             _gr.append(_pick)
                         prof["case_grants"] = _gr[-100:]
-                    prof["coins"] = _bal
+                    prof["coins"] = wallet.get_balance(_wallet_uid_for_key(key))
                     prof["cases_opened"] = int(prof.get("cases_opened") or 0) + 1
                     _hist = prof.get("case_history") or []
                     _hist.append({"case": _cid, "banner": _pick, "duplicate": _dup, "refund": (_refund if _dup else 0), "ts": _now_inv})

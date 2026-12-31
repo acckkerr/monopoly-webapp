@@ -9,6 +9,8 @@ avatars.json
 matches.json
 rooms.json
 replays.json
+wallet_*.json
+coin_packages.json
 avatars_cache/
 
 __pycache__/

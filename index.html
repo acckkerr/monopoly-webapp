@@ -2862,6 +2862,13 @@
     .case-result-name{ font-size:21px; }
     .case-result-actions{ grid-template-columns:1fr; }
   }
+  /* --- единый кошелёк --- */
+  .wpkg{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);margin-bottom:8px}
+  .wpkg-main{flex:1;min-width:0}
+  .wpkg-amt{font-weight:900;color:#ffe6ac;font-size:15px}
+  .wpkg-price{font-size:12px;color:#8ea79c;margin-top:4px}
+  .wrow{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.06);font-size:12.5px;color:#d7e9e3}
+  .wrow b{color:#fde68a;white-space:nowrap}
   /* --- ежедневные задания --- */
   #questList{display:flex;flex-direction:column;gap:12px}
   .quest-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
@@ -3020,6 +3027,7 @@
     <label class="menu-label" for="setApi">Адрес сервера</label>
     <input class="menu-input" type="text" id="setApi" placeholder="Оставьте пустым, если игра загружена с сервера" style="padding-right:14px">
     <button class="find-btn" id="setSave" type="button" style="text-transform:none;letter-spacing:.3px">Сохранить</button>
+    <button type="button" id="setWalletBtn" style="width:100%;margin-top:12px;background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.45);color:#a7f3d0;border-radius:12px;padding:12px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit">Кошелёк монет</button>
     <button type="button" id="setLoginByCodeBtn" style="width:100%;margin-top:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);color:#e8f4f2;border-radius:12px;padding:12px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit">Войти по коду с другого устройства</button>
     <button type="button" id="logoutBtn" style="width:100%;margin-top:12px;background:rgba(220,38,38,.12);border:1px solid rgba(248,113,113,.55);color:#fca5a5;border-radius:12px;padding:12px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit">Выйти из аккаунта</button>
     <div style="text-align:center;margin-top:8px"><button class="ghost-link" id="setClose" type="button">Закрыть</button></div>
@@ -3140,7 +3148,7 @@
       <div class="prof-section">
         <div class="prof-sec-head">
           <h3><span class="prof-sec-ico gold"><span class="uico-slot" data-ico="gift"></span></span>Кейсы</h3>
-          <span class="case-coins"><span class="uico-slot" data-ico="coin"></span> <span id="caseCoins">0</span></span>
+          <span style="display:flex;align-items:center;gap:8px"><span class="case-coins"><span class="uico-slot" data-ico="coin"></span> <span id="caseCoins">0</span></span><button type="button" class="quest-btn ready" id="openWalletBtn">Пополнить</button></span>
         </div>
         <div class="prof-ava-note">Монеты начисляются за игры: +25 за партию и +75 за победу. В кейсах выпадают баннеры профиля навсегда; дубликат превращается в монеты.</div>
         <div class="case-grid" id="caseGrid"></div>
@@ -3239,6 +3247,26 @@
 
 </div>
   </div>
+
+<div class="modal-ov" id="walletModal" style="z-index:160">
+  <div class="modal-box glass" style="max-width:640px;width:95vw;max-height:90vh;overflow:auto;padding:18px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+      <h2 style="margin:0">Кошелёк монет</h2>
+      <span class="case-coins"><span class="uico-slot" data-ico="coin"></span> <span id="walletBalance">0</span></span>
+    </div>
+    <div class="prof-ava-note" id="walletMeta" style="margin-bottom:12px">Единый баланс для Web и Telegram. Монеты не влияют на деньги, поле и правила внутри партии.</div>
+    <div class="prof-tabs" id="walletTabs" style="grid-template-columns:repeat(3,1fr);margin:10px 0 14px">
+      <button type="button" class="prof-tab sel" data-wtab="packages">Пополнить</button>
+      <button type="button" class="prof-tab" data-wtab="history">История</button>
+      <button type="button" class="prof-tab" data-wtab="link">Привязка</button>
+    </div>
+    <div id="walletPanePackages"></div>
+    <div id="walletPaneHistory" style="display:none"></div>
+    <div id="walletPaneLink" style="display:none"></div>
+    <div id="walletMsg" class="friend-msg"></div>
+    <div style="text-align:center;margin-top:12px"><button type="button" class="ghost-link" id="walletClose">Закрыть</button></div>
+  </div>
+</div>
 
 <div class="modal-ov" id="caseOpenModal" style="z-index:158">
   <div class="modal-box glass case-modal">
@@ -7039,6 +7067,7 @@ $('profSave').addEventListener('click',async()=>{
 });
 $('setSave').addEventListener('click',()=>{ try{ const api=($('setApi').value||'').trim(); if(api) localStorage.setItem('mono_api',api); else localStorage.removeItem('mono_api'); }catch(e){} $('settingsModal').classList.remove('show'); refreshLobbies(); });
 document.getElementById('setLoginByCodeBtn').addEventListener('click',openCodeLoginManual);
+$('setWalletBtn').addEventListener('click',()=>{ $('settingsModal').classList.remove('show'); openWallet(); });
 $('logoutBtn').addEventListener('click',()=>{
   try{ const s=JSON.parse(localStorage.getItem('mono_session')||'null'); if(s&&s.t) apiPost('/api/auth/logout',{session:s.t}).catch(()=>{}); }catch(e){}
   try{
@@ -7730,6 +7759,123 @@ function renderDailyQuests(){
     }catch(e){ b.disabled=false; }
   }));
 }
+/* ================= Единый Coin Wallet (Web + Telegram Stars) ================= */
+let WALLET={data:null,tab:'packages',busy:false,timer:null};
+function walletMsg(text,ok){
+  const m=$('walletMsg'); if(!m) return;
+  m.textContent=text||''; m.className='friend-msg'+(ok?' ok':'');
+}
+function walletSwitchTab(name){
+  WALLET.tab=name;
+  document.querySelectorAll('#walletTabs .prof-tab').forEach(b=>b.classList.toggle('sel',b.dataset.wtab===name));
+  $('walletPanePackages').style.display=name==='packages'?'block':'none';
+  $('walletPaneHistory').style.display=name==='history'?'block':'none';
+  $('walletPaneLink').style.display=name==='link'?'block':'none';
+  renderWallet();
+}
+async function fetchWallet(){
+  try{
+    const s=await ensureSession();
+    const r=await apiPost('/api/wallet',{key:profileKey(),session:(s&&s.t)||''});
+    if(r&&r.ok){ WALLET.data=r; myProfile.coins=r.balance; try{ renderCases(); }catch(e){} renderWallet(); return r; }
+  }catch(e){}
+  return null;
+}
+function renderWallet(){
+  const d=WALLET.data; if(!d) return;
+  const isTg=!!(TG&&TG.initData);
+  const bal=$('walletBalance'); if(bal) bal.textContent=fmtEarn(d.balance);
+  const meta=$('walletMeta'); if(meta) meta.textContent='Аккаунт '+d.user_id+' · '+(isTg?'Telegram Stars (XTR)':'Web')+(d.sandbox?' · ТЕСТОВЫЙ РЕЖИМ (реальные деньги не списываются)':'')+'. Монеты действуют только вне партий.';
+  const pk=$('walletPanePackages');
+  if(pk){
+    const list=d.packages||[];
+    pk.innerHTML=list.length?list.map(p=>{
+      const price=isTg?(p.telegram_stars_price!=null?(p.telegram_stars_price+' ⭐ XTR'):'недоступно'):(p.web_price!=null?(p.web_price+' '+(p.web_currency||'')):'недоступно');
+      const can=isTg?(p.telegram_stars_price!=null):(d.sandbox&&p.web_price!=null);
+      return '<div class="wpkg"><div class="wpkg-main"><div class="wpkg-amt">'+fmtEarn(p.coins_amount)+' монет</div>'+
+        '<div class="wpkg-price">'+escHtml(price)+'</div></div>'+
+        '<button type="button" class="quest-btn'+(can?' ready':'')+'" data-pkg="'+escHtml(p.id)+'" '+(can?'':'disabled')+'>'+
+        (can?(d.sandbox?'Тестовая покупка':'Купить'):'Скоро')+'</button></div>';
+    }).join(''):'<div class="prof-empty">Пакеты ещё не настроены администратором: цены не публикуются до подтверждения.</div>';
+    pk.querySelectorAll('button[data-pkg]').forEach(b=>b.addEventListener('click',()=>walletBuy(b.dataset.pkg)));
+  }
+  const hi=$('walletPaneHistory');
+  if(hi){
+    const ops=d.ledger||[], orders=d.orders||[];
+    const opRows=ops.map(o=>'<div class="wrow"><span>'+escHtml(o.operation_type)+' · '+escHtml(o.source||'')+' · '+new Date(o.created_at*1000).toLocaleString('ru-RU')+'</span><b>'+(o.amount>0?'+':'')+fmtEarn(o.amount)+' → '+fmtEarn(o.balance_after)+'</b></div>').join('');
+    const ordRows=orders.map(o=>'<div class="wrow"><span>Заказ '+escHtml(o.id)+' · '+escHtml(o.provider)+' · '+escHtml(o.status)+'</span><b>'+fmtEarn(o.coins_amount)+' монет</b></div>').join('');
+    hi.innerHTML='<div class="prof-sec-head"><h3>Движение монет</h3></div>'+(opRows||'<div class="prof-empty">Операций пока нет</div>')+
+      '<div class="prof-sec-head" style="margin-top:18px"><h3>Пополнения</h3></div>'+(ordRows||'<div class="prof-empty">Заказов пока нет</div>');
+  }
+  const lk=$('walletPaneLink');
+  if(lk){
+    lk.innerHTML='<div class="prof-ava-note">Привяжите Web-аккаунт и Telegram, чтобы монеты и статистика были на одном счёте. Код одноразовый, действует 10 минут.</div>'+
+      '<div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap"><button type="button" class="quest-btn" id="walletCodeBtn">Получить код привязки</button>'+
+      '<input class="menu-input" id="walletCodeInput" maxlength="6" placeholder="Код с другого устройства" style="max-width:180px">'+
+      '<button type="button" class="quest-btn ready" id="walletRedeemBtn">Привязать</button></div>'+
+      '<div id="walletCodeVal" style="font-weight:900;font-size:20px;color:#5eead4"></div>';
+    const cb=$('walletCodeBtn'); if(cb) cb.addEventListener('click',walletLinkCode);
+    const rb=$('walletRedeemBtn'); if(rb) rb.addEventListener('click',walletLinkRedeem);
+  }
+}
+async function walletBuy(pkgId){
+  if(WALLET.busy) return;
+  WALLET.busy=true; walletMsg('Создаём заказ…',true);
+  try{
+    const s=await ensureSession(), isTg=!!(TG&&TG.initData);
+    const path=isTg?'/api/wallet/stars/invoice':'/api/wallet/orders';
+    const body={key:profileKey(),session:(s&&s.t)||'',package_id:pkgId,provider:isTg?'telegram_stars':'web_sandbox'};
+    const r=await apiPost(path,body);
+    if(!r||!r.ok){ walletMsg('Не удалось создать заказ: '+(r&&r.error||'нет связи'),false); return; }
+    if(isTg){
+      const link=r.invoice_link;
+      walletMsg('Открываем оплату Telegram Stars…',true);
+      if(TG&&typeof TG.openInvoice==='function'){
+        TG.openInvoice(link,status=>{
+          if(status==='paid'){ walletMsg('Оплата прошла! Обновляем баланс…',true); fetchWallet().then(()=>walletMsg('Монеты начислены ✓',true)); }
+          else walletMsg('Оплата не завершена: '+status,false);
+        });
+      } else if(link){ window.open(link,'_blank'); }
+    } else {
+      walletMsg('Подтверждаем тестовый платёж…',true);
+      const pay=await apiPost('/api/wallet/pay/sandbox',{key:profileKey(),session:(s&&s.t)||'',order_id:r.order.id});
+      if(pay&&pay.ok){ await fetchWallet(); walletMsg('Монеты начислены ✓ (тестовый режим)',true); }
+      else walletMsg('Ошибка подтверждения: '+(pay&&pay.error||'нет связи'),false);
+    }
+  }catch(e){ walletMsg('Ошибка: '+(e.message||e),false); }
+  finally{ WALLET.busy=false; }
+}
+async function walletLinkCode(){
+  try{
+    const s=await ensureSession();
+    const r=await apiPost('/api/wallet/link_code',{key:profileKey(),session:(s&&s.t)||''});
+    const el=$('walletCodeVal'); if(el) el.textContent=r&&r.code?('Ваш код: '+r.code):'Не удалось получить код';
+  }catch(e){ walletMsg('Ошибка получения кода',false); }
+}
+async function walletLinkRedeem(){
+  const code=($('walletCodeInput').value||'').trim();
+  try{
+    const s=await ensureSession();
+    const r=await apiPost('/api/wallet/link',{key:profileKey(),session:(s&&s.t)||'',code:code});
+    if(r&&r.ok){ await fetchMyProfile(); await fetchWallet(); walletMsg('Аккаунты привязаны, баланс объединён ✓',true); }
+    else walletMsg('Не удалось привязать: '+(r&&r.error||'нет связи'),false);
+  }catch(e){ walletMsg('Ошибка привязки',false); }
+}
+function openWallet(){
+  $('walletModal').classList.add('show');
+  walletMsg(''); walletSwitchTab('packages'); fetchWallet();
+  if(WALLET.timer) clearInterval(WALLET.timer);
+  WALLET.timer=setInterval(()=>{ if($('walletModal').classList.contains('show')) fetchWallet(); },20000);
+}
+function closeWallet(){
+  $('walletModal').classList.remove('show');
+  if(WALLET.timer){ clearInterval(WALLET.timer); WALLET.timer=null; }
+}
+$('openWalletBtn').addEventListener('click',openWallet);
+$('walletClose').addEventListener('click',closeWallet);
+$('walletModal').addEventListener('click',e=>{ if(e.target.id==='walletModal') closeWallet(); });
+document.querySelectorAll('#walletTabs .prof-tab').forEach(b=>b.addEventListener('click',()=>{ walletSwitchTab(b.dataset.wtab); haptic('light'); }));
+
 async function copyProfId(){
   const txt=($('profIdText').textContent||'').trim();
   let ok=false;
