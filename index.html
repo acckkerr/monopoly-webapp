@@ -7737,7 +7737,7 @@ function switchProfTab(name){
   const _saveBtn=$('profSave'); if(_saveBtn) _saveBtn.style.display=name==='profile'?'':'none';
   if(name==='inventory') renderProfInventory(currentProfCat);
   if(name==='stats'){ updProfStats(); loadStats(); }
-  if(name==='cases') renderCases();
+  if(name==='cases'){ renderCases(); fetchWallet().catch(()=>{}); }
   if(name==='achievements'){ try{ if(window.AchUI) AchUI.renderPage(); }catch(e){} }
   if(name==='friends'){ renderFriends(); fetchMyProfile().then(()=>renderFriends()).catch(()=>{}); }
   if(name==='quests'){ renderDailyQuests(); fetchMyProfile().then(()=>renderDailyQuests()).catch(()=>{}); }

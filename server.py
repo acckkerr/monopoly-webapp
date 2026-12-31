@@ -1477,12 +1477,35 @@ def judge_asset(room, seat, act, idx):
 _last_periodic_cleanup = 0
 
 
+def _sync_wallet_mirror():
+    """Сверяет зеркало prof['coins'] с coin_wallets после всех платёжных путей."""
+    try:
+        changed = False
+        with profiles_lock:
+            for key, prof in profiles.items():
+                if not isinstance(prof, dict):
+                    continue
+                uid = _wallet_uid_for_key(key)
+                bal = wallet.get_balance(uid)
+                if int(_num(prof.get("coins") or 0)) != bal:
+                    prof["coins"] = bal
+                    changed = True
+            if changed:
+                save_profiles()
+    except Exception as e:
+        print("[wallet] mirror sync failed:", e, flush=True)
+
+
 def periodic_cleanup(now):
-    """Фоновая очистка сессий, комнат и rate-limit'ов (раз в 60 с)."""
+    """Фоновая очистка сессий, комнат, rate-limit'ов и сверка кошелька (раз в 60 с)."""
     global _last_periodic_cleanup
     if now - _last_periodic_cleanup < 60:
         return
     _last_periodic_cleanup = now
+    try:
+        _sync_wallet_mirror()
+    except Exception:
+        pass
     try:
         _cleanup_sessions(now)
     except Exception:
@@ -3465,11 +3488,15 @@ class Handler(BaseHTTPRequestHandler):
                             _p = profiles.get(key)
                             if isinstance(_p, dict):
                                 _q = _quest_state(_p, key)
+                                _uid = _wallet_uid_for_key(key)
+                                _wbal = wallet.get_balance(_uid)
+                                _p["coins"] = _wbal  # зеркало профиля всегда синхронно с кошельком
                         if isinstance(_p, dict):
                             obj = dict(obj)
                             obj["dailyQuests"] = _q
-                            obj["user_id"] = _wallet_uid_for_key(key)
-                            obj["wallet_balance"] = wallet.get_balance(obj["user_id"])
+                            obj["user_id"] = _uid
+                            obj["wallet_balance"] = _wbal
+                            obj["coins"] = _wbal  # единый источник правды — coin_wallets
                     except Exception:
                         pass
                 return _orig_send_json(obj, status)
