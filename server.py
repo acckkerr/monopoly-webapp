@@ -1605,16 +1605,27 @@ def _save_remote_doc(doc_id, data, merge=False):
         is_wrapped = row[2] if row else False
         if merge and isinstance(remote, dict) and isinstance(data, dict):
             if doc_id == "profiles":
-                # Слияние профилей по ключам: не даём устаревшему инстансу перезаписать
-                # более свежий профиль (например, его uid/имя/монеты). Псевдоключи от
-                # старой обёртки CAS удаляем из БД при первой же записи.
+                # Слияние профилей по ключам: пустой/новый локальный профиль НИКОГДА не
+                # перезаписывает существующий удалённый с данными (защита от потери аккаунта
+                # при кратковременном сбое Supabase/редеплое). Псевдоключи CAS вычищаем.
                 merged = {pk: pv for pk, pv in remote.items()
                           if pk not in ("_rev", "payload") and isinstance(pv, dict)}
                 for pk, pv in data.items():
                     if pk in ("_rev", "payload") or not isinstance(pv, dict):
                         continue
                     rv = remote.get(pk)
-                    if not isinstance(rv, dict) or _num(pv.get("last_seen") or 0) >= _num(rv.get("last_seen") or 0):
+                    if not isinstance(rv, dict):
+                        merged[pk] = pv
+                        continue
+                    remote_has_data = bool(rv.get("name") or _num(rv.get("played")) or
+                                           _num(rv.get("coins")) or rv.get("achievements") or
+                                           rv.get("stats") or rv.get("sync_code"))
+                    local_empty = (not pv.get("name") and not _num(pv.get("played")) and
+                                   not _num(pv.get("wins")) and not pv.get("achievements") and
+                                   not pv.get("stats") and not pv.get("sync_code"))
+                    if remote_has_data and local_empty:
+                        continue
+                    if _num(pv.get("last_seen") or 0) >= _num(rv.get("last_seen") or 0):
                         merged[pk] = pv
             else:
                 merged = {**remote, **data}
@@ -1705,10 +1716,11 @@ load_avatars()
 PROFILES_FILE = os.path.join(BASE_DIR, "profiles.json")
 profiles = {}
 profiles_lock = threading.RLock()
+SUPABASE_PROFILES_LOADED = False
 
 
 def load_profiles():
-    global profiles
+    global profiles, SUPABASE_PROFILES_LOADED
     if SUPABASE_ENABLED:
         try:
             # Защита от ироничной обёртки CAS / мусора: 'payload' и '_rev' не профили
@@ -1717,6 +1729,7 @@ def load_profiles():
             if not profiles:
                 profiles = {str(k): v for k, v in _load_json_file(PROFILES_FILE).items()
                             if isinstance(v, dict) and k not in ("_rev", "payload")}  # мягкая миграция
+            SUPABASE_PROFILES_LOADED = True
             return
         except Exception as e:
             print(f"[storage] Supabase load profiles failed, fallback to file: {e}", flush=True)
@@ -4030,6 +4043,10 @@ load_rooms()
 
 
 def main():
+    if (os.environ.get("RENDER") or os.environ.get("RENDER_EXTERNAL_HOSTNAME")) and not (
+            SUPABASE_ENABLED and SUPABASE_PROFILES_LOADED):
+        raise RuntimeError("FATAL: Supabase profiles unavailable on Render — "
+                           "refuse to serve empty accounts instead of risking profile loss")
     threading.Thread(target=_room_writer, daemon=True).start()
     threading.Thread(target=room_ticker, daemon=True).start()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
