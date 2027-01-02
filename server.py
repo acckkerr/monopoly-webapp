@@ -2672,7 +2672,8 @@ def _wallet_stars_diag():
             "pending_updates": info.get("pending_update_count"),
             "last_error": info.get("last_error_message"),
             "env_secret_set": bool(TELEGRAM_WEBHOOK_SECRET),
-            "env_webhook_url_set": bool(os.environ.get("TELEGRAM_WEBHOOK_URL"))}
+            "env_webhook_url_set": bool(os.environ.get("TELEGRAM_WEBHOOK_URL")),
+            "admin_token_set": bool(WALLET_ADMIN_TOKEN)}
 
 
 def _wallet_answer_pre_checkout(query_id, ok, error_message=""):
