@@ -3506,6 +3506,7 @@ class Handler(BaseHTTPRequestHandler):
                         if isinstance(o, dict) and o.get("status") == "paid" and o.get("provider") == "telegram_stars"]
                 return self.send_json({"ok": True, "bot": me.get("username"),
                                        "star_balance": star_bal.get("star_amount"),
+                                       "star_raw": star_bal,
                                        "star_error": star_err,
                                        "paid_stars_orders": len(paid),
                                        "webhook_url": info.get("url"),
