@@ -3495,12 +3495,19 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 info = (_tg_api("getWebhookInfo", {}) or {}).get("result") or {}
                 me = (_tg_api("getMe", {}) or {}).get("result") or {}
+                star_err = ""
                 try:
                     star_bal = (_tg_api("getMyStarBalance", {}) or {}).get("result") or {}
-                except Exception:
+                except Exception as e:
                     star_bal = {}
+                    star_err = str(e)[:200]
+                orders = wallet.store.load("orders")
+                paid = [o for o in orders.values()
+                        if isinstance(o, dict) and o.get("status") == "paid" and o.get("provider") == "telegram_stars"]
                 return self.send_json({"ok": True, "bot": me.get("username"),
                                        "star_balance": star_bal.get("star_amount"),
+                                       "star_error": star_err,
+                                       "paid_stars_orders": len(paid),
                                        "webhook_url": info.get("url"),
                                        "has_secret": bool(info.get("secret_token")),
                                        "pending_updates": info.get("pending_update_count"),
