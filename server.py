@@ -3495,7 +3495,12 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 info = (_tg_api("getWebhookInfo", {}) or {}).get("result") or {}
                 me = (_tg_api("getMe", {}) or {}).get("result") or {}
+                try:
+                    star_bal = (_tg_api("getMyStarBalance", {}) or {}).get("result") or {}
+                except Exception:
+                    star_bal = {}
                 return self.send_json({"ok": True, "bot": me.get("username"),
+                                       "star_balance": star_bal.get("star_amount"),
                                        "webhook_url": info.get("url"),
                                        "has_secret": bool(info.get("secret_token")),
                                        "pending_updates": info.get("pending_update_count"),
