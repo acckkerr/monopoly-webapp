@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Админ-панель — Подарочные коды · Монополия</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;background:#071612;color:#d8ece5;font:14px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  .wrap{max-width:1100px;margin:0 auto;padding:24px 16px 60px}
+  h1{font-size:24px;color:#ffe7ad;margin:0 0 6px}
+  h2{font-size:17px;color:#5eead4;margin:22px 0 10px}
+  .card{background:linear-gradient(155deg,rgba(16,47,39,.86),rgba(4,18,15,.97));
+    border:1px solid rgba(244,203,123,.22);border-radius:18px;padding:18px 20px;margin:14px 0}
+  label{display:block;color:#9fd8cb;font-weight:700;margin:10px 0 4px}
+  input,select,button{font:inherit}
+  input,select{width:100%;box-sizing:border-box;background:rgba(0,0,0,.32);border:1px solid rgba(255,255,255,.14);
+    border-radius:12px;padding:10px 12px;color:#e9f5f1;outline:none}
+  input:focus,select:focus{border-color:#f2c772}
+  button{cursor:pointer;border:1px solid rgba(244,203,123,.4);border-radius:12px;padding:10px 14px;
+    background:rgba(244,203,123,.14);color:#ffe7ad;font-weight:800}
+  button:hover{background:rgba(244,203,123,.24)}
+  button.primary{background:linear-gradient(135deg,#ffe7ad,#d29b4a);color:#201604;border-color:rgba(255,255,255,.2)}
+  button.danger{border-color:rgba(248,113,113,.5);background:rgba(220,38,38,.14);color:#fca5a5}
+  button.mini{padding:5px 9px;font-size:12px;border-radius:9px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .row>div{flex:1;min-width:130px}
+  .msg{margin-top:10px;font-weight:700;color:#fca5a5;min-height:20px}
+  .msg.ok{color:#5eead4}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  th,td{padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.08);text-align:left;vertical-align:middle}
+  th{color:#ffe7ad;white-space:nowrap}
+  code{color:#5eead4;font-weight:800;letter-spacing:.5px}
+  .badge{display:inline-block;padding:3px 8px;border-radius:999px;font-size:11px;font-weight:800}
+  .badge.on{background:rgba(45,212,191,.16);color:#5eead4}
+  .badge.off{background:rgba(248,113,113,.14);color:#fca5a5}
+  .badge.arch{background:rgba(255,255,255,.08);color:#9fd8cb}
+  .redemptions{margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.28);display:none}
+  .redemptions.show{display:block}
+  .muted{color:#8ea79c}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Подарочные коды · Администрирование</h1>
+  <div class="muted">Монополия · единый кошелёк</div>
+
+  <div class="card" id="authCard">
+    <label>Токен администратора (WALLET_ADMIN_TOKEN)</label>
+    <div class="row">
+      <div><input type="password" id="adminToken" placeholder="Вставьте токен"></div>
+      <div style="flex:0 0 auto"><button class="primary" id="loginBtn">Войти</button></div>
+    </div>
+    <div class="msg" id="authMsg"></div>
+  </div>
+
+  <div id="panel" class="hide">
+    <div class="card">
+      <h2>Создать подарочный код</h2>
+      <div class="row">
+        <div><label>Код (пусто = случайный)</label><input id="fCode" placeholder="MONO-XXXX-XXXX" maxlength="32"></div>
+        <div><label>Монет</label><input id="fCoins" type="number" min="1" max="1000000" value="500"></div>
+        <div><label>Лимит активаций (0 = безлимит)</label><input id="fLimit" type="number" min="0" value="1"></div>
+        <div><label>Действует до (пусто = бессрочно)</label><input id="fExp" type="datetime-local"></div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <div style="flex:0 0 auto"><button class="primary" id="createBtn">Создать код</button></div>
+        <div style="flex:0 0 auto"><button id="genBtn">Случайный код</button></div>
+        <label style="display:flex;align-items:center;gap:8px;margin:0;color:#d8ece5"><input type="checkbox" id="fActive" checked style="width:auto"> Активен сразу</label>
+      </div>
+      <div class="msg" id="createMsg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Список кодов <button class="mini" id="refreshBtn" style="margin-left:8px">Обновить</button>
+        <label style="display:inline-flex;align-items:center;gap:6px;margin:0 0 0 12px;font-weight:600;font-size:12px"><input type="checkbox" id="showArch" style="width:auto"> Показать архив</label>
+      </h2>
+      <div style="overflow:auto"><table>
+        <thead><tr><th>Код</th><th>Монет</th><th>Использований</th><th>До</th><th>Статус</th><th>Действия</th></tr></thead>
+        <tbody id="codesBody"></tbody>
+      </table></div>
+      <div class="redemptions" id="redemptionsBox"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let TOKEN=sessionStorage.getItem('mono_admin_token')||'';
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function api(body){
+  return fetch('/api/wallet/gift/admin',{method:'POST',headers:{'Content-Type':'application/json','X-Wallet-Admin':TOKEN},body:JSON.stringify(body)})
+    .then(r=>r.json());
+}
+function fmtDate(ts){ return ts?new Date(ts*1000).toLocaleString('ru-RU'):'—'; }
+function setMsg(id,text,ok){ const e=$(id); e.textContent=text||''; e.className='msg'+(ok?' ok':''); }
+function showPanel(){ $('authCard').classList.add('hide'); $('panel').classList.remove('hide'); load(); }
+
+$('loginBtn').onclick=async()=>{
+  TOKEN=$('adminToken').value.trim();
+  sessionStorage.setItem('mono_admin_token',TOKEN);
+  const r=await api({action:'list'});
+  if(r&&r.ok){ showPanel(); } else { setMsg('authMsg','Неверный токен','',false); }
+};
+$('genBtn').onclick=()=>{ $('fCode').value=''; setMsg('createMsg','При создании код будет сгенерирован автоматически',true); };
+$('createBtn').onclick=async()=>{
+  const exp=$('fExp').value?Math.floor(new Date($('fExp').value).getTime()/1000):0;
+  const r=await api({action:'create',code:$('fCode').value,coins_amount:Number($('fCoins').value),
+    max_activations:Number($('fLimit').value),expires_at:exp,is_active:$('fActive').checked});
+  if(r&&r.ok){ setMsg('createMsg','Создан код '+r.code.code,true); $('fCode').value=''; load(); }
+  else setMsg('createMsg','Ошибка: '+(r&&r.error||'нет связи'),false);
+};
+$('refreshBtn').onclick=load;
+$('showArch').onchange=load;
+
+async function load(){
+  const r=await api({action:'list',include_archived:$('showArch').checked});
+  if(!r||!r.ok){ if(r&&r.error==='forbidden'){ $('authCard').classList.remove('hide'); $('panel').classList.add('hide'); setMsg('authMsg','Токен истёк или неверный',false); } return; }
+  const body=$('codesBody');
+  body.innerHTML=r.codes.map(c=>{
+    const lim=c.max_activations?(c.max_activations+''):'∞';
+    const st=c.archived?'<span class="badge arch">архив</span>':(c.is_active?'<span class="badge on">активен</span>':'<span class="badge off">отключён</span>');
+    return '<tr><td><code>'+esc(c.code)+'</code></td><td><b>'+c.coins_amount+'</b></td>'+
+      '<td>'+c.used_count+' / '+lim+'</td><td>'+fmtDate(c.expires_at)+'</td><td>'+st+'</td><td>'+
+      '<button class="mini" data-act="toggle" data-code="'+esc(c.code)+'">'+(c.is_active?'Отключить':'Включить')+'</button> '+
+      '<button class="mini" data-act="edit" data-code="'+esc(c.code)+'">Изменить</button> '+
+      '<button class="mini" data-act="uses" data-code="'+esc(c.code)+'">Активации</button> '+
+      (c.archived?'':'<button class="mini danger" data-act="archive" data-code="'+esc(c.code)+'">Архив</button>')+
+      '</td></tr>';
+  }).join('')||'<tr><td colspan="6" class="muted">Кодов пока нет</td></tr>';
+  body.querySelectorAll('button[data-act]').forEach(b=>b.onclick=()=>codeAction(b.dataset.act,b.dataset.code));
+}
+async function codeAction(act,code){
+  const rows=(await api({action:'list',include_archived:true})).codes||[];
+  const c=rows.find(x=>x.code===code); if(!c) return;
+  if(act==='toggle'){ await api({action:'update',code:code,is_active:!c.is_active}); load(); }
+  else if(act==='archive'){ if(confirm('Архивировать код '+code+'?')){ await api({action:'archive',code:code}); load(); } }
+  else if(act==='edit'){
+    const coins=prompt('Монет за активацию:',c.coins_amount); if(coins===null) return;
+    const limit=prompt('Лимит активаций (0 = безлимит):',c.max_activations); if(limit===null) return;
+    const exp=prompt('Срок действия (Unix-секунд, 0 = бессрочно):',c.expires_at||0); if(exp===null) return;
+    const r=await api({action:'update',code:code,coins_amount:Number(coins),max_activations:Number(limit),expires_at:Number(exp)});
+    if(!r||!r.ok) alert('Ошибка: '+(r&&r.error));
+    load();
+  } else if(act==='uses'){
+    const r=await api({action:'redemptions',code:code});
+    const box=$('redemptionsBox'); box.classList.add('show');
+    box.innerHTML='<b>Активации кода <code>'+esc(code)+'</code> ('+(r.redemptions||[]).length+')</b>'+
+      ((r.redemptions||[]).map(x=>'<div class="wrow"><span>'+esc(x.user_id)+'</span><b>'+fmtDate(x.ts)+'</b></div>').join('')||'<div class="muted">Пока нет активаций</div>');
+  }
+}
+if(TOKEN){ api({action:'list'}).then(r=>{ if(r&&r.ok) showPanel(); }); }
+</script>
+</body>
+</html>

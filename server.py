@@ -41,6 +41,7 @@ import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from wallet import CoinWalletService, APPROVED_PACKAGES
+from gift_codes import GiftCodeService, MESSAGES as GIFT_MESSAGES
 from urllib.parse import urlparse, parse_qs, parse_qsl, quote
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -112,6 +113,8 @@ RATE_LIMITS = {
     "/api/wallet/webhook": (600, 60),
     "/api/wallet/webhook/yookassa": (600, 60),
     "/api/wallet/refund": (60, 60),
+    "/api/wallet/gift/redeem": (40, 60),
+    "/api/wallet/gift/admin": (200, 60),
 }
 
 
@@ -2187,6 +2190,26 @@ def _wallet_migrate_profiles():
     wallet.store.save("migrated", migrated)
 
 
+gifts = GiftCodeService(wallet)
+_gift_attempts = {}
+_gift_attempts_lock = threading.Lock()
+
+
+def _gift_rate_limited(uid, limit=10, window=60):
+    now = time.time()
+    with _gift_attempts_lock:
+        q = _gift_attempts.setdefault(str(uid), collections.deque())
+        while q and now - q[0] > window:
+            q.popleft()
+        if len(q) >= limit:
+            return True
+        q.append(now)
+        if len(_gift_attempts) > 5000:
+            for k in [k for k, d in _gift_attempts.items() if not d or now - d[-1] > window]:
+                _gift_attempts.pop(k, None)
+    return False
+
+
 try:
     wallet.store.reload()
     wallet.seed_packages(_wallet_packages_config())
@@ -2994,9 +3017,10 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(body)
             return
 
-        if path in ("/", "/index.html", "/legal.html", "/terms.html", "/privacy.html"):
+        if path in ("/", "/index.html", "/legal.html", "/terms.html", "/privacy.html", "/admin.html", "/admin"):
             fpath = os.path.join(BASE_DIR, "index.html" if path in ("/", "/index.html")
-                                 else ("privacy.html" if path == "/privacy.html" else "legal.html"))
+                                 else ("privacy.html" if path == "/privacy.html" else
+                                       ("admin.html" if path in ("/admin.html", "/admin") else "legal.html")))
             try:
                 with open(fpath, "rb") as f:
                     body = f.read()
@@ -3299,6 +3323,53 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"error": err}, 404)
                 return self.send_json({"ok": True, "refund": ref})
             return self.send_json({"ok": True, "disputes": wallet.disputes()})
+
+        if path == "/api/wallet/gift/redeem":
+            key, uid = _wallet_session_uid(data)
+            if not uid:
+                return self.send_json({"error": "session_required", "message": "Необходима авторизация"}, 401)
+            if _gift_rate_limited(uid):
+                return self.send_json({"error": "rate_limited", "message": GIFT_MESSAGES["rate_limited"]}, 429)
+            coins, err = gifts.redeem(data.get("code"), uid)
+            if err:
+                return self.send_json({"error": err, "message": GIFT_MESSAGES.get(err, "Не удалось активировать код")}, 400)
+            return self.send_json({"ok": True, "coins": coins,
+                                   "balance": wallet.get_balance(uid),
+                                   "message": "Вы получили %d монет!" % coins})
+
+        if path == "/api/wallet/gift/admin":
+            admin = self.headers.get("X-Wallet-Admin") or ""
+            if not WALLET_ADMIN_TOKEN or not hmac.compare_digest(admin, WALLET_ADMIN_TOKEN):
+                return self.send_json({"error": "forbidden"}, 403)
+            action = str(data.get("action") or "list")
+            if action == "list":
+                return self.send_json({"ok": True, "codes": gifts.list_codes(include_archived=bool(data.get("include_archived")))})
+            if action == "redemptions":
+                return self.send_json({"ok": True, "redemptions": gifts.redemptions(data.get("code"))})
+            if action == "create":
+                row, err = gifts.create(code=data.get("code"), coins=data.get("coins_amount"),
+                                        max_activations=data.get("max_activations", 1),
+                                        expires_at=data.get("expires_at", 0),
+                                        is_active=data.get("is_active", True))
+                if err:
+                    return self.send_json({"error": err}, 400)
+                return self.send_json({"ok": True, "code": row})
+            if action == "update":
+                row, err = gifts.update(data.get("code"),
+                                        coins=data.get("coins_amount"),
+                                        max_activations=data.get("max_activations"),
+                                        expires_at=data.get("expires_at"),
+                                        is_active=data.get("is_active"),
+                                        archived=data.get("archived"))
+                if err:
+                    return self.send_json({"error": err}, 400)
+                return self.send_json({"ok": True, "code": row})
+            if action == "archive":
+                row, err = gifts.update(data.get("code"), archived=True, is_active=False)
+                if err:
+                    return self.send_json({"error": err}, 400)
+                return self.send_json({"ok": True, "code": row})
+            return self.send_json({"error": "bad_action"}, 400)
 
         if path == "/api/wallet/link_code":
             key, uid = _wallet_session_uid(data)

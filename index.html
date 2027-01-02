@@ -2885,6 +2885,17 @@
   .wpkg-price{font-size:12px;color:#8ea79c;margin-top:4px}
   .wrow{display:flex;justify-content:space-between;gap:10px;padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.06);font-size:12.5px;color:#d7e9e3}
   .wrow b{color:#fde68a;white-space:nowrap}
+  .gift-ok{margin-top:14px;padding:16px;border-radius:16px;text-align:center;
+    background:linear-gradient(135deg,rgba(244,203,123,.16),rgba(45,212,191,.12));
+    border:1px solid rgba(244,203,123,.4);animation:pop .3s ease-out}
+  .gift-ok b{display:block;font-size:18px;color:#ffe7ad;font-weight:900}
+  .gift-coins{display:flex;justify-content:center;gap:6px;margin:8px 0 2px;font-size:24px}
+  .gift-coin{animation:giftPop .7s ease-out both}
+  .gift-coin:nth-child(2){animation-delay:.08s}
+  .gift-coin:nth-child(3){animation-delay:.16s}
+  .gift-coin:nth-child(4){animation-delay:.24s}
+  .gift-coin:nth-child(5){animation-delay:.32s}
+  @keyframes giftPop{0%{transform:translateY(16px) scale(.4);opacity:0}60%{transform:translateY(-8px) scale(1.18);opacity:1}100%{transform:none;opacity:1}}
   /* --- ежедневные задания --- */
   #questList{display:flex;flex-direction:column;gap:12px}
   .quest-card{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
@@ -3274,11 +3285,21 @@
     <div class="wtabs" id="walletTabs">
       <button type="button" class="wtab sel" data-wtab="packages"><span class="uico-slot" data-ico="coin"></span>Пополнить</button>
       <button type="button" class="wtab" data-wtab="history"><span class="uico-slot" data-ico="bars"></span>История</button>
-      <button type="button" class="wtab" data-wtab="link"><span class="uico-slot" data-ico="users"></span>Привязка</button>
+      <button type="button" class="wtab" data-wtab="gifts"><span class="uico-slot" data-ico="gift"></span>Подарочные коды</button>
     </div>
     <div id="walletPanePackages"></div>
     <div id="walletPaneHistory" style="display:none"></div>
-    <div id="walletPaneLink" style="display:none"></div>
+    <div id="walletPaneGifts" style="display:none">
+      <div class="prof-sec-head"><h3>Подарочные коды</h3></div>
+      <div class="prof-ava-note" style="margin:6px 0 14px">Активируйте подарочный код и получите монеты на свой баланс.</div>
+      <div class="wpkg" style="display:block">
+        <input class="menu-input" id="giftCodeInput" maxlength="32" placeholder="Введите подарочный код"
+               autocomplete="off" autocapitalize="characters" spellcheck="false"
+               style="width:100%;text-transform:uppercase;letter-spacing:1px;font-weight:800">
+        <div style="margin-top:10px"><button type="button" class="quest-btn ready" id="giftActivateBtn" style="width:100%">Активировать</button></div>
+      </div>
+      <div id="giftResult"></div>
+    </div>
     <div id="walletMsg" class="friend-msg"></div>
     <div style="text-align:center;margin-top:12px"><button type="button" class="ghost-link" id="walletClose">Закрыть</button></div>
   </div>
@@ -7786,7 +7807,7 @@ function walletSwitchTab(name){
   document.querySelectorAll('#walletTabs .wtab').forEach(b=>b.classList.toggle('sel',b.dataset.wtab===name));
   $('walletPanePackages').style.display=name==='packages'?'block':'none';
   $('walletPaneHistory').style.display=name==='history'?'block':'none';
-  $('walletPaneLink').style.display=name==='link'?'block':'none';
+  $('walletPaneGifts').style.display=name==='gifts'?'block':'none';
   renderWallet();
 }
 async function fetchWallet(){
@@ -7836,16 +7857,31 @@ function renderWallet(){
     hi.innerHTML='<div class="prof-sec-head"><h3>Движение монет</h3></div>'+(opRows||'<div class="prof-empty">Операций пока нет</div>')+
       '<div class="prof-sec-head" style="margin-top:18px"><h3>Пополнения</h3></div>'+(ordRows||'<div class="prof-empty">Заказов пока нет</div>');
   }
-  const lk=$('walletPaneLink');
-  if(lk){
-    lk.innerHTML='<div class="prof-ava-note">Привяжите Web-аккаунт и Telegram, чтобы монеты и статистика были на одном счёте. Код одноразовый, действует 10 минут.</div>'+
-      '<div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap"><button type="button" class="quest-btn" id="walletCodeBtn">Получить код привязки</button>'+
-      '<input class="menu-input" id="walletCodeInput" maxlength="6" placeholder="Код с другого устройства" style="max-width:180px">'+
-      '<button type="button" class="quest-btn ready" id="walletRedeemBtn">Привязать</button></div>'+
-      '<div id="walletCodeVal" style="font-weight:900;font-size:20px;color:#5eead4"></div>';
-    const cb=$('walletCodeBtn'); if(cb) cb.addEventListener('click',walletLinkCode);
-    const rb=$('walletRedeemBtn'); if(rb) rb.addEventListener('click',walletLinkRedeem);
-  }
+}
+async function walletRedeemGift(){
+  const input=$('giftCodeInput'), btn=$('giftActivateBtn'), box=$('giftResult');
+  if(!input||!btn||!box) return;
+  const code=input.value.replace(/\s+/g,'').trim().toUpperCase();
+  if(!code){ box.innerHTML='<div class="friend-msg">Введите подарочный код</div>'; return; }
+  btn.disabled=true;
+  try{
+    const s=await ensureSession();
+    const r=await apiPost('/api/wallet/gift/redeem',{key:profileKey(),session:(s&&s.t)||'',code:code});
+    if(r&&r.ok){
+      input.value='';
+      const coinsHtml='🪙'.repeat(Math.min(5,Math.max(1,String(r.coins).length>=5?5:3)));
+      box.innerHTML='<div class="gift-ok"><div class="gift-coins">'+
+        [...coinsHtml].map(c=>'<span class="gift-coin">'+c+'</span>').join('')+'</div>'+
+        '<b>'+escHtml(r.message||('Вы получили '+r.coins+' монет!'))+'</b>'+
+        '<div class="prof-ava-note" style="margin-top:6px">Новый баланс: '+fmtEarn(r.balance)+' монет</div></div>';
+      playSfx('buy'); haptic('medium');
+      await fetchWallet();
+    } else {
+      box.innerHTML='<div class="friend-msg">'+escHtml((r&&r.message)||'Не удалось активировать код')+'</div>';
+      haptic('light');
+    }
+  }catch(e){ box.innerHTML='<div class="friend-msg">Нет соединения с сервером</div>'; }
+  finally{ btn.disabled=false; }
 }
 async function walletBuy(pkgId){
   if(WALLET.busy) return;
@@ -7886,22 +7922,6 @@ async function walletBuy(pkgId){
   }catch(e){ walletMsg('Ошибка: '+(e.message||e),false); }
   finally{ WALLET.busy=false; }
 }
-async function walletLinkCode(){
-  try{
-    const s=await ensureSession();
-    const r=await apiPost('/api/wallet/link_code',{key:profileKey(),session:(s&&s.t)||''});
-    const el=$('walletCodeVal'); if(el) el.textContent=r&&r.code?('Ваш код: '+r.code):'Не удалось получить код';
-  }catch(e){ walletMsg('Ошибка получения кода',false); }
-}
-async function walletLinkRedeem(){
-  const code=($('walletCodeInput').value||'').trim();
-  try{
-    const s=await ensureSession();
-    const r=await apiPost('/api/wallet/link',{key:profileKey(),session:(s&&s.t)||'',code:code});
-    if(r&&r.ok){ await fetchMyProfile(); await fetchWallet(); walletMsg('Аккаунты привязаны, баланс объединён ✓',true); }
-    else walletMsg('Не удалось привязать: '+(r&&r.error||'нет связи'),false);
-  }catch(e){ walletMsg('Ошибка привязки',false); }
-}
 function openWallet(){
   $('walletModal').classList.add('show');
   walletMsg(''); walletSwitchTab('packages'); fetchWallet();
@@ -7916,6 +7936,9 @@ $('openWalletBtn').addEventListener('click',openWallet);
 $('walletClose').addEventListener('click',closeWallet);
 $('walletModal').addEventListener('click',e=>{ if(e.target.id==='walletModal') closeWallet(); });
 document.querySelectorAll('#walletTabs .wtab').forEach(b=>b.addEventListener('click',()=>{ walletSwitchTab(b.dataset.wtab); haptic('light'); }));
+$('giftCodeInput').addEventListener('input',()=>{ $('giftCodeInput').value=$('giftCodeInput').value.replace(/\s+/g,'').toUpperCase(); });
+$('giftActivateBtn').addEventListener('click',walletRedeemGift);
+$('giftCodeInput').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); walletRedeemGift(); } });
 try{
   if((location.search||'').includes('wallet_return=1')||sessionStorage.getItem('mono_wallet_return')==='1'){
     sessionStorage.removeItem('mono_wallet_return');
