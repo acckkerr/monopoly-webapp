@@ -2630,6 +2630,28 @@ def _wallet_webhook_ok(headers, raw_body):
     return hmac.compare_digest(sig, calc)
 
 
+def _wallet_stars_diag():
+    info = (_tg_api("getWebhookInfo", {}) or {}).get("result") or {}
+    me = (_tg_api("getMe", {}) or {}).get("result") or {}
+    star_err = ""
+    try:
+        star_bal = (_tg_api("getMyStarBalance", {}) or {}).get("result") or {}
+    except Exception as e:
+        star_bal = {}
+        star_err = str(e)[:200]
+    orders = wallet.store.load("orders")
+    paid = [o for o in orders.values()
+            if isinstance(o, dict) and o.get("status") == "paid" and o.get("provider") == "telegram_stars"]
+    return {"ok": True, "bot": me.get("username"),
+            "star_balance": star_bal.get("amount"), "star_error": star_err,
+            "paid_stars_orders": len(paid),
+            "webhook_url": info.get("url"),
+            "pending_updates": info.get("pending_update_count"),
+            "last_error": info.get("last_error_message"),
+            "env_secret_set": bool(TELEGRAM_WEBHOOK_SECRET),
+            "env_webhook_url_set": bool(os.environ.get("TELEGRAM_WEBHOOK_URL"))}
+
+
 def _wallet_answer_pre_checkout(query_id, ok, error_message=""):
     try:
         _tg_api("answerPreCheckoutQuery", {"pre_checkout_query_id": query_id, "ok": bool(ok),
@@ -2734,6 +2756,12 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path
         qs = parse_qs(parsed.query)
+
+        if path == "/api/wallet/stars/diag":
+            try:
+                return self.send_json(_wallet_stars_diag())
+            except Exception as e:
+                return self.send_json({"ok": False, "error": str(e)[:200]}, 502)
 
         if path == "/api/state":
             code = (qs.get("code") or [""])[0]
@@ -3489,31 +3517,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True})
 
         if path == "/api/wallet/stars/diag":
-            _key, _uid = _wallet_session_uid(data)
-            if not _uid:
-                return self.send_json({"error": "session_required"}, 401)
             try:
-                info = (_tg_api("getWebhookInfo", {}) or {}).get("result") or {}
-                me = (_tg_api("getMe", {}) or {}).get("result") or {}
-                star_err = ""
-                try:
-                    star_bal = (_tg_api("getMyStarBalance", {}) or {}).get("result") or {}
-                except Exception as e:
-                    star_bal = {}
-                    star_err = str(e)[:200]
-                orders = wallet.store.load("orders")
-                paid = [o for o in orders.values()
-                        if isinstance(o, dict) and o.get("status") == "paid" and o.get("provider") == "telegram_stars"]
-                return self.send_json({"ok": True, "bot": me.get("username"),
-                                       "star_balance": star_bal.get("amount"),
-                                       "star_error": star_err,
-                                       "paid_stars_orders": len(paid),
-                                       "webhook_url": info.get("url"),
-                                       "has_secret": bool(info.get("secret_token")),
-                                       "pending_updates": info.get("pending_update_count"),
-                                       "last_error": info.get("last_error_message"),
-                                       "env_secret_set": bool(TELEGRAM_WEBHOOK_SECRET),
-                                       "env_webhook_url_set": bool(os.environ.get("TELEGRAM_WEBHOOK_URL"))})
+                return self.send_json(_wallet_stars_diag())
             except Exception as e:
                 return self.send_json({"ok": False, "error": str(e)[:200]}, 502)
 
