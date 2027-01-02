@@ -3505,6 +3505,24 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:
                 return self.send_json({"ok": False, "error": str(e)[:200]}, 502)
 
+        if path == "/api/wallet/stars/setup":
+            _key, _uid = _wallet_session_uid(data)
+            if not _uid:
+                return self.send_json({"error": "session_required"}, 401)
+            hook = str(os.environ.get("TELEGRAM_WEBHOOK_URL") or "").strip() or (
+                "https://" + (os.environ.get("RENDER_EXTERNAL_HOSTNAME") or "monopoly-webapp-7mm6.onrender.com")
+                + "/tg/webhook")
+            secret = TELEGRAM_WEBHOOK_SECRET
+            if not secret:
+                return self.send_json({"error": "env_missing", "need": ["TELEGRAM_WEBHOOK_SECRET"]}, 400)
+            try:
+                out = _tg_api("setWebhook", {"url": hook, "secret_token": secret,
+                                             "allowed_updates": ["message", "pre_checkout_query"],
+                                             "drop_pending_updates": False})
+                return self.send_json({"ok": bool(out.get("ok")), "webhook_url": hook})
+            except Exception as e:
+                return self.send_json({"ok": False, "error": str(e)[:200]}, 502)
+
         if path == "/api/wallet/refund":
             admin = self.headers.get("X-Wallet-Admin") or ""
             if not WALLET_ADMIN_TOKEN or not hmac.compare_digest(admin, WALLET_ADMIN_TOKEN):
