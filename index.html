@@ -507,7 +507,7 @@
   @keyframes caseConfetti{0%{opacity:1;transform:translate(-50%,-50%) rotate(0) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(.7)}}
   @media (max-width:560px){.case-grid{grid-template-columns:1fr}}
   .prof-banner-name{font-size:12.5px;padding:7px 9px;display:flex;justify-content:space-between;align-items:center;gap:4px}
-  .prof-tabs{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin:16px 0 16px}
+  .prof-tabs{position:relative;display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin:16px 0 16px}
   .prof-tab{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;padding:12px 6px;border-radius:18px;border:1px solid rgba(255,255,255,.11);background:linear-gradient(160deg,rgba(23,40,51,.88),rgba(10,19,26,.94));color:#a78bfa;font-size:15.5px;font-weight:700;cursor:pointer;font-family:inherit;box-shadow:0 8px 22px rgba(0,0,0,.35)}
   .prof-tab svg{width:21px;height:21px;flex:0 0 auto}
   .prof-tab:hover{border-color:rgba(94,234,212,.5)}
@@ -2864,7 +2864,7 @@
   }
   /* --- единый кошелёк --- */
   /* Вкладки кошелька — в точности как вкладки профиля */
-  .wtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:6px;margin:10px 0 14px;border-radius:20px;
+  .wtabs{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;padding:6px;margin:10px 0 14px;border-radius:20px;
     background:rgba(3,21,17,.62);border:1px solid var(--r-line-soft);
     box-shadow:0 14px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.04)}
   .wtab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:11px 6px;border-radius:15px;
@@ -3103,6 +3103,7 @@
       <button type="button" class="prof-tab" data-ptab="stats"><span class="uico-slot" data-ico="bars"></span>Статистика</button>
       <button type="button" class="prof-tab" data-ptab="friends"><span class="uico-slot" data-ico="users"></span>Друзья</button>
       <button type="button" class="prof-tab" data-ptab="quests"><span class="uico-slot" data-ico="gift"></span>Задания</button>
+      <button type="button" class="prof-tab" data-ptab="gifts"><span class="uico-slot" data-ico="gift"></span>Подарочные коды</button>
     </nav>
 
     <button class="find-btn prof-save" id="profSave" type="button"><span class="uico-slot" data-ico="save"></span><span id="profSaveText">Сохранить изменения</span></button>
@@ -3270,6 +3271,20 @@
       </div>
     </section>
 
+    <section class="prof-pane" id="profPaneGifts" style="display:none">
+      <div class="prof-section">
+        <div class="prof-sec-head"><h3>Подарочные коды</h3></div>
+        <div class="prof-ava-note" style="margin:6px 0 14px">Активируйте подарочный код и получите монеты на свой баланс.</div>
+        <div class="wpkg" style="display:block">
+          <input class="menu-input" id="giftCodeInput" maxlength="32" placeholder="Введите подарочный код"
+                 autocomplete="off" autocapitalize="characters" spellcheck="false"
+                 style="width:100%;text-transform:uppercase;letter-spacing:1px;font-weight:800">
+          <div style="margin-top:10px"><button type="button" class="quest-btn ready" id="giftActivateBtn" style="width:100%">Активировать</button></div>
+        </div>
+        <div id="giftResult"></div>
+      </div>
+    </section>
+
     <button class="prof-close" id="profClose" type="button">Закрыть</button>
 
 </div>
@@ -3285,21 +3300,9 @@
     <div class="wtabs" id="walletTabs">
       <button type="button" class="wtab sel" data-wtab="packages"><span class="uico-slot" data-ico="coin"></span>Пополнить</button>
       <button type="button" class="wtab" data-wtab="history"><span class="uico-slot" data-ico="bars"></span>История</button>
-      <button type="button" class="wtab" data-wtab="gifts"><span class="uico-slot" data-ico="gift"></span>Подарочные коды</button>
     </div>
     <div id="walletPanePackages"></div>
     <div id="walletPaneHistory" style="display:none"></div>
-    <div id="walletPaneGifts" style="display:none">
-      <div class="prof-sec-head"><h3>Подарочные коды</h3></div>
-      <div class="prof-ava-note" style="margin:6px 0 14px">Активируйте подарочный код и получите монеты на свой баланс.</div>
-      <div class="wpkg" style="display:block">
-        <input class="menu-input" id="giftCodeInput" maxlength="32" placeholder="Введите подарочный код"
-               autocomplete="off" autocapitalize="characters" spellcheck="false"
-               style="width:100%;text-transform:uppercase;letter-spacing:1px;font-weight:800">
-        <div style="margin-top:10px"><button type="button" class="quest-btn ready" id="giftActivateBtn" style="width:100%">Активировать</button></div>
-      </div>
-      <div id="giftResult"></div>
-    </div>
     <div id="walletMsg" class="friend-msg"></div>
     <div style="text-align:center;margin-top:12px"><button type="button" class="ghost-link" id="walletClose">Закрыть</button></div>
   </div>
@@ -7761,6 +7764,7 @@ function switchProfTab(name){
   $('profPaneFriends').style.display=name==='friends'?'block':'none';
   $('profPaneAchievements').style.display=name==='achievements'?'block':'none';
   $('profPaneQuests').style.display=name==='quests'?'block':'none';
+  $('profPaneGifts').style.display=name==='gifts'?'block':'none';
   const _saveBtn=$('profSave'); if(_saveBtn) _saveBtn.style.display=name==='profile'?'':'none';
   if(name==='inventory') renderProfInventory(currentProfCat);
   if(name==='stats'){ updProfStats(); loadStats(); }
@@ -7807,7 +7811,7 @@ function walletSwitchTab(name){
   document.querySelectorAll('#walletTabs .wtab').forEach(b=>b.classList.toggle('sel',b.dataset.wtab===name));
   $('walletPanePackages').style.display=name==='packages'?'block':'none';
   $('walletPaneHistory').style.display=name==='history'?'block':'none';
-  $('walletPaneGifts').style.display=name==='gifts'?'block':'none';
+
   renderWallet();
 }
 async function fetchWallet(){
