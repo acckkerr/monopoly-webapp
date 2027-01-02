@@ -3488,6 +3488,23 @@ class Handler(BaseHTTPRequestHandler):
                         "Поддержка платежей: по вопросам оплаты и возвратов напишите администратору проекта."})
             return self.send_json({"ok": True})
 
+        if path == "/api/wallet/stars/diag":
+            admin = self.headers.get("X-Wallet-Admin") or ""
+            if not WALLET_ADMIN_TOKEN or not hmac.compare_digest(admin, WALLET_ADMIN_TOKEN):
+                return self.send_json({"error": "forbidden"}, 403)
+            try:
+                info = (_tg_api("getWebhookInfo", {}) or {}).get("result") or {}
+                me = (_tg_api("getMe", {}) or {}).get("result") or {}
+                return self.send_json({"ok": True, "bot": me.get("username"),
+                                       "webhook_url": info.get("url"),
+                                       "has_secret": bool(info.get("secret_token")),
+                                       "pending_updates": info.get("pending_update_count"),
+                                       "last_error": info.get("last_error_message"),
+                                       "env_secret_set": bool(TELEGRAM_WEBHOOK_SECRET),
+                                       "env_webhook_url_set": bool(os.environ.get("TELEGRAM_WEBHOOK_URL"))})
+            except Exception as e:
+                return self.send_json({"ok": False, "error": str(e)[:200]}, 502)
+
         if path == "/api/wallet/refund":
             admin = self.headers.get("X-Wallet-Admin") or ""
             if not WALLET_ADMIN_TOKEN or not hmac.compare_digest(admin, WALLET_ADMIN_TOKEN):
