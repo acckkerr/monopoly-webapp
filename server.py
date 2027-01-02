@@ -3489,9 +3489,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({"ok": True})
 
         if path == "/api/wallet/stars/diag":
-            admin = self.headers.get("X-Wallet-Admin") or ""
-            if not WALLET_ADMIN_TOKEN or not hmac.compare_digest(admin, WALLET_ADMIN_TOKEN):
-                return self.send_json({"error": "forbidden"}, 403)
+            _key, _uid = _wallet_session_uid(data)
+            if not _uid:
+                return self.send_json({"error": "session_required"}, 401)
             try:
                 info = (_tg_api("getWebhookInfo", {}) or {}).get("result") or {}
                 me = (_tg_api("getMe", {}) or {}).get("result") or {}
