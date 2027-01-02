@@ -40,8 +40,9 @@ import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from wallet import CoinWalletService, APPROVED_PACKAGES
+from wallet import CoinWalletService, APPROVED_PACKAGES, PACKAGE_SIZES
 from gift_codes import GiftCodeService, MESSAGES as GIFT_MESSAGES
+from admin_panel import AdminAPI, AdminError
 from urllib.parse import urlparse, parse_qs, parse_qsl, quote
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -115,6 +116,7 @@ RATE_LIMITS = {
     "/api/wallet/refund": (60, 60),
     "/api/wallet/gift/redeem": (40, 60),
     "/api/wallet/gift/admin": (200, 60),
+    "/api/admin": (300, 60),
 }
 
 
@@ -2163,6 +2165,13 @@ def _wallet_credit(key, amount, source, reference_id=""):
     return bal
 
 
+def _set_profile_coins_locked(key, bal):
+    with profiles_lock:
+        prof = profiles.get(str(key or ""))
+        if isinstance(prof, dict):
+            prof["coins"] = int(bal)
+
+
 def _wallet_debit(key, amount, source, reference_id=""):
     uid = _wallet_uid_for_key(key)
     bal, entry = wallet.debit(uid, amount, source, reference_id)
@@ -2191,6 +2200,61 @@ def _wallet_migrate_profiles():
 
 
 gifts = GiftCodeService(wallet)
+
+
+def _admin_rooms():
+    with rooms_lock:
+        active = list(rooms.values())
+    return [{"code": r.code, "phase": r.phase, "mode": r.mode, "count": r.count,
+             "seats": [{"seat": s.get("seat"), "name": s.get("name")} for s in (r.seats or [])],
+             "version": r.version, "created": r.created} for r in active]
+
+
+def _admin_close_room(code):
+    code = str(code or "").strip().upper()
+    with rooms_lock:
+        room = rooms.pop(code, None)
+    if not room:
+        return False
+    try:
+        with room.cond:
+            room.cond.notify_all()
+    except Exception:
+        pass
+    _enqueue_delete(code)
+    try:
+        _delete_room_payload(code)
+    except Exception:
+        pass
+    return True
+
+
+admin_api = AdminAPI(wallet, gifts, {
+    "uid_for": lambda key: _wallet_uid_for_key(key),
+    "sync_profile_coins": lambda key, bal: _set_profile_coins_locked(key, bal),
+    "save_profiles": lambda: save_profiles(),
+    "profiles": lambda: dict(profiles),
+    "matches": lambda: dict(matches),
+    "avatars": lambda: dict(avatars),
+    "save_avatars": lambda: save_avatars(),
+    "rooms": _admin_rooms,
+    "online_players": lambda: sum(len(r["seats"]) for r in _admin_rooms() if r["phase"] == "playing"),
+    "close_room": _admin_close_room,
+    "ach_points": ACH_POINTS,
+    "supabase_enabled": lambda: SUPABASE_ENABLED,
+    "profiles_loaded": lambda: SUPABASE_PROFILES_LOADED,
+    "admin_token_set": lambda: bool(WALLET_ADMIN_TOKEN),
+    "telegram_secret_set": lambda: bool(TELEGRAM_WEBHOOK_SECRET),
+    "sandbox": lambda: WALLET_SANDBOX,
+    "stars_diag": lambda: _wallet_stars_diag(),
+    "content_catalog": lambda: {
+        "banners": list(ALLOWED_BANNERS), "exclusive_banners": {k: list(v) for k, v in EXCLUSIVE_BANNERS.items()},
+        "dice": list(ALLOWED_DICE),
+        "cases": {"bronze": {"price": 50}, "silver": {"price": 150}, "gold": {"price": 400}},
+        "package_sizes": list(PACKAGE_SIZES),
+    },
+})
+
 _gift_attempts = {}
 _gift_attempts_lock = threading.Lock()
 
@@ -3324,6 +3388,19 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_json({"error": err}, 404)
                 return self.send_json({"ok": True, "refund": ref})
             return self.send_json({"ok": True, "disputes": wallet.disputes()})
+
+        if path == "/api/admin":
+            admin = self.headers.get("X-Wallet-Admin") or ""
+            if not WALLET_ADMIN_TOKEN or not hmac.compare_digest(admin, WALLET_ADMIN_TOKEN):
+                return self.send_json({"error": "forbidden"}, 403)
+            try:
+                res = admin_api.handle(data.get("action"), data, admin)
+                return self.send_json({"ok": True, **res})
+            except AdminError as e:
+                return self.send_json({"ok": False, "error": e.message}, e.status)
+            except Exception as e:
+                print("[admin] error:", e, flush=True)
+                return self.send_json({"ok": False, "error": str(e)[:200]}, 500)
 
         if path == "/api/wallet/gift/redeem":
             key, uid = _wallet_session_uid(data)
